@@ -627,7 +627,24 @@ The I<prog> and I<lines> options were added in 0.0100.
 # name and a colon.  What other tools put in their headers looks like
 # this too, and should, so that the one does not end the other's.
 my $header_field = qr{
-	\A [\t !-/:-\@\[-`\{-~]*?	# Only blanks and ASCII punctuation
+	\A
+	(?:
+	# BASIC and MS-DOS batch script REM...
+	[ \t]*			# leading whitespace only
+	(?: [0-9]+ [ \t]+ )?	# optional BASIC line number + mandatory space
+	(?:
+	\@? (?i:rem)		# REM (optional @ for batch)
+	| '			# GW-BASIC quote
+	) |
+	# Other non-punct comment labels.
+	[ \t]*
+	(?:
+	| "			# pre-Vim9 Vimscript
+	| NB\.			# J
+	| BTW			# LOLCODE
+	) |
+	# ... everybody else.
+	[\t !-/:-\@\[-`\{-~]*?	# Only blanks and ASCII punctuation
 				# come before the comment, as in `[%- #'.
 				# Code does not, so `x = 1  # NEED: ...'
 				# is not a header line.  The \{ keeps the
@@ -641,15 +658,10 @@ my $header_field = qr{
 	|	;		# BIND zone, DOS-INI, Lisp, ledger
 	|	\*		# C89/ANSI/K&R /* ... */
 	|	//		# C++, Java, C99 line-comment
-	|	"		# vimscript
-	|	'		# VBScript (aughhhhhh!!! >n<!)
 	|	--		# lua, SQL (also covers SGML!)
 	|	%		# TeX, lilypond
-	|	(?<![A-Za-z0-9_])
-		\@?(?i:rem)	# BASIC, DOS batch; any case (but a word
-				# of its own; e.g. not theorem or harem.)
 	|	::		# DOS batch, the empty label?
-	)			# This one is powerful beyond DOS,
+				# This one is powerful beyond DOS,
 		# actually, since you can end with the same sequence at the
 		# end; so this gives you symmetry on even the esoteric block
 		# comments not listed here!  e.g.:
@@ -660,10 +672,20 @@ my $header_field = qr{
 		#
 		# (Of course, you could also just use the line comment
 		# syntax in those respective languages. ;)
+	|	!		# Fortran 90 (no fixed-form C, sorry :c)
+	|	\@		# 32-bit ARM assembly
+	|	\+		# D (via /+ ... +/)
+	|	\\		# Forth
+	|	dnl		# m4 (dnl = ``delete to new line'')
+	|	\.\.		# ReStructured Text
+	|	NB[.]		# J
+	|	\x{235D}	# APL (U+235D)
+	))
 	[\t ]+			# Blanks are necessary both due to my
 				# subjective aesthetics and preventing
 				# false positives (e.g. a quoted string or
 				# part of a word, in the case of REMember.)
+	(?: (?:I|ME) [ \t+] )?	# Optional English first-person pronouns.
 	([A-Za-z._-]+)		# The field: any name, in any case (ours
 				# are HAVE, PATH, NEED, WANT, JUST and
 				# JUST-NEED/WANT, and only so)
@@ -671,7 +693,7 @@ my $header_field = qr{
 	(?=			# with exceptions for:
 	$			#   * EOL termination;
 	| :			#   * Explicit self-termination (e.g. `WANT::');
-	| [\t ]+		# ... require mandatory space forecast
+	| [\t ]			# ... require mandatory space forecast
 	)			# the start of this dependency list.
 }x;
 
