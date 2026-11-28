@@ -223,21 +223,22 @@ is always I<path>.
 sub relapath
 {
 	my ($path, $base) = @_;
-	# split gives () for an empty string; that is one empty segment.
+	# Splitting an empty string gives () normally.
+	# However, we want (''), since the empty path
+	# represents the root directory and has to be
+	# level with other top-level files.
 	my @path = length $path ? split('/', $path, -1) : ('');
 	my @base = length $base ? split('/', $base, -1) : ('');
 
 	my $comm = 0;
 COMM:	while () {
-		#
-		# Adapted from a patch by Anthropic Claude.
+		# (Adapted from Claude's patch.)
 		# When the operands are related by being
 		# strict sub-paths, only the last index we
 		# visited was actually common, not where
 		# $comm is at presently.  The one exception
 		# being if we never checked any path at all
 		# (i.e. $comm == 0, and one operand is root).
-		#
 		unless ($comm < @path) {
 			--($comm) if $comm && $comm < @base;
 			last COMM;
@@ -254,7 +255,6 @@ COMM:	while () {
 		++($comm);
 	}
 
-	#
 	# This accounts for the trailing slash in @base, where
 	# we're "leaving" a directory with a single file whose
 	# name is the empty string, e.g. ('dir', 'path', '').
@@ -262,27 +262,24 @@ COMM:	while () {
 	# And of course Perl is forgiving when it comes to
 	# @list x $NEGATIVE, but in the case where all paths
 	# line up, make $upupup at least 0.
-	#
 	my $upupup = (@base - $comm || 1) - 1;
-	#
+
 	# The next bit is self-explanatory.  We just append the
 	# non-common parts after the common part is over...
 	# (again, trailing slash will be dealt with, if it ever
 	# shows up in $path -- that will just be an empty
 	# component concatenated with a bunch of "/"'s.)
-	#
 	my @rest = @path[$comm..$#path];
-	#
-	# Contributed by Anthropic Claude.
+
+	# (Contributed by Anthropic Claude.)
 	# Only `..'s and empty segments: the first empty segment
 	# is the trailing slash that `..' does not need.
-	#
 	pop @rest if $upupup && @rest && !grep { length } @rest;
-	#
-	# Empty means "this very document": every segment matched,
-	# and @rest is ().  With no `..', a lone empty segment means
-	# $path is the directory containing $base; represent that directory with a dot.
-	#
+
+	# join('/', '') is indistinguisable from join('/', ()),
+	# even if the latter stores a difference by one segment:
+	# between @path as a directory and @base as a file in
+	# that directory.  In that case, eplace @rest with ('.').
 	@rest = ('.') if !$upupup && @rest == 1 && $rest[0] eq '';
 	join '/', ('..') x $upupup, @rest;
 }
