@@ -107,7 +107,7 @@ HTML
 	is_deeply({ read_deps($f) }, { HAVE => 'a' }, '... nor do they begin it');
 	$f = spew('case', "# Have: a\n# need: b\n# NEED: c\n");
 	is_deeply({ read_deps($f) }, { NEED => ['c'] }, 'our fields are in capitals');
-	$f = spew('blank', "#\tHAVE\t:\ta\n#   NEED :b\tc  d\n");
+	$f = spew('blank', "#\tHAVE\t:\ta\n#   NEED :\tb\tc  d\n");
 	is_deeply({ read_deps($f) }, { HAVE => 'a', NEED => [qw( b c d )] },
 		'blanks: any number, either kind, before and after the colon');
 	$f = spew('nbsp', "# HAVE: non\x{a0}break\n# NEED: ideo\x{3000}graphic x\x{c}y\n");
