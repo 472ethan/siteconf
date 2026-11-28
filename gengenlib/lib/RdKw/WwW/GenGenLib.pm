@@ -634,7 +634,7 @@ my $header_field = qr{
 	(?: [0-9]+ [ \t]+ )?	# optional BASIC line number + mandatory space
 	(?:
 	\@? (?i:rem)		# REM (optional @ for batch)
-	| '			# GW-BASIC quote
+	| '			# GW-BASIC
 	) |
 	# Other non-punct comment labels.
 	[ \t]*
@@ -659,6 +659,7 @@ my $header_field = qr{
 	|	//		# C++, Java, C99 line-comment
 	|	--		# lua, SQL (also covers SGML!)
 	|	"		# pre-Vim9 Vimscript (and roff .\")
+	|	'		# BASIC; and Spin (documentation comments)
 	|	%		# TeX, lilypond
 	|	::		# DOS batch, the empty label?
 				# This one is powerful beyond DOS,
