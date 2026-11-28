@@ -3,20 +3,19 @@ Revision history of WwW-GenGenLib
 
 0.01_00  2026-11-24  RC
     *** Perl 5.008 is required.
-    *** RdKw::I18N::CodeSets is required: what we say says names
-        as it does (%q of diag: `name' if it is printable ASCII,
+    *** RdKw::I18N::CodeSets is required: diagnostics format names
+        with its %q conversion (%q of diag: `name' if it is printable ASCII,
         "quoted" as Perl would, with escapes, if not), as its
         locale has it, which may be local()ized.
     *** RdKw::L10N::TextDomain is required (which needs nothing
         but what comes with Perl): __ and __n are its.
     *** The version pragmatic module is required.
     *** update_file is renamed to write_file.
-    + What we say is said in the language of the locale, from the
-      catalogs of the siteconf text domain (which has what
-      GenGenLib says, with what siteconf says), if
-      WwW-SiteConf-L10N says where they are and Locale::Messages
-      (libintl-perl) is there to read them; as it is written, if
-      not.  Neither is required.
+    + Errors use translations from the siteconf text domain, shared
+      with siteconf, when WwW-SiteConf-L10N provides the catalog
+      location and Locale::Messages can read a matching translation.
+      Otherwise, errors use the original message IDs.  Neither
+      optional module is required.
     + read_deps(FILE, lines => \%L): the line of each name read, in
       the shape of what is returned (HAVE => 1, NEED => [2, 2, 5]).
     * read_make, write_file, read_deps, read_manifest: `cannot
@@ -67,13 +66,13 @@ Revision history of WwW-GenGenLib
       JUST-WANT edges.  Setting terminal to 1 returns only nodes
       without outgoing edges in the walk.  Both default to 0.
     + read_manifest: JUST-NEED and JUST-WANT, with or without a
-      colon; goals() says which names are JUST ({ just }).
+      colon; goals() records which references are JUST ({ just }).
     *** write_make writes no header comment ("configured by").
     *** File names are character strings: read_make, write_make,
         write_file, load_state, read_deps, walk_deps and
-        read_manifest spell them as RdKw::I18N::CodeSets says
+        read_manifest encode them according to RdKw::I18N::CodeSets
         (filesys of its locale: by default, locale_fs), and die
-        if a name cannot be spelled there.  Pass decoded names;
+        if a name cannot be encoded there.  Pass decoded names;
         a UTF-8 byte string will be encoded a second time.  What
         is in the files is UTF-8, as it always was.  (For anyone
         else, to_fs and un_fs are CodeSets', not ours.)
@@ -91,9 +90,9 @@ Revision history of WwW-GenGenLib
         modeline (NEED: a b: or NEED: a b :), and what follows
         is not read, so block comments work (<!-- ... : -->).
         A colon in a name is ${U+003A}.
-    - Tests say what they say as the locale does (\x{...}
-      where it cannot), not with a Wide character warning.
-    * Why something failed is said with %m of diag, not "$!".
+    - Tests encode diagnostics using the locale encoding, escaping
+      unrepresentable characters as \x{...} to avoid Wide character warnings.
+    * System errors are formatted with %m of diag instead of "$!".
     *** write_make and read_make hold any value.  What a line
         cannot hold is ${U+XXXX} (and a $ before a { is ${$},
         so that it is no escape): a control, a format character,
@@ -104,12 +103,12 @@ Revision history of WwW-GenGenLib
         refuses a value with a newline.  Files that have none of
         these are the same as before.
     + escape_make, unescape_make: that, for those who want to
-      say it themselves (it is far less than escape_dep does).
+      apply the escaping themselves (it is far less than escape_dep does).
     + read_make takes a prog, as write_make does: what it is
-      called when it cannot spell a file name for the system.
+      called when it cannot encode a file name for the system.
     + write_file takes raw => 1: the text is bytes, and is
       written as it is.  siteconf writes its Makefile so.
-      to_fs spells the names in it as the file system does.
+      to_fs encodes its file names using the file system encoding.
 
 
 0.00_03  2026-11-08  RC

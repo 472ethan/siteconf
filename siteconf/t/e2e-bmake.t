@@ -23,7 +23,7 @@ mkdir 'build' or die "mkdir: $!";
 run('./configure', $^X, './configure', '-q');
 
 my $out = run('siteconf -g -G bmake', $^X, $script, qw( -g -G bmake -B build -t all -t basic -Sclean ));
-like($out, qr/To build, run: bmake -C build all$/m, 'says what to run');
+like($out, qr/To build, run: bmake -C build all$/m, 'prints the build command');
 run('bmake basic', $bmake, '-C', 'build', 'basic');
 ok(-f 'build/site/sub/index.html' && !-e 'build/site/robots.txt', 'bmake basic: the subset');
 is(run(q(bmake -n), $bmake, qw( -C build -n basic )), q(), q(bmake: up to date));

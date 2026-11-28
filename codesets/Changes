@@ -5,28 +5,28 @@ Revision history of I18N-CodeSets
     (This version is mostly LLM generated.)
 
     + RdKw::I18N::CodeSets: the code sets of stdin, stdout, stderr,
-      argv, env and filesys (by default, as Encode::Locale says),
+      argv, env and filesys (by default, as defined by Encode::Locale),
       and the diag mode (unicode or ascii), from new or from -C
       specs (parse), and the process's own (locale).  A spec is
       split by commas and POSIX white space, and what is empty
       between them is nothing (-C '', -C , and SITECONF_CODESETS=' '
-      say nothing).
+      make no changes).
     + initstd, to_fs, un_fs (as in RdKw::WwW::GenGenLib 0.01_00,
       but of lists, and with { prog => ... } for who could not),
       un_argv, to_argv, decode_argv, encode_argv, getenv, setenv,
       unsetenv: in and out of the process, or an error (FB_CROAK,
-      unless { check => ... } says otherwise; decode_argv and
+      unless overridden by { check => ... }; decode_argv and
       encode_argv take it as Encode::Locale's do).
-    + Their errors say what could not be spelled (file name, argv
-      N, environment variable), end with what Encode said, and
-      are said by the method's name unless { prog => ... } says
-      otherwise (undef or empty says no one).
+    + Their errors identify the unrepresentable input: file name, argv
+      index, or environment variable.  They include the Encode error
+      and default to the method name as a prefix.  { prog => ... }
+      overrides the prefix; undef or empty omits it.
     + diag_name, diag: names for people, quoted to show what would
       not (according to the diag mode).
     + qq_ascii, qq_unicode (functions, and in ::Functions): a string
       in double quotes as Perl would quote it, escaped as diag_name
       escapes it; undef for undef.
-    + $RdKw::I18N::CodeSets::LOCALE is what locale says, and may be
+    + $RdKw::I18N::CodeSets::LOCALE holds the object returned by locale, and may be
       local()ized.
     + new of an object: a copy of it, with what it is told applied;
       parse is of an object only, which it sets (CLASS->new->parse
@@ -42,16 +42,16 @@ Revision history of I18N-CodeSets
       update one from another.
     + stderr set to ASCII (by any of its names) makes diag follow it,
       and so ascii.
-    + diag escapes what stderr cannot spell (\x{...}), and diag_name
+    + diag escapes characters stderr cannot encode (\x{...}), and diag_name
       under unicode quotes it so.
     + parse_from_env(NAME, prog => ...) and parse_from_argv(\@ARGV,
-      prog => ...): parse of what an environment variable says, and
+      prog => ...): parse of the value of an environment variable, and
       of the -C (or -Cglued) that @ARGV starts with, which it takes
-      off, saying how many; applied to the object itself.
+      off, returning the number removed; applied to the object itself.
     + RdKw::I18N::CodeSets::Functions: diag, diag_name, to_fs, un_fs,
       to_argv, un_argv, encode_argv, decode_argv, getenv, setenv,
       unsetenv, initstd, and reinitstd, as functions (of locale),
       for export on request (:all for all of them).
     + tagmsg: a message with each line prefixed by a program name
-      (as diag says it), chomped and ended by one newline, so that
+      (as formatted by diag), chomped and ended by one newline, so that
       calls chain.  (Moved from RdKw::WwW::GenGenLib during development.)

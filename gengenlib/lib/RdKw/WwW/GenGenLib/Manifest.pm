@@ -54,7 +54,7 @@ space, begins a comment.  The file is UTF-8.
 
 C<JUST-NEED> and C<JUST-WANT> are those two, for a file whose header
 is not read, and what is in it is not followed (see
-L<RdKw::WwW::GenGenLib/read_deps>); they are spelled out in full.
+L<RdKw::WwW::GenGenLib/read_deps>); they are written in full.
 
     MAKE christmas
         WANT      not-a-lot
@@ -73,7 +73,7 @@ none may include itself.
 C<MAKE> takes the name of a goal (a string, C<${"...">C<}>, stands for its
 characters, which must be a goal name as well): any characters but white space
 (of any script, a no-break space too), controls, format characters
-(a zero-width joiner, say), and C<:>, C<#>, C<%>, C<$> and C<\>, not
+(for example, a zero-width joiner), and C<:>, C<#>, C<%>, C<$> and C<\>, not
 beginning with a hyphen.  So it may have a slash, and letters of any
 script.  There is nothing to escape.  A goal is only made once.
 
@@ -87,10 +87,10 @@ for a string, as in C<${"some\sbread"}>: see L<RdKw::WwW::GenGenLib/scan_string>
 leading C<${A}/> is the root and is dropped, as it is in a header.
 Any other variable, and any malformed C<$>, is an error, and so is a
 name that is nothing, or that has a NUL in it.  What a name I<may> be
-is not for us to say: the build decides that (L<siteconf(1)> takes
-no blanks, for one, escaped or not).
+is determined by the build (the POSIX make backend of L<siteconf(1)> rejects
+spaces even when escaped).
 
-Errors say C<read_manifest: >I<file>C< line >I<n>C<: ...>.
+Errors use the format C<read_manifest: >I<file>C< line >I<n>C<: ...>.
 
 =head1 METHODS
 
@@ -122,9 +122,9 @@ my $GOAL = qr/\A(?!-)[^\s\p{Cc}\p{Cf}:#%\$\\]+\z/;
 
 =item B<read> \%D, I<file>[, { prog => 'read_manifest' }]
 
-Reads I<file> (a name, which is spelled as L<RdKw::I18N::CodeSets>
-says, or a reference to the text itself, which is then called
-F<MANIFEST>).  L<RdKw::WwW::GenGenLib/read_manifest> is the same.
+Reads I<file>, either a path encoded according to L<RdKw::I18N::CodeSets>
+or a reference to manifest text.  Text references use F<MANIFEST> as
+the input name in diagnostics.  L<RdKw::WwW::GenGenLib/read_manifest> is the same.
 C<\%D> is a required map of variable definitions, as for
 L<RdKw::WwW::GenGenLib/walk_deps>: it is substituted in the paths of
 C<INCLUDE>, and nowhere else.  The current directory is taken to be
@@ -157,10 +157,7 @@ sub read
 	my $st = { D => $D, prog => $prog, goals => [], goal => {},
 		cur => undef, order => 0, open => {} };
 	_read_file($st, $file, $name);
-	# HEY!  It's singular because "no mind to think,
-	# no will to break, no voice to cry suffering..."
-	# (actually, with a verb now, it is substantially
-	# more clear.)
+
 	@{ $st->{goals} } or die _status 0, tagmsg($prog => diag(__("%#q: no goal to make"), $name));
 	bless { file => $name, goals => $st->{goals}, goal => $st->{goal}, prog => $prog }, $class;
 }
@@ -251,8 +248,8 @@ sub _read_line
 	if ($kw eq 'MAKE') {
 		@arg == 1 or die _status 0, tagmsg($prog => diag(__(
 			"%s: MAKE takes exactly one goal name"), _where($pos)));
-		# (a string is the only escape in a goal name, and what it
-		# says must be a goal name too)
+		# A string literal is the only escape allowed in a goal name.
+		# Its decoded characters must form a valid goal name.
 		(my $name = $arg[0]) =~ s{($STRING)}{
 			my $d = RdKw::WwW::GenGenLib::_decode_string(substr $1, 3, -2);
 			defined $d ? $d : $1 }ge;

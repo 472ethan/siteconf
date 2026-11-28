@@ -1,6 +1,6 @@
 #!perl
 #
-# t/unicode.t - file names are characters, spelled as CodeSets says
+# t/unicode.t - file names are characters, encoded according to CodeSets
 
 use utf8;
 use 5.008;
@@ -20,14 +20,14 @@ use RdKw::WwW::GenGenLib qw(
 	read_make write_make write_file load_state
 	read_deps walk_deps );
 
-# What we name files here; if the locale cannot spell them, there is
+# What we name files here; if the locale encoding cannot represent them, there is
 # nothing for us to test (and we would rather not guess).
 my @names = ( 'résumé.html', 'ディレクトリ', 'ディレクトリ/索引.html', 'ß.mk' );
 for my $name (@names) {
 	eval { Encode::encode(locale_fs => $name,
 		Encode::FB_CROAK() | Encode::LEAVE_SRC()); 1; }
 		or plan skip_all => "locale_fs ($Encode::Locale::ENCODING_LOCALE_FS)"
-			. " cannot spell our file names";
+			. " cannot encode our file names";
 }
 plan tests => 14;
 
@@ -36,12 +36,12 @@ my $udir = Encode::decode(locale_fs => $dir);
 sub fs { Encode::encode(locale_fs => $_[0]); }
 my $bad = "x\x{D800}";
 
-# --- names are spelled as CodeSets says, and who could not says so
+# --- names are encoded according to CodeSets, and errors identify the caller
 {
 	local $RdKw::I18N::CodeSets::LOCALE = RdKw::I18N::CodeSets->new(filesys => 'ascii');
 	ok(!eval { read_make("$udir/ß.mk"); 1; }, 'read_make: filesys of CodeSets');
 	like($@, qr/\Aread_make: cannot encode file name "[^"]*\\x\{df\}\.mk" in US-ASCII: .+\n\z/,
-		'... and says who could not');
+		'... and identifies the caller');
 }
 ok(!eval { read_make("$udir/$bad"); 1; }, 'read_make: no surrogates');
 is($bad, "x\x{D800}", '... leaving the name be');
@@ -80,7 +80,7 @@ is($bad, "x\x{D800}", '... leaving the name be');
 	is_deeply(\%I, { HAVE => '${A}/résumé.html', NEED => [ 'ディレクトリ/索引.html' ] },
 		'read_deps: by character name');
 	ok(!eval { read_deps("$udir/$bad", forgive_missing => 1); 1; },
-		'read_deps: a name we cannot spell is not forgiven');
+		'read_deps: an unencodable name is not forgiven');
 
 	chdir fs($udir) or die $!;
 	my %G;

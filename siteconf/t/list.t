@@ -56,8 +56,8 @@ my ($out, $err, $ok) = list('-l');
 ok($ok, '-l') or diag $err;
 is($out, "index.html\n${resume}\nextra/a b.html\n",
 	'... NEEDs, then WANTs, of the default goal; unescaped, once each,'
-	. ' and spelled as the file system does');
-is($err, '', '... and nothing else is said');
+	. ' and encoded with the file system encoding');
+is($err, '', '... and no other diagnostics');
 is((list('list'))[0], $out, 'list: the same');
 is((list('-l', '-012'))[0], $out, '-012: the default');
 is((list('-l', '-F', 'MANIFEST'))[0], $out, '-F');
@@ -83,7 +83,7 @@ sub bad
 	my ($re, $what, @arg) = @_;
 	my ($out, $err, $ok) = list(@arg);
 	ok(!$ok && $out eq '', "$what: fails, and lists nothing");
-	like($err, $re, "$what: says why");
+	like($err, $re, "$what: reports the reason");
 }
 # (names are written as they come: those before the bad one are out already)
 sub bad_late
@@ -91,7 +91,7 @@ sub bad_late
 	my ($re, $what, $sofar, @arg) = @_;
 	my ($out, $err, $ok) = list(@arg);
 	ok(!$ok && $out eq $sofar, "$what: fails, and lists no more");
-	like($err, $re, "$what: says why");
+	like($err, $re, "$what: reports the reason");
 }
 bad(qr/\Asiteconf: MANIFEST: missing goal `nope'$/, 'no such goal', '-l', '-t', 'nope');
 bad(qr/`-t all:need': expected NEED or WANT, not `need'/, 'no such type', '-l', '-t', 'all:need');
@@ -103,14 +103,14 @@ bad(qr/\Asiteconf: cannot open file `nope': /, 'no manifest', '-l', '-F', 'nope'
 bad_late(qr/x:y' conflicts with record separator -072/, 'a name with the separator',
 	'index.html:', '-l', '-072', '-t', 'small');
 bad_late(qr/\Asiteconf: MANIFEST: cannot encode file name "r\\x\{e9\}sum\\x\{e9\}\.html" in US-ASCII: /,
-	'ASCII cannot spell résumé', "index.html\n", '-C', 'filesys:ascii', '-l');
+	'ASCII cannot encode résumé', "index.html\n", '-C', 'filesys:ascii', '-l');
 ($out, $err, $ok) = list('-C', 'filesys:ISO-8859-1', '-l');
-ok($ok && $err eq '', 'Latin-1 can spell résumé') or diag $err;
+ok($ok && $err eq '', 'Latin-1 can encode résumé') or diag $err;
 is($out, Encode::encode('ISO-8859-1', "index.html\nrésumé.html\nextra/a b.html\n"),
 	'... in the requested filesystem encoding');
 put('BAD', "MAKE all\n\tNEED a\n\tNEED x\${U+D800}y\n");
 bad_late(qr/\Asiteconf: BAD: cannot encode file name "x\\x\{d800\}y"/,
-	'a name the file system cannot spell (not even with \x{...})',
+	'a name the file system encoding cannot represent (not even with \x{...})',
 	"a\n", '-l', '-F', 'BAD');
 
 # -B: an INCLUDE is read from ${A}, with what config.mk defines

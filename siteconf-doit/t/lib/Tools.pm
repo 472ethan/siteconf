@@ -1,7 +1,8 @@
 package Tools;
 #
-# t/lib/Tools.pm - the programs that the tests run: which one
-# ($PY_DOIT may say), and where it is (t/00-load.t says).
+# t/lib/Tools.pm - locate the build tools used by tests.
+# $PY_DOIT can override the executable paths.
+# t/00-load.t reports the selected tools.
 #
 use strict;
 use warnings;
@@ -29,7 +30,7 @@ sub which
 }
 
 # A line of diag: where the command is (and what file, if that is a
-# link), and the first line of what `cmd @version' says, if asked
+# link), and the first line of the output of `cmd @version', if asked
 sub describe
 {
 	my ($label, $cmd, @version) = @_;
@@ -46,7 +47,7 @@ sub describe
 	$line;
 }
 
-# `doit', or what $PY_DOIT says
+# `doit', or the value of $PY_DOIT
 sub doit_cmd { $ENV{PY_DOIT} || 'doit'; }
 
 1;

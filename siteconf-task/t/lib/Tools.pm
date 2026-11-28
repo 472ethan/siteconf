@@ -1,7 +1,8 @@
 package Tools;
 #
-# t/lib/Tools.pm - the programs that the tests run: which one
-# ($GO_TASK may say), and where it is (t/00-load.t says).
+# t/lib/Tools.pm - locate the build tools used by tests.
+# $GO_TASK can override the executable paths.
+# t/00-load.t reports the selected tools.
 #
 use strict;
 use warnings;
@@ -31,7 +32,7 @@ sub which
 }
 
 # A line of diag: where the command is (and what file, if that is a
-# link), and the first line of what `cmd @version' says, if asked
+# link), and the first line of the output of `cmd @version', if asked
 sub describe
 {
 	my ($label, $cmd, @version) = @_;
@@ -48,12 +49,12 @@ sub describe
 	$line;
 }
 
-# What $GO_TASK says; or else `go-task' (as Arch Linux names it), if it
+# The value of $GO_TASK; or else `go-task' (as Arch Linux names it), if it
 # is in $PATH; or else `task'.  (This is Go Task, not Taskwarrior.)
 sub task_cmd { $ENV{GO_TASK} || (which('go-task') ? 'go-task' : 'task'); }
 
 # Whether $cmd is Go Task: in an empty directory, it runs a Taskfile
-# whose task touches a file named by a variable, and the file is there.
+# whose task touches a file whose path is supplied by a variable, and the file is there.
 # Taskwarrior is also `task'; for it, TASKRC and TASKDATA are in the
 # empty directory, and stdin is /dev/null, so that it cannot read or
 # change the user's tasks, or ask to make a .taskrc.

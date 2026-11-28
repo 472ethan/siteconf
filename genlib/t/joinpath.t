@@ -9,7 +9,7 @@
 # Rules under test: in the spec that follows `/' or `//', a leading
 # run -- a single `.' or a chain of `..' -- is resolved against the
 # directory of the page (so `' and `.' are the only spellings of THIS
-# directory).  Every other `.' and `..' must be spelled %2E and %2E%2E
+# directory).  Every other `.' and `..' must be percent-encoded as %2E and %2E%2E
 # in the input; nothing is escaped for you.  Slashes are kept verbatim:
 # `..' is the directory with its trailing slash, `../' the directory
 # followed by one more slash, and `../file' the directory followed by
@@ -87,7 +87,7 @@ is (joinpath('a/b/c', 'd/e', '../f'), 'a/b/f', 'one spec after another');
 	is (locate(\%O, $L, '//x//'), $P . 'x//', 'two slashes');
 	is (locate(\%O, $L, '//x///'), $P . 'x///', 'three slashes');
 
-	# Dots are only a run at the start; to keep one literally, spell
+	# Dots are only a run at the start; to preserve a literal dot segment, percent-encode
 	# it %2E.  Nothing here is escaped or unescaped for you.
 	is (locate(\%O, $L, '//x/%2E/y'), $P . 'x/%2E/y', 'internal dot');
 	is (locate(\%O, $L, '//x/%2E%2E/y'), $P . 'x/%2E%2E/y', 'internal dotdot');

@@ -32,28 +32,28 @@ WwW::GenGenLib::Template::Provider - Template Toolkit provider for declared depe
 
 =head1 DESCRIPTION
 
-A L<Template::Provider> that names files as the file system spells
-them, as L<RdKw::I18N::CodeSets> says (L<RdKw::I18N::CodeSets/filesys>
+A L<Template::Provider> that encodes file names according to
+L<RdKw::I18N::CodeSets> (L<RdKw::I18N::CodeSets/filesys>
 of C<< RdKw::I18N::CodeSets->locale >>): template names are character
-strings, and one that cannot be spelled there is an error, not a guess.
+strings, and one that cannot be encoded there is an error, not a guess.
 
 And it knows what the source declares.  The header of I<SOURCE> (see
-L<RdKw::WwW::GenGenLib/read_deps>) names what it C<NEED>s and C<WANT>s (and what it C<JUST-NEED>s and
-C<JUST-WANT>s, which are declared too, but not read),
-and those name theirs, and so on (see L<RdKw::WwW::GenGenLib/walk_deps>):
-those are its I<declared dependencies>, as the build file has them.
-(Which is which does not matter: a C<NEED> is a declaration, and it is
-not for us to check that it is there.)  A declared dependency may be
-loaded however it is named (L</ALLOW_DEPS>), and what is not declared
-need not be loaded at all (L</CHECK_DEPS>).
+L<RdKw::WwW::GenGenLib/read_deps>) names what it C<NEED>s and C<WANT>s (and
+what it C<JUST-NEED>s and C<JUST-WANT>s, which are declared too, but not
+read), and those name theirs, and so on (see
+L<RdKw::WwW::GenGenLib/walk_deps>): those are its I<declared dependencies>,
+as the build file has them. (Which is which does not matter: a C<NEED> is a
+declaration, and it is not for us to check that it is there.)  A declared
+dependency may be loaded through any equivalent path (L</ALLOW_DEPS>), and
+what is not declared need not be loaded at all (L</CHECK_DEPS>).
 
 What C<INCLUDE>, C<PROCESS>, C<WRAPPER> and C<INSERT> are given is
 taken as it is, and naively: a name that is absolute, or begins with
 C<./> or C<../>, is that file, and any other is the first file of that
 name in I<INCLUDE_PATH> (an undeclared file earlier in the path is not
 skipped to find a declared one after it).  That file, as
-L<File::Spec/canonpath> spells it, is compared with the declared
-dependencies, spelled the same way after their variables are
+normalized by L<File::Spec/canonpath>, is compared with the declared
+dependencies, normalized the same way after their variables are
 substituted.  Local C<BLOCK>s are not files.
 
 =head1 OPTIONS
@@ -81,7 +81,7 @@ that is not defined is an error.
 
 =item C<PREFIXES>
 
-The symbolic prefixes that a file may be called by in what we say
+The symbolic prefixes used to abbreviate paths in diagnostics
 (as a header would name it, and as it is also known): by default
 C<${a}>, C<${B}/${b}> and C<${B}/${c}>; a list given is the whole
 list, and a trailing slash or not makes no difference.  A file is
@@ -127,8 +127,8 @@ is about the header only; what a template is given is taken as it is.
 
 =item C<CHECK_HAVE>
 
-True to have the header of I<SOURCE> say C<HAVE>, and name I<SOURCE>
-(by any spelling).  False (the default) to leave that to siteconf,
+True to require a C<HAVE> declaration in the header of I<SOURCE>
+that resolves to I<SOURCE>.  False (the default) to leave that to siteconf,
 which checks it when it writes the build file.
 
 =item C<GRAPH>, C<FOLLOW>
@@ -141,7 +141,7 @@ not follow what is built, nor what leaves the project root).
 
 No header is read unless L</ALLOW_DEPS>, L</CHECK_DEPS> or
 L</CHECK_HAVE> asks for it.  C<COMPILE_DIR> and C<COMPILE_EXT> are not
-supported: those write files by names this provider does not spell.
+supported: those write files by paths whose encoding this provider does not control.
 
 =cut
 
@@ -160,7 +160,7 @@ use RdKw::L10N::TextDomain ':module' => 'RdKw::WwW::SiteConf::L10N';
 
 sub _status { $! = 0; $? = shift; @_; }
 
-# A name as the file system spells it, and back; or an error from us
+# Convert file names between characters and file system bytes; or an error from us
 sub _to_fs { to_fs($_[1], { prog => $_[0]->{PROG} }); }
 sub _un_fs { un_fs($_[1], { prog => $_[0]->{PROG} }); }
 
@@ -195,8 +195,8 @@ sub new
 	}
 	defined $args->{SOURCE}
 		or die _status 0, tagmsg($prog, __("SOURCE (the template to process) is required"));
-	# We give Template::Provider whole paths, once we have said yes;
-	# its own ABSOLUTE and RELATIVE are ours to say.
+	# After access checks, pass full paths to Template::Provider.
+	# Its ABSOLUTE and RELATIVE options must allow those paths.
 	my $self = $class->SUPER::new({ %$args, ABSOLUTE => 1, RELATIVE => 1 }) or return;
 	$self->{PROG} = $prog;
 	$self->{TT_ABSOLUTE} = $args->{ABSOLUTE};
@@ -304,7 +304,7 @@ sub _unreasonable
 	return;
 }
 
-# `path', as we say it: and as a header would, if one of the PREFIXES
+# Abbreviate `path' with header syntax if one of the PREFIXES
 # leads to it
 sub _named
 {
@@ -342,7 +342,7 @@ sub _alias
 	length $rest ? "$best/" . escape_dep($rest, unicode => 1) : $best;
 }
 
-# The first file named so in INCLUDE_PATH, which is the one we would load
+# The first file matching this path in INCLUDE_PATH, which is the one we would load
 sub _resolve
 {
 	my ($self, $name) = @_;
@@ -354,7 +354,7 @@ sub _resolve
 	return;
 }
 
-# Absolute, or relative (`./x', `../x'), as Template::Provider says
+# Absolute, or relative (`./x', `../x'), as classified by Template::Provider
 sub _kind
 {
 	my ($name) = @_;
@@ -381,7 +381,7 @@ sub _entry
 The file that L</fetch> and L</load> would load for I<name> (by the
 rules in L</DESCRIPTION>: absolute, C<./> or C<../> as it is, and any
 other the first in I<INCLUDE_PATH>), and whether they may: in list
-context, the path (absolute, as L<Cwd/abs_path> spells it) and
+context, the path (absolute, resolved by L<Cwd/abs_path>) and
 C<undef>, or C<undef> and what is wrong.  Both are C<undef> if there
 is no such file.
 
@@ -408,7 +408,7 @@ sub access
 			my $why = $self->{REFUSED}{$dep};
 			return (undef, !defined $why
 				# HEY!  the first (or only) %s is a name, as "%q (aka %q)"
-				# says it, and a second is an option name, as it is
+				# represents it; the second is an option name, unchanged
 				? diag(__("undeclared dependency: %s"), $self->_named($dep))
 				: $why eq 'ALLOW_PREFIXES'
 				? diag(__("%s is declared, but forbidden because %s does not permit its root"),
@@ -432,7 +432,7 @@ sub access
 
 =item B<load> I<name>
 
-As in L<Template::Provider>, as the options say (C<INSERT> goes
+As in L<Template::Provider>, according to the options (C<INSERT> goes
 through B<load>, the rest through B<fetch>).  A name we do not find
 is declined, for the next provider.
 

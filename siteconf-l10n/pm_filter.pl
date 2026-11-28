@@ -3,7 +3,7 @@
 # pm_filter.pl LOCALEDIR < in.pm > out.pm
 #
 # The PM_FILTER of Makefile.PL: @localedir@ is LOCALEDIR, as a Perl
-# string literal (of bytes, as the file system spells it).
+# string literal (of bytes, with the file system encoding).
 
 use strict;
 use warnings;

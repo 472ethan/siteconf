@@ -17,14 +17,14 @@ my $script = E2E::setup();
 # redo and redo-ifchange, first in $PATH (see t/lib/Tools.pm)
 my ($redo, $why) = redo_bin();
 defined $redo or plan skip_all => $why;
-$redo = shq($redo);	# (run says it to sh)
-# What runs a .do, if $REDO_SH says (as on Termux, with no /bin/sh)
+$redo = shq($redo);	# run passes this command to sh.
+# What runs a .do, if $REDO_SH is set (as on Termux, with no /bin/sh)
 my $sh = redo_sh();
 my @Ssh = defined $sh ? shq("-Ssh=$sh") : ();
-# Not --version: a redo may not have it, or not say its name in it.
+# Not --version: a redo may not have it, or not print its name in it.
 # What we need of redo is that it builds a file from its .do (in a
 # directory of its own, for redo keeps its state there).  Returns
-# undef if it does, or else why not; and diag says what redo said.
+# undef if it does, or else why not; and diag prints the redo output.
 sub redo_builds
 {
 	my $dir = tempdir(CLEANUP => 1);
@@ -56,7 +56,7 @@ mkdir 'build' or die "mkdir: $!";
 run('./configure', $^X, './configure', '-q');
 
 my $out = run('siteconf -g -G redo', $^X, $script, qw( -g -G redo -B build -t all -t basic ), @Ssh);
-like($out, qr{To build, run: \( cd build && redo all \)$}m, 'says what to run');
+like($out, qr{To build, run: \( cd build && redo all \)$}m, 'prints the build command');
 ok(!grep({ !-x; } 'build/basic.do', 'build/all.do', glob('build/site/*.do')), 'the .do files are executable');
 chmod 0644, 'build/basic.do' or die "chmod: $!";
 run('siteconf -g -G redo, again', $^X, $script, qw( -g -q -G redo -B build -t all -t basic ), @Ssh);
@@ -90,7 +90,7 @@ ok(-f 'build/site/robots.txt', 'redo all');
 $out = run(q(siteconf -g -G redo -t , -t basic), $^X, $script, qw( -g -G redo -B build -t ), q(,), qw( -t basic ), @Ssh);
 unlike($out, qr{site/}, q(... and only the goals are written)) or diag $out;
 like($out, qr{^Updating all\.do$}m, q(... all.do, now the default goal's));
-like(slurp(q(build/all.do)), qr/^# options: -t ,(?: \S*-Ssh=.*)?$/m, q(... as its header says));
+like(slurp(q(build/all.do)), qr/^# options: -t ,(?: \S*-Ssh=.*)?$/m, q(... as recorded in its header));
 like($out, qr{To build, run: \( cd build && redo all \)$}m, q(... which is what to run));
 run(q(redo, for all.do), $redo, q(build/all));
 

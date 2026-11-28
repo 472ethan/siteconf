@@ -1,6 +1,6 @@
 #!perl
 #
-# t/l10n.t - what siteconf says, in the catalogs made here (mo/,
+# t/l10n.t - siteconf diagnostics translated using the catalogs made here (mo/,
 # as made by perl Makefile.PL LINGUAS="en zh")
 
 use utf8;
@@ -65,7 +65,7 @@ diag("Locale::Messages $Locale::Messages::VERSION ($INC{'Locale/gettext_pp.pm'})
 my $cs = RdKw::I18N::CodeSets->new(stderr => 'UTF-8', filesys => 'UTF-8', diag => 'unicode');
 local $RdKw::I18N::CodeSets::LOCALE = $cs;
 
-# What `code' says, in LANGUAGE
+# Capture output from `code' under LANGUAGE
 sub in
 {
 	my ($language, $code) = @_;
@@ -75,9 +75,9 @@ sub in
 	$code->();
 }
 
-# What siteconf says of a build directory that is not configured, in
+# Capture siteconf diagnostics for an unconfigured build directory, in
 # LANGUAGE
-sub says
+sub unconfigured_output
 {
 	my ($language) = @_;
 	in($language, sub {
@@ -86,20 +86,20 @@ sub says
 	});
 }
 
-like(says('zh'), qr/\AE: 你还没有配置！（没有 "nope\x{e9}\/MY\/config\.mk"）\nE: 请先运行/, 'zh');
-like(says('en'), qr/\AE: You have not configured!  \(no "nope\x{e9}\/MY\/config\.mk"\)\nE: You should/,
+like(unconfigured_output('zh'), qr/\AE: 你还没有配置！（没有 "nope\x{e9}\/MY\/config\.mk"）\nE: 请先运行/, 'zh');
+like(unconfigured_output('en'), qr/\AE: You have not configured!  \(no "nope\x{e9}\/MY\/config\.mk"\)\nE: You should/,
 	'en');
-like(says('xx'), qr/\AE: You have not configured!  \(no "nope\x{e9}\/MY\/config\.mk"\)\nE: You should/,
+like(unconfigured_output('xx'), qr/\AE: You have not configured!  \(no "nope\x{e9}\/MY\/config\.mk"\)\nE: You should/,
 	'no catalog: as it is written');
 {
 	local $RdKw::I18N::CodeSets::LOCALE = $cs->new(diag => 'ascii');
-	like(says('zh'), qr/\AE: 你还没有配置！（没有 "nope\\x\{e9\}\/MY\/config\.mk"）/,
-		'the name is said as CodeSets says');
+	like(unconfigured_output('zh'), qr/\AE: 你还没有配置！（没有 "nope\\x\{e9\}\/MY\/config\.mk"）/,
+		'the path is formatted according to CodeSets');
 }
 {
 	local $ENV{OUTPUT_CHARSET} = 'ISO-8859-1';
-	like(says('zh'), qr/\AE: 你还没有配置！（没有 "nope\x{e9}\/MY\/config\.mk"）/,
-		'UTF-8, whatever OUTPUT_CHARSET says');
+	like(unconfigured_output('zh'), qr/\AE: 你还没有配置！（没有 "nope\x{e9}\/MY\/config\.mk"）/,
+		'UTF-8, regardless of OUTPUT_CHARSET');
 }
 
 my @problems = ('%d problem; no Makefile for you.', '%d problems; no Makefile for you.');
@@ -107,10 +107,10 @@ is(in(zh => sub { RdKw::WwW::SiteConf::__n(@problems, 2) }), '%d 个问题；不
 	'__n: one form, in zh');
 is(in(en => sub { RdKw::WwW::SiteConf::__n(@problems, 1) }), $problems[0], '__n: one, in en');
 is(in(en => sub { RdKw::WwW::SiteConf::__n(@problems, 2) }), $problems[1], '__n: more, in en');
-# (what configure says of its help, which it says later, as N__ marks it)
+# configure marks help with N__ and translates it when requested.
 is(in(zh => sub { RdKw::WwW::SiteConf::__('Disable tips') }), '关闭提示', 'a msgid that is N__ there');
 
-# GenGenLib says what it says from the same catalogs
+# GenGenLib translates diagnostics using the same catalogs
 sub gengenlib_says
 {
 	my ($language) = @_;

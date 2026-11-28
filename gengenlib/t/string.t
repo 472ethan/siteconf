@@ -23,14 +23,14 @@ is_deeply([ scan_string('abc') ], [], 'not a string: nothing');
 is_deeply([ scan_string('""') ], [ '', '' ], 'an empty string');
 for my $bad ('"abc', '"\q"', '"\x{110000}"', '"\x{}"', '"a\\"') {
 	ok(!eval { scan_string($bad); 1; }, "scan_string: $bad is an error");
-	like($@, qr/\Ascan_string: /, '... said by name');
+	like($@, qr/\Ascan_string: /, '... prefixed with the name');
 }
 for (['"ab\qrr"', 'ab\qrr', qr/bad escape: "?q"?/],
 	['"a\x{110000}b"', 'a\x{110000}b', qr/bad rune: U\+110000/])
 {
 	my ($bad, $body, $what) = @$_;
 	eval { scan_string($bad); 1; };
-	like($@, qr/\Ascan_string: .\Q$body\E.: $what\n\z/, "scan_string: $body is named");
+	like($@, qr/\Ascan_string: .\Q$body\E.: $what\n\z/, "scan_string: $body appears in the diagnostic");
 	unlike($@, qr/ at \S+ line \d+/, '... and not where in perl');
 }
 
@@ -42,10 +42,10 @@ is(subs_dep(undef, 'x/${"a\sb}"}y', on_missing => 'croak'), 'x/a b}y', 'subs_dep
 is(subs_dep({ a => 'A' }, '${a}/${"\s"}'), 'A/ ', 'next to a variable');
 is(norm_dep('${""}'), '', 'an empty string is nothing');
 ok(!eval { norm_dep('${"\q"}', strict => 1); 1; }, 'strict: bad escape is an error');
-like($@, qr/\Anorm_deps: cannot normalize .\$\{"\\q"\}.: bad escape: "?q"?\n\z/, '... says which');
+like($@, qr/\Anorm_deps: cannot normalize .\$\{"\\q"\}.: bad escape: "?q"?\n\z/, '... identifies the invalid input');
 ok(!eval { norm_dep('${"\x{110000}"}', strict => 1); 1; }, 'strict: bad rune in a string is an error');
-like($@, qr/\Anorm_deps: cannot normalize .\$\{"\\x\{110000\}"\}.: bad rune: U\+110000\n\z/, '... says which');
+like($@, qr/\Anorm_deps: cannot normalize .\$\{"\\x\{110000\}"\}.: bad rune: U\+110000\n\z/, '... identifies the invalid input');
 ok(!eval { norm_dep('${"abc', strict => 1); 1; }, 'strict: not closed is an error');
-like(norm_dep('${"abc'), qr/\A\$\{\$\}\{"abc\z/, 'not strict: spelled out');
+like(norm_dep('${"abc'), qr/\A\$\{\$\}\{"abc\z/, 'not strict: preserved as literal text');
 
 done_testing;

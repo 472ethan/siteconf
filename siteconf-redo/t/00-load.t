@@ -19,8 +19,8 @@ my ($redo, $dir) = redo_bin();
 diag( defined $redo ? describe(q(redo ($REDO)), $redo) : "redo: $dir" );
 diag( describe(q(redo-ifchange ($REDO_IFCHANGE)), q(redo-ifchange)) ) if defined $redo;
 # The #! of a .do: the kernel finds its first word.  Whether it runs
-# says more than where it is: on Termux, exec finds /usr/bin/env, as
-# termux-exec says, but stat does not.
+# checks more than the file location: on Termux, exec finds /usr/bin/env, as
+# termux-exec redirects, but stat does not.
 my $sh = redo_sh() || q(/bin/sh);
 my $label = q(sh ($REDO_SH));
 diag( !sh_runs($sh) ? "$label: $sh: does not run (exec fails)"

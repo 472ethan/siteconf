@@ -60,12 +60,12 @@ C<cmds>: the recipe.
 
 =back
 
-Each directory has a marker (C<.ok>, as C<-Se> says): a task
-C<file:>I<marker>, with the task of the marker of its parent as C<deps>,
-C<[ -e> I<marker> C<]> as C<status>, and C<[ -d> I<dir> C<] || mkdir -->
-I<dir> and C<touch --> I<marker> as C<cmds>.  With C<-Smkpath=1> there
-are no markers, and the C<cmds> of a file begin with C<mkdir -p -->
-I<dir>.
+Each directory has a marker whose name is C<.ok> by default and can be set
+with C<-Se>: a task C<file:>I<marker>, with the task of the marker of its
+parent as C<deps>, C<[ -e> I<marker> C<]> as C<status>, and C<[ -d> I<dir>
+C<] || mkdir --> I<dir> and C<touch --> I<marker> as C<cmds>.  With
+C<-Smkpath=1> there are no markers, and the C<cmds> of a file begin with
+C<mkdir -p --> I<dir>.
 
 Recipes are written as for L<make(1)>, and this undoes make's reading of
 them: each line is a command of its own, a backslash joins lines,
@@ -83,13 +83,13 @@ take it as an argument.  A name with C<*> (a wildcard to Task), C<=>
 (an assignment), C<{>, C<}>, C<:>, C<%> or a C<-> in front, and a goal
 C<default> that is not the first goal, is written C<goal:> and the name
 with each such character as C<%> and two hex digits.  C<a=b> is then
-C<goal:a%3db>.  The command that C<siteconf -g> prints spells it the same
+C<goal:a%3db>.  The command that C<siteconf -g> prints uses the same encoding
 way.
 
 F<Taskfile.yml> is UTF-8, and Task reads it as UTF-8.  A file name is
-spelled as the file system spells it (L<RdKw::I18N::CodeSets/filesys>),
+encoded with the file system encoding (L<RdKw::I18N::CodeSets/filesys>),
 and a goal as an argument is (L<RdKw::I18N::CodeSets/argv>).  Either
-spelling must be valid UTF-8, or it is an error.  A line break in
+byte representation must be valid UTF-8, or it is an error.  A line break in
 a name in a recipe is an error, as it is to C<-G make>.
 
 =head2 Options
@@ -104,7 +104,7 @@ C<rm> with the names as separate arguments.
 A command (C<-Scmd_>I<name>) is run by Task's own shell, as it is: a
 C<@>, C<-> or C<+> in front of it is not for Task.  The marker is made
 with C<touch --> by default.  A C<{{> in a command is escaped, as in
-a recipe.  A command must be UTF-8 as the file system spells it, as
+a recipe.  A command must be UTF-8 with the file system encoding, as
 a name must.
 
 =head2 Methods
@@ -135,8 +135,9 @@ else C<-d> I<builddir> unless it is C<.>), and I<goal> if it is.
 
 =cut
 
+
 use RdKw::I18N::CodeSets::Functions qw( diag tagmsg );
-# (Same gettext setup as SiteConf.pm.)
+# Use the same gettext domain as SiteConf.pm.
 use RdKw::L10N::TextDomain ':module' => 'RdKw::WwW::SiteConf::L10N';
 
 sub _status { $! = 0; $? = shift; @_; }
@@ -166,7 +167,7 @@ sub _utf8
 }
 
 # A name as Task reads it: the bytes that the file system (or argv)
-# spells, which must be UTF-8 since the file is
+# encoding produces, which must be UTF-8 since the file is
 sub _name
 {
 	my ($s, $argv) = @_;
@@ -190,7 +191,7 @@ sub _task_name
 	"goal:$s";
 }
 
-# The task of a file: never typed, but named in `deps', which Task
+# The task of a file: referenced internally in `deps', which Task
 # expands as a template and matches as a wildcard
 sub _file_task
 {
@@ -301,7 +302,7 @@ sub _text
 		my $recipe = RdKw::WwW::SiteConf::recipe_bytes($node->{recipe},
 			line_break => __(
 				# HEY!  the second %s is the value, which has a line break
-				"%s: task cannot spell a line break in %q (it ends a command)"));
+				"%s: task cannot represent a line break in %q (it ends a command)"));
 		my @cmd = RdKw::WwW::SiteConf::recipe_commands($recipe);
 		@cmd or die _status 0, tagmsg(E => diag(__("%#q: no recipe to make it"), $file));
 

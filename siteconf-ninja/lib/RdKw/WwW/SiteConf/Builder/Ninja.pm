@@ -24,7 +24,7 @@ The generator C<ninja> of L<RdKw::WwW::SiteConf/generate>.  Each
 goal is a C<phony> build statement, the first of which is the
 C<default>.  Every file gets a rule of its own (C<rule1>, C<rule2>,
 ...), holding the recipe from
-F<Makefile.in>, since by now it has been spelled out for that very
+F<Makefile.in>, since by now it has been expanded for that
 file; the sources and the first dependency are the explicit inputs,
 the rest are implicit, and the directory marker is order-only.
 
@@ -34,21 +34,23 @@ subshell, as C<cd> would not carry over in make either), a backslash
 joins lines, a leading C<@> is dropped and a leading C<-> ignores
 failure.  For clean-up there is C<ninja -t clean>.
 
-Each directory has a marker (C<.ok>, as C<-Se> says), which the rule
-C<mkdir_marker> makes: C<[ -d >I<dir>C< ] || mkdir -- >I<dir>, then
-C<< > >>I<marker>.  With C<-Smkpath=1> there are no markers, and the
-command of each file begins with C<mkdir -p -- >I<dir>C< &&>.
+Each directory has a marker whose name is C<.ok> by default and can be set
+with C<-Se>, which the rule C<mkdir_marker> makes: C<[ -d >I<dir>C< ] ||
+mkdir -- >I<dir>, then C<< > >>I<marker>.  With C<-Smkpath=1> there are no
+markers, and the command of each file begins with C<mkdir -p -- >I<dir>C<
+&&>.
 
 A space, C<:> or C<$> in a name is escaped (as C<$ >, C<$:> and
 C<$$>).  A C<|> has no escape, and is C<${pipe}>, a variable that
 F<build.ninja> sets to C<|>.  Any other character is as it is, a tab
 and a C<#> included.  A vertical space (a line break, CR, form feed,
-...) cannot be named, and is an error.
+...) cannot be represented and causes an error.
 
 F<build.ninja> is bytes, as the Makefile of
-L<RdKw::WwW::SiteConf::Builder::Make> is.  Ninja reads F<build.ninja> as bytes, so every name and every recipe is
-spelled as the file system spells it: L<RdKw::I18N::CodeSets/filesys>.
-A name the file system cannot spell is an error.
+L<RdKw::WwW::SiteConf::Builder::Make> is.  Ninja reads F<build.ninja> as
+bytes, so every name and every recipe is encoded with the file system
+encoding: L<RdKw::I18N::CodeSets/filesys>. A name the file system encoding
+cannot represent is an error.
 
 =head2 Methods
 
@@ -82,18 +84,19 @@ it is defined, and I<goal> if it is.
 
 =cut
 
+
 use RdKw::I18N::CodeSets::Functions qw( diag tagmsg );
-# (Same gettext setup as SiteConf.pm.)
+# Use the same gettext domain as SiteConf.pm.
 use RdKw::L10N::TextDomain ':module' => 'RdKw::WwW::SiteConf::L10N';
 
 sub _status { $! = 0; $? = shift; @_; }
 
-# A name as the file system spells it, or an error prefixed `E:' (see
+# A name with the file system encoding, or an error prefixed `E:' (see
 # RdKw::WwW::SiteConf::fs_text for what that is).
 sub _fs { RdKw::WwW::SiteConf::fs_text($_[0]); }
 
 # Every string from the plan goes through _fs, so the result is bytes
-# throughout.  Make.pm says why.
+# throughout.  Make.pm reports the reason.
 sub options { qw( mkpath cmd_mkdir cmd_mkdir_p ); }
 
 sub default_output { q(build.ninja); }
@@ -150,7 +153,7 @@ NINJA
 		my $command = _command(RdKw::WwW::SiteConf::recipe_bytes($node->{recipe},
 			line_break => __(
 				# HEY!  the second %s is the value, which has a line break
-				"%s: ninja cannot spell a line break in %q (it ends a command)")));
+				"%s: ninja cannot represent a line break in %q (it ends a command)")));
 		defined $command and length $command
 			or die _status 0, tagmsg(E => diag(__(
 				"%#q: no recipe to make it (and ninja has no"

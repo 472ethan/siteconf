@@ -1,6 +1,6 @@
 #!perl
 #
-# t/unicode.t - template names are characters, spelled as CodeSets says
+# t/unicode.t - template names are characters, encoded according to CodeSets
 
 use utf8;
 use 5.008;
@@ -20,14 +20,14 @@ eval { require Template; 1; } or plan skip_all => 'Template is not installed';
 require RdKw::WwW::GenGenLib::Template::Provider;
 my $P = 'RdKw::WwW::GenGenLib::Template::Provider';
 
-# What we name files here; if the locale cannot spell them, there is
+# What we name files here; if the locale encoding cannot represent them, there is
 # nothing for us to test.
 my @names = ( 'サイト', 'サイト/入口', 'ヘッダー.html', 'résumé' );
 for my $name (@names) {
 	eval { Encode::encode(locale_fs => $name,
 		Encode::FB_CROAK() | Encode::LEAVE_SRC()); 1; }
 		or plan skip_all => "locale_fs ($Encode::Locale::ENCODING_LOCALE_FS)"
-			. " cannot spell our file names";
+			. " cannot encode our file names";
 }
 plan tests => 7;
 
@@ -77,15 +77,15 @@ is($out, 'résumé', 'a source and an INCLUDE of any name') or diag $err;
 	local $RdKw::I18N::CodeSets::LOCALE = RdKw::I18N::CodeSets->locale->new(diag => 'ascii');
 	($ok, $out, $err) = run('秘密');
 	like("$err", qr/"\\x\{79d8\}\\x\{5bc6\}": undeclared dependency: "\\x\{30b5\}\\x\{30a4\}\\x\{30c8\}\/\\x\{79d8\}\\x\{5bc6\}" \(aka "\\\$\{a\}\/\\x\{79d8\}\\x\{5bc6\}"\)/,
-		'... and said in ASCII, if diag is');
+		'... and formatted in ASCII when diag selects it');
 }
 ($ok, $out, $err) = run('秘密', CHECK_DEPS => 0);
 is($out, 'secret', '... unchecked, all the same');
 
-# A name we cannot spell is an error, not a guess
+# Unencodable template paths cause errors.
 ($ok, $out, $err) = run("x\x{D800}");
-ok(!$ok, 'a name the file system cannot spell is not loaded');
-like("$err", qr/\Aundef error - \S+: cannot encode file name "\\x\{30b5\}\\x\{30a4\}\\x\{30c8\}\/x\\x\{d800\}"/, '... and says so');
+ok(!$ok, 'a name the file system encoding cannot represent is not loaded');
+like("$err", qr/\Aundef error - \S+: cannot encode file name "\\x\{30b5\}\\x\{30a4\}\\x\{30c8\}\/x\\x\{d800\}"/, '... and reports the error');
 ($ok, $out, $err) = run("x\x{D800}", CHECK_DEPS => 0);
 like("$err", qr/\Aundef error - \S+: cannot encode file name "\\x\{30b5\}\\x\{30a4\}\\x\{30c8\}\/x\\x\{d800\}"/, '... unchecked, too');
 

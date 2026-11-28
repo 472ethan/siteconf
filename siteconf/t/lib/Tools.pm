@@ -1,7 +1,8 @@
 package Tools;
 #
-# t/lib/Tools.pm - the programs that the tests run: which one ($MAKE,
-# $BMAKE and $GMAKE may say), and where it is (t/00-load.t says).
+# t/lib/Tools.pm - locate the build tools used by tests.
+# $MAKE, $BMAKE, and $GMAKE can override the executable paths.
+# t/00-load.t reports the selected tools.
 #
 use strict;
 use warnings;
@@ -29,7 +30,7 @@ sub which
 }
 
 # A line of diag: where the command is (and what file, if that is a
-# link), and the first line of what `cmd @version' says, if asked
+# link), and the first line of the output of `cmd @version', if asked
 sub describe
 {
 	my ($label, $cmd, @version) = @_;
@@ -46,13 +47,13 @@ sub describe
 	$line;
 }
 
-# `make', or what $MAKE says
+# `make', or the value of $MAKE
 sub make_cmd { $ENV{MAKE} || 'make'; }
 
-# `bmake', or what $BMAKE says
+# `bmake', or the value of $BMAKE
 sub bmake_cmd { $ENV{BMAKE} || 'bmake'; }
 
-# The first GNU make at least as new as major.minor: what $GMAKE says,
+# The first GNU make at least as new as major.minor: the value of $GMAKE,
 # `gmake', or `make'.  undef if none is.
 sub gmake_since
 {

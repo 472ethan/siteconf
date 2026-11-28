@@ -97,9 +97,9 @@ sub makefile { $_[0]{prog} = "test"; RdKw::WwW::SiteConf::Builder::Make->_text($
 {
 	my $m = "MAKE a\n\tNEED a.css\nMAKE a-x\n\tNEED a.css\n";
 	ok(!eval { plan_of(project($m), clean => '&-x'); 1; }
-		&& $@ =~ /`a-x' is also the name of a goal/, 'a rule named like a goal');
+		&& $@ =~ /`a-x' is also the name of a goal/, 'a rule whose name matches a goal');
 	ok(!eval { plan_of(project($manifest), clean => 'MY'); 1; }
-		&& $@ =~ /`MY'/, 'a rule named like MY');
+		&& $@ =~ /`MY'/, 'a rule whose name matches MY');
 	ok(!eval { plan_of(project($manifest), clean => 'a b'); 1; }
 		&& $@ =~ /`a b' cannot be the name of a rule/, 'a bad name');
 	ok(!eval { plan_of(project($manifest), clean => 'a:b'); 1; }
@@ -137,7 +137,7 @@ sub makefile { $_[0]{prog} = "test"; RdKw::WwW::SiteConf::Builder::Make->_text($
 	is(join(' ', map { $_->{name} } @{ plan_of($dir, purge => undef)->{clean} }), 'purge', 'a name alone is purge');
 }
 
-# --- a rule may be the name of a directory (of what it makes, say)
+# --- a rule may be the name of a directory (for example, its output directory)
 {
 	ok(eval { plan_of(project("MAKE site\n\tNEED d/b.css\n"), clean => 'd'); 1; }, 'a rule called d, which is a directory') or diag $@;
 	ok(eval { plan_of(project("MAKE site\n\tNEED a.css\n")); 1; }, 'a goal called site, which is a directory') or diag $@;

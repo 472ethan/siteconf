@@ -48,7 +48,7 @@ Revision history of WwW-GenLib
 
     * Fix very-out-of-date synopsis
 
-    + parse_base says what is wrong in the language of the
+    + parse_base reports errors in the language of the
       locale (the siteconf text domain), quoting names as %q.
 
 0.02_02  2026-11-07  RC

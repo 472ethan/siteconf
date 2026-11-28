@@ -88,7 +88,7 @@ spew('must-not-be-read', '');
 	isnt(join(',', @fresh), join(',', @got), '... and without one, files are read again');
 }
 
-# --- what must not be followed: listed (it is what the file says), never opened
+# --- what must not be followed: listed (the header declares it), never opened
 {
 	my $bad = sub {
 		my ($spec) = @_;
@@ -148,7 +148,7 @@ spew('must-not-be-read', '');
 	ok(defined $G{'${B}x/y'}, '${B}x is not a build dependent');
 }
 
-# --- follow: the caller says what may be read
+# --- follow: the caller controls which files may be read
 spew('tem/head.html', hdr(NEED => '${a}/part.html', WANT => '${a}/index.html'));
 {
 	my (%G, @asked);

@@ -83,7 +83,7 @@ $plan->{opt} = { cmd_touch => "\x{a0}" };
 like($class->_text($plan), qr/^      - "\xc2\xa0 site\/\.ok"\n/m, 'a no-break space is a command');
 $plan->{opt} = { cmd_touch => "\x{a0}\x{2192}" };
 codesets('filesys:ISO-8859-1,argv:UTF-8');
-like(eval { $class->_text($plan) } || $@, qr/^E: cannot encode .*does not map/m, q(a command that the file system cannot spell is an error));
+like(eval { $class->_text($plan) } || $@, qr/^E: cannot encode .*does not map/m, q(a command that the file system encoding cannot represent is an error));
 $plan->{opt} = { cmd_touch => "\x{e9}" };
 like(eval { $class->_text($plan) } || $@, qr/^E: -Scmd_touch: task cannot run it: it is not UTF-8/m, '... and so is one that is not UTF-8');
 codesets('filesys:UTF-8,argv:UTF-8');
@@ -93,11 +93,11 @@ is(join(' ', $class->build_command('task', '.', undef, 'all')), 'task all', 'bui
 is(join(' ', $class->build_command('task', 'b d', 'T.yml', 'a=b')), q(task -t 'b d/T.yml' goal:a%3db), '... -t, and the goal as written');
 is(join(' ', $class->build_command('task', 'build', undef, undef)), 'task -d build', '... -d');
 
-# --- what cannot be said
+# --- unrepresentable recipe text
 $plan->{node}{x}{recipe} = [];
 ok(!eval { $class->_text($plan); 1; }, 'no recipe, no task');
-like($@, qr/no recipe/, '... says so');
+like($@, qr/no recipe/, '... reports the error');
 codesets('filesys:ISO-8859-1,argv:UTF-8');
 $plan->{node}{x}{recipe} = [ [ text => "\ttouch ", 'x' ], [ word => "caf\x{e9}", 'x' ] ];
 $plan->{node}{y}{bpath} = "caf\x{e9}";
-like(eval { $class->_text($plan) } || $@, qr/is not UTF-8/, 'a name the file system spells in Latin-1 is an error');
+like(eval { $class->_text($plan) } || $@, qr/is not UTF-8/, 'a name the file system encodes in Latin-1 is an error');

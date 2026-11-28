@@ -31,13 +31,13 @@ sub canon { Encode::find_encoding($_[0])->name; }
 	is($cs->argv, 'utf-8-strict', 'argv: canonical name');
 	is($cs->env, 'iso-8859-1', 'env: canonical name');
 	is($cs->filesys, undef, 'filesys: locale is not set');
-	is($cs->encoding('filesys'), canon('locale_fs'), '... and is spelled as locale_fs');
+	is($cs->encoding('filesys'), canon('locale_fs'), '... and uses the locale_fs encoding');
 	$cs->argv(undef);
 	is($cs->argv, undef, 'undef unsets');
 	ok(!eval { $CS->new(argv => 'no-such-thing'); 1; }, 'unknown encoding');
-	like($@, qr/\Aunknown encoding "no-such-thing" for argv\n\z/, '... says so');
+	like($@, qr/\Aunknown encoding "no-such-thing" for argv\n\z/, '... reports the error');
 	ok(!eval { $CS->new(argh => 'UTF-8'); 1; }, 'unknown category');
-	like($@, qr/\Aunknown category "argh"\n\z/, '... says so');
+	like($@, qr/\Aunknown category "argh"\n\z/, '... reports the error');
 }
 
 # --- what is got can be given to another category
@@ -70,13 +70,13 @@ sub canon { Encode::find_encoding($_[0])->name; }
 	$other->parse('env:latin1', $cs->all, 'argv:ascii', { prog => 'me' });
 	is_deeply([ $other->env, $other->argv ], [ undef, 'ascii' ], 'parse: all among specs, in order, with options');
 	ok(!eval { $other->parse({ argv => 'UTF-8', argh => 'UTF-8' }, { prog => 'me' }); 1; }, 'parse: a hash with an unknown category');
-	is($@, qq{me: unknown category "argh"\n}, '... says so');
+	is($@, qq{me: unknown category "argh"\n}, '... reports the error');
 	ok(!eval { $other->parse({ console => 'UTF-8' }); 1; }, 'parse: a hash that is not options, nor from all');
 	like($@, qr/\Aparse: unknown option console at /, '... is options still');
 	is_deeply($cs->all('latin1'), { (map { $_ => 'iso-8859-1' } qw( stdin stdout stderr argv env filesys )), diag => undef },
 		'all: sets every category, and diag follows stderr again');
 	ok(!eval { $cs->all('no-such-thing'); 1; }, 'all: unknown encoding');
-	like($@, qr/\Aunknown encoding "no-such-thing" for stdin\n\z/, '... says so');
+	like($@, qr/\Aunknown encoding "no-such-thing" for stdin\n\z/, '... reports the error');
 	is($cs->argv, 'iso-8859-1', '... leaving it as it was');
 	is_deeply({ %{ $cs->all('locale') && $cs } }, {}, 'all: locale resets to new');
 	is($cs->all(0)->{filesys}, 'ascii', 'all: 0 is ascii');
@@ -112,7 +112,7 @@ sub canon { Encode::find_encoding($_[0])->name; }
 	is($cs->stderr, 'iso-8859-1', 'parse: console overrides what came before');
 	is($CS->new->parse('diag')->diag_mode, 'unicode', 'parse: diag alone is unicode');
 	ok(!eval { $CS->new->parse(':UTF-8'); 1; }, 'parse: no category');
-	like($@, qr/\Ano category in codeset ":UTF-8"\n\z/, '... says so');
+	like($@, qr/\Ano category in codeset ":UTF-8"\n\z/, '... reports the error');
 }
 
 # --- parse: commas, and an encoding alone
@@ -133,7 +133,7 @@ sub canon { Encode::find_encoding($_[0])->name; }
 	is_deeply({ %{ $CS->new->parse('') } }, {}, 'parse: nothing');
 	is_deeply({ %{ $CS->new->parse('argv,') } }, { argv => 'utf-8-strict' }, 'parse: a comma at the end');
 	ok(!eval { $CS->new->parse('nope'); 1; }, 'parse: neither');
-	like($@, qr/\Aunknown category or encoding "nope"\n\z/, '... says so');
+	like($@, qr/\Aunknown category or encoding "nope"\n\z/, '... reports the error');
 	is_deeply({ %{ $CS->new->parse(q(argv,,env)) } }, { argv => q(utf-8-strict), env => q(utf-8-strict) },
 		q(parse: nothing between commas is nothing));
 	is_deeply({ %{ $CS->new->parse(" argv \t,\nenv:latin1 \f") } }, { argv => q(utf-8-strict), env => q(iso-8859-1) },
@@ -163,7 +163,7 @@ sub canon { Encode::find_encoding($_[0])->name; }
 	ok(!eval { $base->parse('env:UTF-8,nope'); 1; }, 'parse: one bad spec');
 	is($base->env, undef, '... the object left as it was');
 	ok(!eval { $base->parse('nope', { prog => 'me' }); 1; }, 'parse: prog');
-	is($@, qq{me: unknown category or encoding "nope"\n}, '... says who first');
+	is($@, qq{me: unknown category or encoding "nope"\n}, '... prefixes the program name');
 	ok(!eval { $base->parse('argv:nope', { prog => 'me' }); 1; }, '... an unknown encoding');
 	like($@, qr/\Ame: /, '... too');
 	ok(!eval { $CS->parse('argv'); 1; }, 'parse: not of a class');
@@ -187,10 +187,10 @@ sub canon { Encode::find_encoding($_[0])->name; }
 	is($cs->argv, 'ascii', '... over what it had');
 	$ENV{CS_TEST} = 'stdin:UTF-8,nope';
 	ok(!eval { $cs->parse_from_env('CS_TEST', prog => 'E'); 1; }, 'parse_from_env: nonsense');
-	is($@, qq{E: CS_TEST: unknown category or encoding "nope"\n}, '... said, by prog and name');
+	is($@, qq{E: CS_TEST: unknown category or encoding "nope"\n}, '... prefixed with program and variable names');
 	is($cs->stdin, undef, '... and nothing applied');
 	ok(!eval { $cs->parse_from_env('CS_TEST'); 1; }, 'parse_from_env: no prog');
-	is($@, qq{CS_TEST: unknown category or encoding "nope"\n}, '... said by name');
+	is($@, qq{CS_TEST: unknown category or encoding "nope"\n}, '... prefixed with the name');
 	ok(!eval { $cs->parse_from_env('CS_TEST', nope => 1); 1; }, 'parse_from_env: unknown option');
 }
 
@@ -213,11 +213,11 @@ sub canon { Encode::find_encoding($_[0])->name; }
 	$cs = $CS->new(argv => 'ascii');
 	@argv = ('-C1', '-C', 'nope', 'x');
 	ok(!eval { $cs->parse_from_argv(\@argv, prog => 'E'); 1; }, 'parse_from_argv: nonsense');
-	is($@, qq{E: -C (argv 3): unknown category or encoding "nope"\n}, '... said, by prog and where');
+	is($@, qq{E: -C (argv 3): unknown category or encoding "nope"\n}, '... prefixed with program and argument position');
 	is_deeply([ $cs->argv, scalar @argv ], ['ascii', 4], '... and nothing applied or taken');
 	@argv = ('-C1', '-C');
 	ok(!eval { $cs->parse_from_argv(\@argv); 1; }, 'parse_from_argv: -C last');
-	is($@, "-C (argv 2): no codeset after it\n", '... said, where');
+	is($@, "-C (argv 2): no codeset after it\n", '... prefixed with the argument position');
 	ok(!eval { $cs->parse_from_argv('-C0'); 1; }, 'parse_from_argv: not an array');
 	ok(!eval { $CS->parse_from_argv([]); 1; }, '... nor of the class');
 }

@@ -81,8 +81,9 @@ quotes it, by bytes, and writes a C<$> in it as C<$$>.
 
 =cut
 
+
 use RdKw::I18N::CodeSets::Functions qw( diag );
-# (Same gettext setup as SiteConf.pm.)
+# Use the same gettext domain as SiteConf.pm.
 use RdKw::L10N::TextDomain ':module' => 'RdKw::WwW::SiteConf::L10N';
 
 sub _status { $! = 0; $? = shift; @_; }
@@ -227,6 +228,7 @@ sub _replace
 Private; for L<RdKw::WwW::SiteConf>.
 
 =cut
+
 
 # _apply VALUE, MODS, expand => CODE, quote => CODE
 # MODS is what is after the first colon: `R:S/x/y/:Q'.  `expand' is

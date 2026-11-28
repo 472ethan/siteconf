@@ -253,7 +253,7 @@ GetOptions(
 # `siteconf -g' hint after configuring.
 my $start = un_fs(getcwd());
 
-# Find the source tree, which is where ${A} says it is,
+# Find the source tree at ${A},
 # observed from the starting directory (not necessarily
 # relative to the base directory of this script).
 my $A = isnull($D{A}) ? $Dd{A} : $D{A};
@@ -297,7 +297,7 @@ unless ($reset) {
 # Set base paths according to our knowledge.
 #   ${A}  the source tree, seen from the build dir (`.' in-tree)
 #   ${B}  the build dir, seen from the source tree (`.' in-tree)
-# An absolute ${A} or ${B} is spelled as it was given.
+# An absolute ${A} or ${B} retains its configured form.
 $D{B} = $B;
 $D{A} = File::Spec->file_name_is_absolute($A)
 	? $A : File::Spec->abs2rel($Adir, $Bdir);
@@ -352,7 +352,7 @@ foreach my $f ([ config => \%D ], [ option => \%O ]) {
 
 # Compute $B for `siteconf -g', as seen from the starting directory
 # (not from the source tree, which is where $D{B} is seen from);
-# an absolute one is spelled as it was given, like in config.mk.
+# an absolute one retains its configured form, like in config.mk.
 my $Brel = File::Spec->file_name_is_absolute($B)
 	? $B : File::Spec->abs2rel($Bdir, $start);
 my $Bcmd = $Brel eq '.' ? '' : " -B " . shell_quote($Brel);

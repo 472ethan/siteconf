@@ -24,8 +24,7 @@ my %WriteMakefileArgs = (
 		'URI' => '0',
 		'URI::Escape' => '0',
 	},
-	# What we say is said in the language of the locale, with these
-	# (and as it is written, without them)
+	# These optional modules translate diagnostics into the locale language.
 	META_MERGE => {
 		'meta-spec' => { version => 2 },
 		prereqs => { runtime => { recommends => {

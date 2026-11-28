@@ -17,8 +17,7 @@ use Test::More ();
 	binmode $tb->$_, ':encoding(console_out)' for qw( output failure_output todo_output );
 }
 
-# What we say is said as it is written, whatever the locale
-# and whatever catalogs are installed.
+# Pin LANGUAGE to C so gettext does not translate the messages matched below.
 $ENV{LANGUAGE} = 'C';
 
 1;

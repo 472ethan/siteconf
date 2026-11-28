@@ -99,18 +99,18 @@ spew('html/b.txt', "[%# HAVE: html/b.txt: -%]\n[% INCLUDE inc.txt %]");
 ($status, $out) = run('render', '-B', 'build', '--', 'html/b.txt', 'out.txt');
 is($status ? $out : slurp('out.txt'), "included\n", '... and what it INCLUDEs, declared or not');
 
-# The template says what it is: a HAVE, under ${a} (by either spelling,
+# The template declares its path with HAVE under ${a} (using either form,
 # as b.txt has it), as for the web renderer
 spew('html/d.txt', "no header\n");
 ($status, $out) = run('render', '-B', 'build', '--', 'html/d.txt', 'out.txt');
 isnt($status, 0, 'no HAVE: fails');
-like($out, qr/HAVE declaration not found/, '... and says so');
+like($out, qr/HAVE declaration not found/, '... and reports the error');
 spew('html/d.txt', "[%# HAVE: other/d.txt: -%]\n");
 ($status, $out) = run('render', '-B', 'build', '--', 'html/d.txt', 'out.txt');
 isnt($status, 0, 'a HAVE not under ${a}: fails');
-like($out, qr/Your HAVE `other\/d\.txt' is not under \$\{a\} \(aka `html'\)/, '... and says so');
+like($out, qr/Your HAVE `other\/d\.txt' is not under \$\{a\} \(aka `html'\)/, '... and reports the error');
 
-# Out of the tree: what is made is named absolutely, which Template
+# Out of the tree: the output has an absolute path, which Template
 # would not have (ABSOLUTE)
 mkdir "$tmp/out" or die "mkdir: $!";
 ($status, $out) = run('configure', '-q', "-DB=$tmp/out");
@@ -132,7 +132,7 @@ SKIP: {
 	($status, $out) = run('render', '-B', "$tmp/out", '--', 'html/c.txt', 'out.txt');
 	like($out, qr/absolute paths are not allowed/, '... and what is not, as Template would');
 	($status, $out) = run('render', '-B', "$tmp/out", '--', 'html/b.txt', 'out.txt');
-	is($status ? $out : slurp('out.txt'), "included\n", '... which is to say, by default');
+	is($status ? $out : slurp('out.txt'), "included\n", '... uses the default behavior');
 }
 
 chdir '/';

@@ -49,7 +49,7 @@ With C<-Sorder=1>, a directory marker is an order-only prerequisite
 (after a C<|>), so that what is made in a directory does not wait on how
 new its marker is.  Any other value of C<order> (C<0>, empty or none)
 leaves it as in L<RdKw::WwW::SiteConf::Builder::Make>.
-The escaped name is then spelled as the file system spells it, as in
+The escaped name is then encoded with the file system encoding, as in
 L<RdKw::WwW::SiteConf::Builder::Make>.
 
 =head2 Methods
@@ -68,8 +68,9 @@ C<-Smkpath=1> there are no markers, and C<order> does nothing.
 
 =cut
 
+
 use RdKw::I18N::CodeSets::Functions qw( diag tagmsg );
-# (Same gettext setup as SiteConf.pm.)
+# Use the same gettext domain as SiteConf.pm.
 use RdKw::L10N::TextDomain ':module' => 'RdKw::WwW::SiteConf::L10N';
 
 sub _status { $! = 0; $? = shift; @_; }
@@ -77,7 +78,7 @@ sub _status { $! = 0; $? = shift; @_; }
 sub options { ( $_[0]->SUPER::options, q(order) ); }
 
 # GNU make: with -Sorder=1, the directory markers are after a `|'
-# (-Sorder=0, -Sorder= and -Sorder alone do not)
+# -Sorder=0, -Sorder= and -Sorder alone leave ordering disabled.
 sub _order_only { $_[1] && $_[1]{order} ? 1 : 0; }
 
 # A name, as GNU make reads it where it is: a `target', an `order'-only

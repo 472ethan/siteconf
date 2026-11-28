@@ -40,7 +40,7 @@ sub take_args
 }
 
 # The languages of LINGUAS (blank-separated), which must each have
-# a po/LANG.po; all of them, if LINGUAS is undef and $all says so
+# a po/LANG.po; all of them, if LINGUAS is undef and $all is true
 sub linguas
 {
 	my ($linguas, $all) = @_;
@@ -78,7 +78,7 @@ sub find_msgfmt
 sub make_quote
 {
 	my ($s) = @_;
-	$s =~ /[\n\r]/ and die "a newline in `$s' cannot be said to make\n";
+	$s =~ /[\n\r]/ and die "a newline in `$s' cannot be represented in a makefile\n";
 	$s =~ s/\$/\$\$/g;
 	$s =~ s/#/\\#/g;
 	$s;
@@ -91,14 +91,14 @@ sub make_path
 {
 	my ($s) = @_;
 	$s =~ /([\$"`\\\n\r])/
-		and die "`$s' cannot be said to the shell (it has a "
+		and die "`$s' cannot be passed in this shell command (it has a "
 			. ($1 eq "\n" || $1 eq "\r" ? 'line break' : "`$1'") . " in it)\n";
 	make_quote($s);
 }
 
 # What makes (intl), installs (install_intl), and removes
 # (clean_intl) the catalogs of @$linguas: their sources are in
-# $po, and they are made in mo/, with $msgfmt.  The Makefile says
+# $po, and they are made in mo/, with $msgfmt.  The Makefile defines
 # PERL, MKPATH, CP, CHMOD, PERM_RW, RM_RF and LOCALEDIR (and maybe
 # DESTDIR).
 sub rules

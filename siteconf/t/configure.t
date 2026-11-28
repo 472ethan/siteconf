@@ -40,24 +40,24 @@ ok(-d 'MY', 'in the source tree');
 
 ($status, $out) = run('configure', '-q', '-DB=out');
 isnt($status, 0, 'a missing ${B} is an error') or diag $out;
-like($out, qr/^E: cannot chdir to \$\{B\}/, 'says why');
+like($out, qr/^E: cannot chdir to \$\{B\}/, 'reports the reason');
 ok(!-e 'out', 'and made nothing');
 
 ($status, $out) = run('configure', '-q', '-DB=a/b/c');
 isnt($status, 0, 'a missing nested ${B} is an error too');
-like($out, qr/^E: cannot chdir to \$\{B\}/, 'says why');
+like($out, qr/^E: cannot chdir to \$\{B\}/, 'reports the reason');
 ok(!-e 'a', 'and made nothing');
 
-# What configure says of a name, it says as CodeSets says it: under
+# configure formats paths according to CodeSets: under
 # diag ascii, what is not ASCII is \x{...} (the name is UTF-8 bytes).
-# The file system code set is pinned, so that the locale has no say;
+# The file system code set is pinned, so that the locale cannot affect it;
 # the file system itself still does, so ask it first.
 SKIP: {
 	my $why = fs_surprise("r\xc3\xa9");
 	skip "file system: $why", 2 if defined $why;
 	($status, $out) = run('configure', '-Cargv:UTF-8,stderr:UTF-8,diag:ascii,filesys:UTF-8', '-q', "-DB=r\xc3\xa9/x");
 	isnt($status, 0, 'a missing ${B} is an error, even if it is not encodeable');
-	like($out, qr/^E: cannot chdir .*/, '... said in ASCII under diag ascii');
+	like($out, qr/^E: cannot chdir .*/, '... formatted in ASCII under diag ascii');
 }
 
 ($status, $out) = run('configure', '-q', '-DB=');
@@ -71,7 +71,7 @@ like($out, qr/^To generate build script, run: \S+ -g -B \Q$tmp\E\/abs$/m,
 
 ($status, $out) = run('configure', '-q', '--mkpath');
 isnt($status, 0, '--mkpath is gone');
-like($out, qr/Unknown option: mkpath/, '... and is said to be unknown');
+like($out, qr/Unknown option: mkpath/, '... and is reported as unknown');
 
 ($status, $out) = run('configure', '-h');
 unlike($out, qr/Use of uninit/, 'no warnings');
@@ -89,7 +89,7 @@ sub cof {
 	($status, $out) = run($script, 'init');
 	is($status, 0, 'init for c') or diag $out;
 	run('configure', '-q');
-	is(cof('.'), 'site', 'c is always written; with nothing said it is b');
+	is(cof('.'), 'site', 'c is always written; without an override it defaults to b');
 	run('configure', '-q', '--reset', '-Db=pub');
 	is(cof('.'), 'pub', '-Db makes c');
 	run('configure', '-q', '-Db=other');
@@ -100,7 +100,7 @@ sub cof {
 	is(cof('.'), 'cache', 'a c of its own stays');
 	($status, $out) = run('configure', '-q', '-Dc=/abs');
 	isnt($status, 0, 'c is relative');
-	like($out, qr/\$\{c\} prefix must be a relative path/, '... and says so');
+	like($out, qr/\$\{c\} prefix must be a relative path/, '... and reports the error');
 
 	chdir $here or die; mkdir 'cs' or die; chdir 'cs' or die;
 	($status, $out) = run($script, 'init', '-Sc=scache');
@@ -117,7 +117,7 @@ sub cof {
 	chdir $here or die;
 }
 
-# --- values: what a line cannot hold is ${U+XXXX}, and -D says it so too
+# --- values: what a line cannot hold is ${U+XXXX}, and -D uses the same escapes
 {
 	my $here = Cwd::getcwd();
 	mkdir 'esc' or die; chdir 'esc' or die;

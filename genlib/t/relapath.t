@@ -54,7 +54,7 @@ is (relapath('r%E9sum%E9.html', 'r%C3%A9sum%C3%A9.html'), 'r%E9sum%E9.html',
 is (joinpath('a/b/c', relapath('a/b/', 'a/b/c')), 'a/b/',
 	'joinpath reverses relapath');
 
-# (regression tests by Anthropic Claude)
+# Regression tests contributed by Anthropic Claude.
 # $path is a strict prefix of $base's directory chain (i.e. we
 # are linking to an ancestor of the current directory).  This
 # used to lose $path's own trailing component, since the
@@ -118,16 +118,16 @@ is (joinpath('', './'), '/', 'dot slash in path: joinpath adds a slash');
 is (relapath('/.', '/'), '.', 'leading slash dot: relapath');
 is (joinpath('/', '.'), '/', 'leading slash dot: joinpath resolves it');
 
-# (2) Segments are compared unescaped, so the same name spelled two
-# ways is one segment: the spelling of the common part (and of an
+# (2) Segments are compared unescaped, so two percent-encoded forms of the
+# same name are one segment: the representation of the common part (and of an
 # empty result) is BASE's, not PATH's.
 #
 #     relapath('%61', 'a')  -> ''      joinpath('a', '')    -> 'a'
 #
 # (This includes %2E against a literal `.' in BASE: the two compare
 # equal, though joinpath itself never resolves %2E as a dot.)
-is (relapath('%61', 'a'), '', 'same name, other spelling: empty');
-is (joinpath('a', ''), 'a', 'same name, other spelling: base\'s');
+is (relapath('%61', 'a'), '', 'same name, different percent encoding: empty');
+is (joinpath('a', ''), 'a', 'same name, different percent encoding: base\'s');
 is (relapath('%62/b/%2E/%61', 'b/%62/a'), '%2E/%61',
 	'common part is compared unescaped');
 is (joinpath('b/%62/a', '%2E/%61'), 'b/%62/%2E/%61',
@@ -142,6 +142,6 @@ is (joinpath('b/%62/a', '%2E/%61'), 'b/%62/%2E/%61',
 	is(locate(\%O, $L, '//c.html'), 'https://example.test/c.html', 'locate, absolute');
 	is(locate(\%O, $L, 'c/'), '../c/', 'nothing is done to the spec');
 	is(locate(\%O, $L, './c.html'), 'c.html', 'manual "./" relative path');
-	is(locate(\%O, $L, './%2E/c.html'), '%2E/c.html', 'a literal dot is spelled %2E');
+	is(locate(\%O, $L, './%2E/c.html'), '%2E/c.html', 'a literal dot is percent-encoded as %2E');
 	is(locate(\%O, $L, '../c.html'), '../c.html', 'manual "../" relative path');
 }

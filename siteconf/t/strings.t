@@ -120,8 +120,8 @@ for my $tool (qw( Gmake )) {
 	my $dir = project('Makefile.in' => "x: \${a}/x\n\techo \${\"a\\nb\":Q}\n");
 	my $p = plan_of($dir);
 	$p->{prog} = 'test';
-	ok(!eval { $class->_text($p); 1; }, "$tool: a line break cannot be said");
-	like($@, qr/Makefile\.in line 2: \w+ cannot spell a line break in `a\\nb'|line break/, '... it says so');
+	ok(!eval { $class->_text($p); 1; }, "$tool: a line break cannot be represented");
+	like($@, qr/Makefile\.in line 2: \w+ cannot represent a line break in `a\\nb'|line break/, '... it reports the error');
 	$dir = project('Makefile.in' => "x: \${a}/x\n\techo \${\"Icon\\r\":Q}\n");
 	$p = plan_of($dir);
 	$p->{prog} = 'test';
@@ -168,7 +168,7 @@ for my $tool (qw( Gmake )) {
 	is_deeply([ map { $_->{name} } @{ $p->{clean} } ], [ 'clean-all' ], 'a cleaning rule, and no clash');
 }
 {
-	# a name in a header says a string, too
+	# a header path can contain a string literal too
 	my $dir = project(
 		MANIFEST => "MAKE all\nNEED page\n",
 		'Makefile.in' => "page dep file: \n\tcp \${a}/\${\@:Q} \${b}/\${\@:Q}\n",

@@ -104,7 +104,7 @@ is_deeply(how(plan_of('small', ',other')), [ [ 'other', ',other', undef ], [ 'sm
 {
 	my $sc = RdKw::WwW::SiteConf->new(B => $dir, quiet => 1, goals => [ '', ' ' ], S => {});
 	eval { $sc->plan; };
-	is_deeply($sc->{select_args}, [], "... and with -t '' -t ' ' alone, the header says no -t");
+	is_deeply($sc->{select_args}, [], "... and with -t '' -t ' ' alone, the header records no -t");
 }
 is_deeply(names(plan_of('other', 'WANT:broken', 'small')), [qw(other broken small)], 'selection order');
 is_deeply(names(plan_of('small', 'other', 'NEED:small')), [qw(small other)], 'duplicate goals appear once');
@@ -138,17 +138,17 @@ like(slurp('Makefile'), qr/^\.PHONY: [^\n]*\nother:/m, 'first selected goal is t
 unlike(slurp('MY/MANIFEST'), qr/^MAKE small/m, 'the resolved manifest has the selected goals only');
 ($status, $out) = run('-g', '-t', 'NEED:broken');
 isnt($status, 0, 'CLI NEED still fails on missing requirements');
-like($out, qr/goal `broken' NEEDs `missing'/, 'CLI says why');
+like($out, qr/goal `broken' NEEDs `missing'/, 'CLI reports the reason');
 
-# -t , (as -t "${DEFAULT:-,}" says, if it is empty) is the first goal,
+# -t , (as selected by -t "${DEFAULT:-,}" when DEFAULT is empty) is the first goal,
 # whatever the generator
 for my $G (qw( make gmake )) {
 	($status, $out) = run('-g', '-q', '-G', $G, '-t', 'small', '-t', ',');
 	like($out, qr/goal `broken' NEEDs `missing'/, "-G $G -t ,: the first goal, broken");
 }
 
-# The header says the goals as they were selected: the default first (,goal
-# if named, , or WANT: if the first of the manifest), then the others, each
+# The header records the goals as they were selected: the default first (,goal
+# if selected by name, , or WANT: if the first of the manifest), then the others, each
 # once, by name, NEED: as no prefix
 my @case = (
 	[ [ 'NEED:small', '-t', 'WANT:', '-t', 'small' ], '-t WANT: -t small' ],
@@ -171,6 +171,6 @@ unlink "$dir/Makefile" or die $!;
 ($status, $out) = run('-g', '-o', '/dev/null', '-t', 'small');
 is($status, 0, '-o /dev/null') or diag $out;
 ok(!-e "$dir/Makefile", '... writes no Makefile');
-unlike($out, qr/To build/, '... and says nothing to run');
+unlike($out, qr/To build/, '... and prints no build command');
 
 done_testing;

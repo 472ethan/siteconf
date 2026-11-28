@@ -91,13 +91,13 @@ in I<${B}>, and F<MY/MANIFEST>, the goals of the manifest as they were resolved.
 See L<RdKw::WwW::SiteConf> for what those look like.
 
 With the C<web> preset (C<-P web>), F<siteconf -i> also writes a plain
-F<render> script next to the rules (in C<-SA>, which is the current directory
-by default), unless one is already there (use C<-f> to overwrite).  F<configure> requires an
-C<-Osite_url>, and sees to it that C<base_url> agrees.  The files
-are rendered through Template Toolkit; by convention with the
-namespaces C<D> and C<O>, the variable C<location>, and the function
-C<locate>, though it is each F<render> that decides;
-see L<RdKw::WwW::GenLib/SYNOPSIS>.
+F<render> script next to the rules (in C<-SA>, which is the current
+directory by default), unless one is already there (use C<-f> to overwrite).
+F<configure> requires an C<-Osite_url>, and sees to it that C<base_url>
+agrees.  The files are rendered through Template Toolkit; by convention with
+the namespaces C<D> and C<O>, the variable C<location>, and the function
+C<locate>, though it is each F<render> that decides; see
+L<RdKw::WwW::GenLib/SYNOPSIS>.
 
 The C<tem> preset (C<-P tem>) is the same without the web: F<render>
 gives a template C<D> and C<O>, and nothing else, and F<configure>
@@ -105,14 +105,12 @@ asks for no options (nor GenLib).
 
 For the generated script, see L<RdKw::WwW::SiteConf::Configure>.
 
-File names and arguments are read as L<RdKw::I18N::CodeSets> says:
-as the locale says, but for what L</SITECONF_CODESETS> and then C<-C>
-say (see L</ENVIRONMENT>).  Messages are written that way too (what cannot be
-said there is written as C<\x{...}>).  An argument or a name that
-cannot be spelled is an error.  The files we read are UTF-8.  The
-build file we write is bytes: L<make(1)> and L<ninja(1)> read it so,
-and the names in it are spelled as the file system spells them.  So
-are the names C<-l> writes.
+File names and arguments are decoded according to L<RdKw::I18N::CodeSets>.
+The locale supplies the defaults; L</SITECONF_CODESETS> and then C<-C>
+override them.  Diagnostics escape unrepresentable characters as C<\x{...}>.
+An unrepresentable argument or file name is an error.  Input files are
+UTF-8.  Build files contain bytes, with file names encoded using the
+file system encoding.  C<-l> uses that encoding for its output too.
 
 =head1 OPTIONS
 
@@ -121,10 +119,10 @@ are the names C<-l> writes.
 =item B<-C> I<codeset>
 
 Read arguments and file names, and write messages, in these code sets,
-after what L</SITECONF_CODESETS> says (see L</ENVIRONMENT>), whatever
+after applying L</SITECONF_CODESETS> (see L</ENVIRONMENT>), whatever
 else is done.  May be given more than once; a later one overrides what
 came before.  It must come first, before anything else (C<-C0>, glued,
-is fine; C<-iC0> is not): what comes after it is read as it says, and
+is fine; C<-iC0> is not): subsequent arguments use the selected encoding, and
 after that, it is too late.  It is not written into F<configure>, which
 takes C<-C> of its own.
 
@@ -152,7 +150,7 @@ L<RdKw::WwW::SiteConf::Builder::Redo>).  Unlike with C<-i>,
 the value may be left out, and then the generator takes its default:
 C<-Sclean> makes a rule called C<clean>, which removes the files that
 the first goal names (C<-Sclean=&> makes none), and C<-Sorder> alone is
-the same as C<-Sorder=0>.  An option the generator does not know is said
+the same as C<-Sorder=0>.  An option the generator does not recognize is reported
 to be unused, unless it has no value or C<-q> was given.
 
 C<c> was added in 0.0201.  C<clean> was added in 0.0201 but moved
@@ -178,7 +176,7 @@ the generators and the codesets in 0.0300.
 
 =item B<-i>, B<init>
 
-Write F<configure> (or whatever I<-o> says).
+Write F<configure> (or the path supplied with I<-o>).
 
 =item B<-M>[B<->]I<module>[=I<version>]
 
@@ -186,8 +184,8 @@ Have F<configure> check that I<module> can be loaded (and is at
 least I<version>, if given) before doing anything else.  May be
 given more than once; a later one for the same module replaces
 the earlier.  F<configure> always checks for L<RdKw::I18N::CodeSets>
-and L<RdKw::WwW::GenGenLib> (version 0.0100, which spells file names
-as CodeSets says, and which F<render> needs; a later I<version> may
+and L<RdKw::WwW::GenGenLib> (version 0.0100, which encodes file names
+according to CodeSets, and which F<render> needs; a later I<version> may
 be asked for, but not an earlier one: neither F<configure> nor
 F<render> is written for those),
 and so does the preset for what it needs (C<# USE:>
@@ -199,9 +197,9 @@ C<-MRdKw::WwW::GenGenLib::Template::Provider> (which nothing asks for,
 and nothing needs) has F<render> load templates through it: what a page
 C<INCLUDE>s (or C<PROCESS>es, C<WRAPPER>s, C<INSERT>s) must be declared
 in its header, or in the header of what that declares, and so on; and
-the names are spelled as CodeSets says.
+the names are encoded according to CodeSets.
 
-Added in 0.0100.  The C<-M-module> spelling was added in 0.0300.
+Added in 0.0100.  The C<-M-module> syntax was added in 0.0300.
 
 =item B<-g>, B<make>
 
@@ -212,7 +210,7 @@ Write the build file, reading the configuration from C<-B>
 
 With C<-i>, set a default definition or option in F<configure>.
 As in F<configure>, a name without C<=> has an empty value:
-C<-Dtailwind> is equivalent to C<-Dtailwind=>.  The original spelling
+C<-Dtailwind> is equivalent to C<-Dtailwind=>.  The original syntax
 is kept in the generated options comment.  Split at the first C<=>;
 the rest belongs to the value.  An empty name is an error, and the
 last value for a repeated name wins.
@@ -223,11 +221,11 @@ Names without C<=> are accepted since 0.0300.
 
 With C<-g>, require everything: a C<WANT> that cannot be had is an
 error, as a C<NEED> is, and not a warning (C<E:> in place of C<W:>,
-and said even with C<-q>).  The build file is still written, without
+and reported even with C<-q>).  The build file is still written, without
 what was left out (as it would be without C<-A>), but the exit status
 is 1.  So C<siteconf -gA> succeeds only if all of the manifest could
 be had, and C<siteconf -gAt static> only if all of C<static> could.
-(The comment in the build file that says how it was generated has
+(The comment in the build file that records how it was generated has
 C<-A> too.)  A boolean; not for C<-i> or C<-l>.
 
 Added in 0.0300.
@@ -269,7 +267,7 @@ The last mapping for each name wins.  Only the first colon separates
 name from path.  Prefix a bare filename containing a colon with C<./>.
 Unknown names and empty paths are errors.  Parent directories must exist.
 
-F<configure> goes in the current directory, or wherever its mapping says
+F<configure> goes in the current directory, or at the path its mapping specifies
 (seen from here, or absolute).  F<render> goes in the project root
 (C<-SA>), and a mapping for it names it as seen from there -- the same
 name that it declares as its C<HAVE> and that the rulebook uses.  Since
@@ -286,9 +284,9 @@ For example:
     siteconf init -P web -o configure:tools/configure \
         -o render:bin/render-page
 
-Named mappings are only for C<-i>.
+Output mappings are only for C<-i>.
 
-Support for C<-g> was added in 0.0101; named mappings for C<-i>
+Support for C<-g> was added in 0.0101; explicit output mappings for C<-i>
 were added in 0.0200.
 
 =item B<-f>
@@ -307,7 +305,7 @@ Added in 0.0200.
 
 =item B<-q>, B<--quiet>
 
-Say nothing but errors: not the C<WANT>s that were dropped, nor the
+Print only errors: not the C<WANT>s that were dropped, nor the
 files that are written, updated, or removed, nor what to run to
 build.  (F<configure> takes C<-q> too.)
 
@@ -337,14 +335,14 @@ the first: what it C<NEED>s, then what it C<WANT>s, but not resolved
 (a C<WANT> that would be dropped is still listed), and each once.
 They are relative to C<${a}>, and to C<${B}/${b}> once made.
 
-Each name is followed by a newline (or C<-0>), and is written as the
-file system spells it (as F<siteconf> would open it:
-L<RdKw::I18N::CodeSets/filesys>): on POSIX systems is the locale's
+Each name is followed by a newline (or C<-0>), and uses the
+file system encoding (as F<siteconf> would open it:
+L<RdKw::I18N::CodeSets/filesys>): on POSIX systems, this defaults to the locale's
 encoding, though certain systems such as macOS and Android hard-code
-this to UTF-8.  A name it cannot spell is an error, and nothing is
+this to UTF-8.  A name the encoding cannot represent is an error, and nothing is
 written; so is one with the separator in it.
 
-To list what a build made, list what F<siteconf -g> resolved,
+To list the files retained by F<siteconf -g>,
 from which every C<WANT> that could not be made is gone, run
 C<-F MY/MANIFEST -t >I<goal> relative to the build directory.
 
@@ -352,11 +350,11 @@ Added in 0.0300.
 
 =item B<-t> [I<goal>][B<:NEED>|B<:WANT>]
 
-With C<-l>, list what I<goal> (the default one, if left out) says,
+With C<-l>, list the files of I<goal>, or of the default goal if omitted,
 instead: both C<NEED> and C<WANT>, or only the one that is given.
 May be given more than once, in which case the lists are joined (and
 a name is still listed once).  So C<-t :NEED> is what the default goal
-needs, and C<-t all -t small> everything that either of them says.
+needs, and C<-t all -t small> the files from both goals.
 
 Added in 0.0300.
 
@@ -372,7 +370,7 @@ May be repeated, or be a list (C<-t 'a,b c'> is C<-t a -t b -t c>, so
 C<-t "$*"> will do): commas split it into fields, and POSIX white space
 splits a field into goals.  A field that is empty, or white space alone,
 opts into the default goal, and so does a field of a prefix alone
-(C<WANT:>, C<NEED:>).  The first that does says what the default goal
+(C<WANT:>, C<NEED:>).  The first such selector specifies what the default goal
 is: what the next field of the same C<-t> names, if it is one name and
 no white space (C<-t ,goal>, C<-t ,WANT:goal>); or else the first goal
 of the manifest (C<-t ,>, C<-t ', goal'>).  Any later one is nothing,
@@ -380,7 +378,7 @@ so in C<-t ,goal,,late> and C<-t ,goal -t ,late> the goal C<late> is a
 goal of its own.  A C<-t> of nothing, or of white space alone
 (C<-t ''>), has no fields at all, and selects nothing.  If no C<-t>
 selects a goal (or there is none), it is as C<-t ,>, but the header
-says no C<-t>.  So C<-t "${GOAL:-,}"> is C<GOAL>, or the default goal
+records no C<-t>.  So C<-t "${GOAL:-,}"> is C<GOAL>, or the default goal
 if C<GOAL> is empty; and C<-t "$GOAL"> is C<GOAL>, or with an empty
 C<GOAL> what siteconf would choose without it.
 
@@ -392,8 +390,8 @@ well (C<-t ,goal,goal>).  Without a default goal, the first goal of its
 own is the first.  A goal at the top (C<MAKE all>) may also need
 others, which are then generated too.
 
-The header of the build file says the goals as they were selected: the
-default goal first, as C<-t ,goal> if it was named and as C<-t ,> (or
+The header of the build file records the goals as they were selected: the
+default goal first, as C<-t ,goal> if explicitly selected by name and as C<-t ,> (or
 C<-t WANT:>) if it is the first of the manifest; then a C<-t goal> (or
 C<-t WANT:goal>) for each other, in that order.
 
@@ -561,9 +559,9 @@ GetOptions(
 
 if ($vee) {
 	# -V: ours alone; -VV: what we run on, what we found, and how we
-	# spell things; -VVV: also where we found modules, generators, our
+	# encode text; -VVV: also where we found modules, generators, our
 	# catalogs and share.  None of it goes through $cs->diag, which may not work.
-	# (at -VV and up, it is in the list below)
+	# At -VV and above, the list below includes this information.
 	if ($vee == 1) {
 		print "$prog version $RdKw::WwW::SiteConf::VERSION\n";
 		exit 0;
@@ -605,7 +603,7 @@ if ($vee) {
 
 	# (stdin, stdout, stderr are in the order of their file numbers)
 	# What each category is set to (empty if it is not), and what it
-	# is spelled in for all that: `argv:(=utf-8-strict)' for one that
+	# uses for each category: `argv:(=utf-8-strict)' for one that
 	# follows the locale, `argv:utf-8-strict' for one that was set
 	my @cats = map {
 		my $set = $cs->$_();
@@ -616,7 +614,7 @@ if ($vee) {
 	print "@cats\n";
 	exit 0 unless $vee > 2;
 
-	# Perl-ish quotes, as pq() makes them; these are bytes, as the system spells them
+	# Perl-ish quotes, as pq() makes them; these are bytes, in the system encoding
 	my $l10n = $INC{'RdKw/WwW/SiteConf/L10N.pm'};
 	if ($l10n) {
 		no warnings 'once';
@@ -645,7 +643,7 @@ for my $output (@{ $opt{outputs} }) {
 	if ($output =~ m!\A([^/:]+):(.*)\z!s) {
 		($name, $path) = ($1, $2);
 		$opt{mode} eq 'init'
-			or die _status 0, $cs->tagmsg($prog => __("named outputs are only for init"));
+			or die _status 0, $cs->tagmsg($prog => __("output mappings are only for init"));
 		$name eq 'configure' || $name eq 'render'
 			or die _status 0, $cs->tagmsg($prog => $cs->diag(__("unknown output name: %q"), $name));
 	}
@@ -749,8 +747,8 @@ sub _by_segments
 }
 
 # `siteconf -l': the names, for other programs (tar -T, xargs -0), so
-# they are spelled as the file system does -- and not as a message is,
-# with \x{...} for what cannot be: a name we cannot spell is an error.
+# they are encoded with the file system encoding -- and not as a message is,
+# with \x{...} for what cannot be: an unencodable name is an error.
 sub do_list
 {
 	# aw, Why not leave it to PerlIO? :(
@@ -803,7 +801,7 @@ sub do_list
 			my $fs = $cs->to_fs($name, { prog => $mf->file });
 			index($fs, $sep) < 0 or die _status 0, $cs->diag(__(
 				# HEY!  the %s is the separator, as the option that
-				# says it: -0 for a NUL, -012 for a newline
+				# specifies it: -0 for a NUL, -012 for a newline
 				"%q: %q conflicts with record separator %s"),
 				$file, $name, sprintf('-0%o', ord $sep)) . "\n";
 			# A name is written as it comes, unless it is to be sorted.
@@ -926,7 +924,7 @@ sub do_init
 				"-S$k", "-D$k"));
 	}
 	my %Dx = (%Dd, %{ $opt->{D} });
-	# (-Db here moves c too, unless c is said)
+	# -Db also changes c unless c is explicitly set.
 	exists $S{c} || exists $opt->{D}{c} or $Dx{c} = $Dx{b};
 	# -SA or -DA: where render goes, too
 	my $A = $Dx{A};
@@ -947,7 +945,7 @@ sub do_init
 		$preset =~ s/\n*\z/\n/;
 		$render = eval { share_file("presets/$opt->{P}.render") };
 	}
-	# configure must find these: what the preset says (in `# USE:
+	# configure must find these: requirements declared by the preset (in `# USE:
 	# module[=version]' lines), then -Mmodule or -Mmodule=version.  Keyed
 	# by module, so that a later one replaces the earlier.  -M-module
 	# (or -Mmodule=, with nothing after the =) drops it.
@@ -964,8 +962,8 @@ sub do_init
 		$drop && defined $min
 			and die _status 0, $cs->tagmsg($prog => $cs->diag(__(
 			"%s: no version for what is dropped"), "-M$m"));
-		my $said = defined $min;
-		$min = $drop ? '' : 0 unless $said;
+		my $version_given = defined $min;
+		$min = $drop ? '' : 0 unless $version_given;
 		$min =~ /\A(?:v?[0-9][0-9._]*|0|)\z/
 			or die _status 0, $cs->tagmsg($prog => $cs->diag(__("%s: bad version"), "-M$m"));
 		if ($min eq '') {
@@ -976,8 +974,8 @@ sub do_init
 					"%s: cannot drop core dependencies"), "-M$m"));
 			delete $mods{$module};
 		} elsif ($module eq 'RdKw::WwW::GenGenLib' && !version_ge($min, $GENGENLIB_MIN)) {
-			# (with no version, it is the one we ask for anyway)
-			$said and die _status 0, $cs->tagmsg($prog => $cs->diag(__(
+			# Without an explicit version, use the required version.
+			$version_given and die _status 0, $cs->tagmsg($prog => $cs->diag(__(
 					"%s: version %s or later is required"),
 				"-M$m", $GENGENLIB_MIN));
 			$mods{$module} = $GENGENLIB_MIN;
@@ -999,7 +997,7 @@ sub do_init
 		and die _status 0, $cs->tagmsg($prog => __("preset does not supply a render output"));
 	# The help of configure, as rows of its tables (see there): -D beyond
 	# B a b R F e (which configure already describes), and -O, with
-	# what we know of them (said with __ there, so N__ here)
+	# what we know of them (translated with __ there, so marked with N__ here)
 	my @Dextra = grep { !exists $Dd{$_} && $_ ne 'c' } sort keys %Dx;
 	my $dhelp = join '', map {
 		my $Dv = '$Dd{' . pK($_) . '}';
@@ -1131,7 +1129,7 @@ sub render_text
 		TT_NEW => $provider
 			? <<"NEW"
 # This provider encodes file paths to the system locale,
-# and additionally grants access to named dependencies
+# and additionally grants access to declared dependencies
 # that are declared in the same headers siteconf reads.
 # Namely, the NEEDs and WANTs are followed recursively
 # starting at the SOURCE and added to a whitelist that
@@ -1146,7 +1144,7 @@ sub render_text
 # for constructing a plausible symbolic name.  To define
 # an explicit whitelist of symbolic prefixes, specify
 # ALLOW_PREFIXES.  To have additional prefixes considered
-# for a symbolic names, specify PREFIXES.  In both cases
+# for symbolic names, specify PREFIXES.  In both cases
 # the list is comprehensive, so it is possible to remove
 # a standard prefix by omitting it from the list.
 #
@@ -1215,6 +1213,7 @@ OLD
 
 =head1 SEE ALSO
 
-L<RdKw::WwW::SiteConf>, L<RdKw::WwW::SiteConf::Builder>, L<RdKw::WwW::SiteConf::Configure>.
+L<RdKw::WwW::SiteConf>, L<RdKw::WwW::SiteConf::Builder>,
+L<RdKw::WwW::SiteConf::Configure>.
 
 =cut
