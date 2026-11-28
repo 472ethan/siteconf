@@ -11,7 +11,7 @@ MANIFEST:
         NEED file1
 
 Headers (HAVE/NEED/WANT in any comment style, REM and :: too): paths
-from the project root, spelled in full:
+from the project root, written in full:
     # HAVE: ${A}/${a}/index.html     ${A} is always "."
     # NEED: ${B}/${b}/style.css      a generated file: made first
     # NEED: skel/HTML                bare names are from the root

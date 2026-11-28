@@ -1,8 +1,8 @@
 package TestDiag;
 
-# What siteconf says, a sentence per line, for tests to match.
+# Fold siteconf diagnostics to one sentence per line for test matching.
 #
-# siteconf says a sentence over several lines: what, then where (in
+# siteconf prints each diagnostic over several lines: the problem, its location (in
 # parentheses), then why, each indented one more than the first.
 # fold() joins a line to the next while the line does not end the
 # sentence (in `.', `!', `?' or `:', after a face ` :(' at the end,
@@ -10,8 +10,8 @@ package TestDiag;
 # indented deeper than the first line of the sentence: a line that is
 # not is a sentence of its own, ended or not.  The joined lines lose
 # their tag and indentation, and are joined by one space; the first
-# keeps its own, so that what is said under what (a cause under what
-# it breaks) still shows.  What has no tag is left as it is.
+# keeps its tag and indentation, preserving the nesting of causes
+# beneath failures.  Lines without a tag are left unchanged.
 #
 #   W: goal `a' WANTs `b'
 #   W:  (in MANIFEST line 2),

@@ -34,9 +34,8 @@ my %WriteMakefileArgs = (
 		# they run the render script (... which we don't
 		# seem to generate so it's likely known dep :v)
 	},
-	# What we say (and what configure and render say) is said in the
-	# language of the locale, with these (and as it is written, without
-	# them)
+	# These optional modules translate diagnostics from siteconf, configure,
+	# and render into the locale language.
 	META_MERGE => {
 		'meta-spec' => { version => 2 },
 		prereqs => { runtime => { recommends => {

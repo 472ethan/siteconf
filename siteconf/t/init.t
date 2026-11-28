@@ -40,7 +40,7 @@ sub slurp {
 	local $/; <$fh>;
 }
 
-# Outputs are named relative to us; render, relative to the project root.
+# Output paths are relative to the current directory; render, relative to the project root.
 my ($status, $out) = invoke('init', '-P', 'web', '-SA=project',
 	'-o', 'configure:tools/setup', '-o', 'render:bin/render-page');
 isnt($status, 0, 'render cannot go in a directory that is not there');
@@ -55,7 +55,7 @@ like(slurp('tools/setup'), qr/^\tA => "project",$/m, 'root is a default like any
 my $renderer = slurp('project/bin/render-page');
 like($renderer, qr/^# HAVE: bin\/render-page$/m, 'renderer HAVE is its mapped name');
 like($renderer, qr/^#\s+cd -- \$\{A:Q\} && \$\{\^X:Q\} bin\/render-page /m, 'Makefile example runs it by that name');
-like($renderer, qr/^# bin\/render-page \(render\) - /m, 'renamed renderer says what it is');
+like($renderer, qr/^# bin\/render-page \(render\) - /m, 'renamed renderer retains its script identity');
 open my $rh, '>', 'project/bin/render-page' or die $!;
 print $rh "custom renderer\n";
 close $rh;
@@ -97,7 +97,7 @@ is($status, 0, '-DA is accepted') or diag $out;
 like(slurp('tools/da'), qr/^\tA => "\/some\/where",$/m, '-DA is baked in');
 ($status, $out) = invoke('init', '-SA=x', '-DA=y', '-o', 'tools/sada');
 isnt($status, 0, '-SA with -DA is rejected');
-like($out, qr/-SA and -DA are the same thing/, '... and says so');
+like($out, qr/-SA and -DA are the same thing/, '... and reports the error');
 ($status, $out) = invoke('init', '-SB=x', '-DB=y', '-o', 'tools/sbdb');
 isnt($status, 0, '-SB with -DB is rejected');
 ($status, $out) = invoke('init', '-SA=', '-o', 'tools/empty');
@@ -122,7 +122,7 @@ like($out, qr/You already have configure/, 'missing configure is an error');
 like($out, qr/-f to overwrite/, '... that suggests -f');
 ($status, $out) = invoke('init', '-q', '-P', 'web', '-SA=project', '-o', 'render:bin/render-page');
 is($status, 1, 'quiet does not change skipped-configure status');
-is($out, '', 'quiet says nothing');
+is($out, '', 'quiet produces no output');
 
 ($status, $out) = invoke('init', '-P', 'web', '-SA=project', '-o', 'render:bin/new-render');
 is($status, 1, 'skipped configure does not stop renderer creation');
@@ -163,11 +163,11 @@ for my $name ('a b', '"quoted', "tab\there", 'what?', 'quoted"', 'bin/"x"',
 	'what?.pl', 'a"b', '../stuff', '${a}', "no\x{a0}break") {
 	SKIP: {
 		# Names are characters; the arguments and the file system
-		# have them in bytes, as the locale (and locale_fs) spell them.
+		# have them in bytes, encoded with locale and locale_fs.
 		my ($arg, $fs) = map {
 			eval { Encode::encode($_ => $name, Encode::FB_CROAK() | Encode::LEAVE_SRC()) }
 		} qw( locale locale_fs );
-		skip "the locale cannot spell <$name>", 3
+		skip "the locale encoding cannot represent <$name>", 3
 			unless defined $arg && defined $fs;
 		my $why = fs_surprise(basename($fs), 'project');
 		skip $why, 3 if defined $why;
@@ -183,7 +183,7 @@ for my $name ('a b', '"quoted', "tab\there", 'what?', 'quoted"', 'bin/"x"',
 # A $ in the name is a $ in its HAVE (and in the rulebook)
 ($status, $out) = invoke('init', '-P', 'web', '-SA=project',
 	'-o', 'configure:/dev/null', '-o', 'render:bin/re$nder');
-is($status, 0, 'a render named with a $') or diag $out;
+is($status, 0, 'a render path containing a $') or diag $out;
 like(slurp('project/bin/re$nder'), qr/^# HAVE: bin\/re\$\{\$\}nder$/m, '... HAVEs it, escaped');
 
 for my $case (
@@ -221,7 +221,7 @@ for my $case (
 	%D = read_make('repeat-state/MY/config.mk');
 	%O = read_make('repeat-state/MY/option.mk');
 	is_deeply([$D{tailwind}, $O{theme}], ['', 'new'], 'last value wins, including a bare name');
-	# ... and a value says what a line cannot hold, as in configure
+	# ... and a value escapes characters that cannot appear literally, as in configure
 	($status, $out) = invoke('init', '-o', 'escaped', '-Dpath=evil path', '-Oraw=a${U+20}b',
 		"-Onl=a\nb", "-Ovuln= a b\t");
 	is($status, 0, 'escapes in defaults') or diag $out;
@@ -238,7 +238,7 @@ for my $case (
 		for my $arg ('', '=value') {
 			($status, $out) = invoke('init', '-o', 'bad-default', "-$kind", $arg);
 			isnt($status, 0, "-$kind rejects an empty name");
-			like($out, qr/\Q-$kind\E: empty name/, 'says why');
+			like($out, qr/\Q-$kind\E: empty name/, 'reports the reason');
 			ok(!-e 'bad-default', 'writes nothing');
 		}
 	}

@@ -75,11 +75,9 @@ my %v = (
 my $D = $S{config};
 
 #
-# The template must say what it is, in a HAVE under ${a}, as
-# for the web renderer (which takes the page's place in the
-# site from it; we only check it).  This pattern is purely symbolic, though we
-# also accept literal spelling, since some people like to
-# treat ${a} as a predefined constant (like how ${A} is).
+# Require a HAVE declaration that resolves to the template's path under ${a}.
+# Accept either a symbolic ${a} prefix or the configured source directory.
+# The web renderer also derives the page's site path from this declaration.
 #
 my %I = read_deps($apath);
 defined $I{HAVE} or die status 0, $cs->tagmsg(E => $cs->diag(__(

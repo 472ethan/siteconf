@@ -24,8 +24,7 @@ my %WriteMakefileArgs = (
 		'Carp' => '0',
 		'Encode' => '0',
 	},
-	# What is said is said in the language of the locale, with this
-	# (and as it is written, without it)
+	# This optional module translates diagnostics into the locale language.
 	META_MERGE => {
 		'meta-spec' => { version => 2 },
 		prereqs => { runtime => { recommends => {

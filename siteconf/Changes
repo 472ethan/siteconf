@@ -14,8 +14,8 @@ Revision history of WwW-SiteConf
         the same version.  -G redo (WwW-SiteConf-Redo, the same)
         writes a .do file for each target and goal.  -G task
         (WwW-SiteConf-Task, the same) writes Taskfile.yml.  -G of
-        one that is not installed says so, and lists those that are.
-    *** -g: the header of a build file says the goals as they were
+        one that is not installed reports the error, and lists those that are.
+    *** -g: the header of a build file records the goals as they were
         selected (the default goal first, as -t ,goal or -t ,; then
         -t goal, NEED: as no prefix, each once).
         -t is split by commas into fields, and each by POSIX white
@@ -23,23 +23,22 @@ Revision history of WwW-SiteConf
         fields.  An empty field (-t ,) opts into the default goal:
         what the next field names (-t ,goal), or the first of the
         manifest, as without -t.  The default goal is
-        the first, and with redo is all.do (or as -o says).  -o
+        the first, and with redo is all.do (or as set by -o).  -o
         /dev/null writes no build file (only MY/MANIFEST).
     *** Perl 5.8 is required, and so is GenGenLib 0.0100.
         Two new modules are required (RdKw::I18N::CodeSets and
         RdKw::L10N::TextDomain, the former requires Encode::Locale.)
-    *** File names, arguments and messages are spelled as
-        RdKw::I18N::CodeSets says, which is required now (and
-        Encode::Locale no longer is, but by it): as the locale
-        says, but for what SITECONF_CODESETS says -- in siteconf,
-        configure and render alike.  All three take -C codeset
+    *** File names, arguments, and messages use the encodings from
+        RdKw::I18N::CodeSets, which is now required and depends on
+        Encode::Locale.  The locale supplies the defaults, overridden
+        by SITECONF_CODESETS in siteconf, configure, and render.  All three take -C codeset
         too, but only at the beginning of the command line argv.
         (The rationale is that certain encodings like Shift_JIS,
         Big5, GBK may re-use ASCII bytes for high code points.)
         configure checks for CodeSets, not Encode::Locale.
         Their own names ($0) are read as arguments, and \xHH
         where they cannot be.
-    *** Arguments are decoded as the locale says (decode_argv),
+    *** Arguments are decoded with the locale encoding (decode_argv),
         and an error if they cannot be; they used to be assumed
         to be UTF-8.
     *** configure no longer creates ${B}, not even its leaf, and
@@ -55,10 +54,10 @@ Revision history of WwW-SiteConf
     + siteconf -VVV: prints module/locale paths.
     + siteconf -l (list) [-F manifest] [-t [goal][:NEED|:WANT]]
       [-0[octal]]: the names a goal of the manifest NEEDs
-      and WANTs (the default one, both, if not said), once
-      each, unescaped, and as the file system spells them
+      and WANTs (the default one, both, if omitted), once
+      each, unescaped, and encoded with the file system encoding
       (a name it cannot is an error, not \x{...}), each
-      ended by a newline, or what -0 says (a NUL; -072, :),
+      ended by a newline, or the separator specified by -0 (a NUL; -072, :),
       for tar --null -T or xargs -0.
     + MANIFEST: a NEED or WANT is unescaped as a header is
       (${$}, ${U+hex}; read by GenGenLib's read_manifest);
@@ -72,8 +71,8 @@ Revision history of WwW-SiteConf
       web (no GenLib, no site_url, no location).
     + $$ or ${$} in a header is a $, and ${U+hex} the character
       of that code point (${U+0020}, a space), as they are to
-      GenGenLib.  So a header can name any file, and so may
-      render be named (its HAVE is escaped; with what is not
+      GenGenLib.  So a header can reference any file, and
+      renderer paths may contain these characters too (its HAVE is escaped; with what is not
       ASCII left as it is, but for white space).
     *** :Q in a recipe: a $ in what it makes is the shell's,
         and is written $$, so that make (or ninja) passes it on
@@ -88,7 +87,7 @@ Revision history of WwW-SiteConf
       as a\|b in a target.)
     *** -G make: a name with white space, a control, a $, any
         of #:;=|(){}[]*?, a \ at the end or a ~ in front is an
-        error (saying whether -G gmake could), rather than a
+        error (indicating whether -G gmake supports the name), rather than a
         Makefile that is wrong: there is no escaping in POSIX
         make, and bmake reads $$ twice.  -G ninja: a line break
         or a | is an error (ninja cannot escape either).
@@ -97,11 +96,11 @@ Revision history of WwW-SiteConf
       templates through it: only what the page declares, and
       what that declares, and so on.  Only if asked for: no
       preset asks, and render is the same as ever without it.
-    * Messages are written as the locale says, with \x{...} for
-      what it cannot say, by siteconf, configure and render
+    * Messages are written using the locale encoding, with \x{...} for
+      characters it cannot represent, by siteconf, configure and render
       (configure wrote UTF-8, and siteconf whatever perl had).
     * configure always checks for Encode::Locale, and for
-      GenGenLib 0.0100 (or a later one, if -M says so).  render
+      GenGenLib 0.0100 (or a later one, if requested with -M).  render
       decodes its arguments and names its files for Template
       as the locale does.
     *** configure and render are written for GenGenLib 0.0100
@@ -115,13 +114,13 @@ Revision history of WwW-SiteConf
         space as make knows it (space, tab, newline, VT, FF,
         CR) and at nothing else: a no-break space is part of a
         name now, as it is to read_deps (GenGenLib 0.0100), so
-        render may be named with one.  So are :T, :S and the
+        render paths may contain one.  So are :T, :S and the
         like, and ninja's recipes.
-    + Prerequisites in Makefile.in may say NEED:x (the same as
+    + Prerequisites in Makefile.in may specify NEED:x (the same as
       x) or WANT:x (kept if it can be had, dropped with a
       warning if not, like a WANT in a header).  In capitals,
       with no space after the colon; any other prefix is an
-      error (NEED:NEED: for a file named `NEED:').
+      error (NEED:NEED: for a file with the name `NEED:').
     *** So a prerequisite with a colon before any `/' or `$'
         (other than those two prefixes) is an error now.
     * "A (which is B)" is uniformly replaced by "A (aka B)",
@@ -135,20 +134,18 @@ Revision history of WwW-SiteConf
     * reworked comments in generated scripts
     + -M-module is understood to mean -Mmodule=  (for those
       who may prefer the perl syntax for `no module'...)
-    + What siteconf, configure and render say is said in the
-      language of the locale, from the catalogs of the siteconf
-      text domain, if WwW-SiteConf-L10N says where they are and
-      Locale::Messages is there to read them; as it is written,
-      if not.  RdKw::L10N::TextDomain is required.
+    + siteconf, configure, and render translate diagnostics using the
+      siteconf text domain when WwW-SiteConf-L10N provides the catalog
+      location and Locale::Messages can read a matching translation.
+      Otherwise, they use the original message IDs.  RdKw::L10N::TextDomain is required.
     *** Messages quote names as CodeSets' %q does (`name', or
-        "escaped" if not printable ASCII), and say why with %m.
-    * configure -h: its tables (and what -D, -O say of
-      themselves) are translated as well, aligned in columns.
+        "escaped" if not printable ASCII), and format system errors with %m.
+    * configure -h: its tables (and the descriptions of -D and -O) are translated as well, aligned in columns.
       English is as it was.
-    * configure and render say things in the locale's language
+    * configure and render translate diagnostics into the locale language
       too.
     + Targets, sources and prerequisites may contain spaces with
-      -G gmake or -G ninja: spell them ${U+20} or ${U+0020}, and
+      -G gmake or -G ninja: escape them as ${U+20} or ${U+0020}, and
       use :Q in recipes.  Resolved manifests preserve the escapes;
       generated directory and cleanup commands quote the names.
       POSIX make still rejects them.  Word modifiers are unchanged.
@@ -170,26 +167,26 @@ Revision history of WwW-SiteConf
         accepted but mean nothing.  Recipes are unchanged:
         they are text for the shell, and :Q quotes the whole.
     *** The Makefile that -G make and -G gmake write no longer
-        says `include MY/config.mk': it never used a variable of
-        it (all of them are said where they are used), and what
+        contains `include MY/config.mk': it never used a variable of
+        it (all values are expanded where used), and what
         it holds is not for make to read.
     *** MY/config.mk and MY/option.mk hold any value, as
-        GenGenLib says it: ${U+XXXX} for a character that a line
+        defined by GenGenLib: ${U+XXXX} for a character that a line
         cannot hold (a newline, a no-break space, ...), and
-        ${$} for a $ before a {.  -D and -O say them so too,
+        ${$} for a $ before a {.  -D and -O accept these escapes too,
         and ${U+20} is a space: -Devil_path='evil${U+20}path'.
         (A literal ${U+20} is ${$}{U+20}.)  Requires the
         GenGenLib of this release.
-    *** The build file of -G make, gmake and ninja spells names
-        as the file system does, as -l does.  So does every recipe
+    *** The build file of -G make, gmake and ninja encodes names
+        using the file system encoding, as -l does.  So does every recipe
         in it.  make and ninja read it as bytes.
         It used to be UTF-8, so a name that is not ASCII was found
-        by make only where the file system spells it so.  A name
-        the file system cannot spell is an error.
+        by make only where the file system uses UTF-8.  A name
+        the file system encoding cannot represent is an error.
     *** ./configure will no longer mkdir any path except ${B}/MY.
 
     + String literals, ${"..."}: the characters of a string, where
-      ${U+hex} may be said (names, recipes, headers, MANIFEST,
+      ${U+hex} is accepted (names, recipes, headers, MANIFEST,
       config.mk).  Escapes: \a \b \t \n \v \f \r \e \s (a space)
       \\ \" \x{hex}.  In Makefile.in, modifiers may follow it:
       ${"表":Q}.  A line break in a :Q word is an error to make and
@@ -221,7 +218,7 @@ Revision history of WwW-SiteConf
       It never uses the locale (LC_COLLATE), so the order is the
       same everywhere.  Without -s, -l lists in manifest order.
     * -G make, bmake, gmake: -Sarg_max=BYTES sets how many bytes of
-      file names an rm line of a cleaning rule has (16384 by
+      file names a rm line of a cleaning rule has (16384 by
       default; 0 or empty: one line).  -Sarg_max=auto is an eighth
       of sysconf(_SC_ARG_MAX), and no more than 131071 less the rm
       command and a space (Linux takes no argument of sh -c longer
@@ -239,7 +236,7 @@ Revision history of WwW-SiteConf
         cache); -Spurge is the same and takes those too (and the two
         may be had together).  -Sclean=NAME,NAME... names the
         rules; & in a name is a goal (a rule for each), and a lone & is
-        none.  The names of goals and rules are spelled as an argument
+        none.  The names of goals and rules are encoded as an argument
         is, not as a file name is.  Without -t, -g generates the first
         goal only, as a bare make makes it; -t takes goal,goal too.
         -g writes one MY/MANIFEST (a block for each goal), not a
@@ -247,8 +244,8 @@ Revision history of WwW-SiteConf
         MY/MANIFEST -t GOAL.  Old MY/MANIFEST.* are not removed.
         For -G gmake, -Sorder=1 makes the
         directory markers order-only (after a |).  An option the
-        generator does not know is said if it has a value.
-    * The header of the build file says the generator with the
+        generator does not recognize is reported if it has a value.
+    * The header of the build file records the generator with the
       program, make too (`generated by `siteconf -g -G make''), and
       -A, -t and -S on a line of their own (`# options: -A -t core
       -Sclean'), -S glued to its name=value as -i writes it.  It
@@ -257,14 +254,14 @@ Revision history of WwW-SiteConf
       argument that is not printable ASCII is quoted as Perl would
       quote it ("r\x{e9}sum\x{e9}", "a\nb"), so a line break in one is
       no longer an error.
-    * What cannot be had is said a part per line (what, then where
-      in parentheses, then why), with a period at the end.  A goal
-      says the manifest line of what it cannot have, and the goal it
+    * Dependency failures are reported in parts, one per line (what, then where
+      in parentheses, then why), with a period at the end.  A goal diagnostic
+      includes the manifest line of what it cannot have, and the goal it
       includes that has the line (`via WANTed goal media'); a name
       from a header, the line it is on (`in header of FILE line
       3', from the new lines option of read_deps).  A file
-      that a goal includes twice is said once (a NEED first).
-      Warnings and errors are said in the order of the files they
+      that a goal includes twice is reported once (a NEED first).
+      Warnings and errors are reported in the order of the files they
       are of: what cannot be had before what goes without it.
     *** :Q is only a mark for the backend to quote by bytes (and
         write $ in it as $$).  It must be the last modifier, and
@@ -294,7 +291,7 @@ Revision history of WwW-SiteConf
       this yesterday or something but i forgot it lol u_u)
     *** Require GenGenLib 0.0003 (norm_dep (with pass_thru)
         and uproot), which also tell the source of a rule and
-        the tree of a target in Makefile.in now: any spelling
+        the tree of a target in Makefile.in now: any equivalent path
         of ${A}/${a}/, ${B}/${b}/ and the like that GenGenLib
         understands is understood here, and any number of
         slashes after (but NOT between) the symbols.
@@ -323,7 +320,7 @@ Revision history of WwW-SiteConf
 0.02_01  2026-11-06  RC
     + -Dclean now names the cleaning rule(s) of the Makefile.
       The default is `clean', which generates one merged clean
-      rule as before.  With an & in it, say -Dclean='clean-&',
+      rule as before.  With an & in it, for example -Dclean='clean-&',
       each goal has a rule of its own (make clean-<goal>) which
       removes only what that goal needs.  A lone -Dclean='&'
       suppresses generation of any clean rules.
@@ -357,7 +354,7 @@ Revision history of WwW-SiteConf
         SaSS source, without demanding ${a}/styles.css to exist.
 
         In cases like these the implicit ${a}/${@} dependency
-        must be named explicitly.
+        must be listed explicitly.
 
     + Added ${<} or ${.IMPSRC} as the source version of ${@} or
       ${.TARGET}.  This path is relative to ${a}.  (Ironically
@@ -395,7 +392,7 @@ Revision history of WwW-SiteConf
       read as well, and so on, much as gcc -MM lists the headers of
       headers: what NEEDs a template NEEDs what the template does.
       What we make ourselves is not followed (that is for its own
-      rule, and the build tool's ordering, to say).
+      rule, and the build tool's ordering, to determine).
 
     * Expansion of names in dependency headers is no longer limited
       to A a B b c (so that it's consistent with the (new) subs_deps
@@ -405,7 +402,7 @@ Revision history of WwW-SiteConf
     + siteconf -i preset improvement!
       For the Web preset you can suppress render template output
       with -o render:/dev/null.  You can specify a different
-      name in general, e.g. say you organize utilities in a
+      name in general, for example, if you organize utilities in a
       directory, then you can use -o render:gen/render.
 
       The render template will adapt to the name you choose,
@@ -429,7 +426,7 @@ Revision history of WwW-SiteConf
     * general configure manual: RdKw::WwW::SiteConf::Configure.
       Written by GPT-6 based on man/configure.pod from cooper-www.
 
-    *** A file named `render' in the project directory no longer
+    *** A file with the name `render' in the project directory no longer
         depends on ${B}/MY/option.mk implicitly.  This was already
         the case in www-cellar 87aa96e7ace3f96d1595ad26b1b71a175f746abe
         (Un-bake MY/option.mk as a dependency of render, on Aug 21)
@@ -447,9 +444,9 @@ Revision history of WwW-SiteConf
             is processed; they don't have to be outside ${a}
             specifically.  Thanks Claude for the correction
 
-        *** If such a file says what it HAVEs, that must agree
+        *** If such a file declares its path with HAVE, that must agree
             with what the rules call it.  A render you moved or
-            renamed by hand still says `HAVE: render'; fix that
+            renamed by hand still contains `HAVE: render'; fix that
             line (or perhaps remove it, but well... your choice.)
 
     + ${A} is no longer special.  You can now ./configure -DA=...

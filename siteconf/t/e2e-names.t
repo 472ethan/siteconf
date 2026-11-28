@@ -1,7 +1,7 @@
 #!perl
 #
 # t/e2e-names.t - siteconf -g, then GNU make, for a page that
-# needs files that are hard to name: spelled in its header by
+# needs files that are hard to name: represented in its header using
 # escape_dep, and in the build file as each tool would have them
 
 use strict;
@@ -169,13 +169,13 @@ SKIP: {
 }
 
 
-# What they cannot name, they say so of
+# Unrepresentable names produce diagnostics
 {
 	my $dir = project('sp ace');
 	my ($status, $out) = run($dir, $^X, $script, '-g', '-q');
 	isnt($status, 0, 'Make cannot name a space');
 	like($out, qr/make cannot name `sp ace' \(with inescapable U\+0020\).*GNU Make can/s,
-		'... and says that GNU Make can');
+		'... and reports that GNU Make supports it');
 	$dir = project('se;mi');
 	($status, $out) = run($dir, $^X, $script, '-g', '-q');
 	like($out, qr/make cannot name `se;mi' \(with inescapable `;'\).*GNU Make can/s, 'Make cannot name a ;');
@@ -303,10 +303,10 @@ SKIP: {
 	like($out, qr/GNU Make cannot name .* \(with inescapable U\+0009\)/, 'GNU Make cannot name a tab in a target');
 	($status, $out) = run($dir, $^X, $script, '-g', '-q', '-G', 'make');
 	ok($out =~ /make cannot name .* \(with inescapable U\+0009\)/ && $out !~ /GNU Make can/,
-		'... and POSIX Make does not say that it can') or diag $out;
+		'... and POSIX Make does not claim support') or diag $out;
 }
 
-# A target with a `:' in it, as a Perl module's manual page is named:
+# A target with a `:' in it, as in a Perl module's manual page path:
 # File::Spec as a string, File::Temp with ${U+003A}.  Each page is made
 # from a .pod made from its source, as man/3/NAME.html is on a man site.
 # File::Spec also needs `co:lon', by its header.

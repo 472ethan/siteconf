@@ -38,9 +38,9 @@ sub setup
 	$script;
 }
 
-# `make' or whatever $MAKE says (see Tools), if it can run a makefile at all.
+# `make' or the value of $MAKE (see Tools), if it can run a makefile at all.
 # Do not use `make -v', since not mean version universally!
-# (In bmake, `make -v unix' prints a variable named ${unix}.)
+# (In bmake, `make -v unix' prints the variable ${unix}.)
 sub make
 {
 	my $make = make_cmd();

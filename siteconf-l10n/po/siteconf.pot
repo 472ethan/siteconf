@@ -48,7 +48,7 @@ msgid "too many arguments"
 msgstr ""
 
 #: ../siteconf/script/siteconf:646
-msgid "named outputs are only for init"
+msgid "output mappings are only for init"
 msgstr ""
 
 #: ../siteconf/script/siteconf:648
@@ -86,7 +86,7 @@ msgid "%q: expected NEED or WANT, not %q"
 msgstr ""
 
 #. HEY!  the %s is the separator, as the option that
-#. says it: -0 for a NUL, -012 for a newline
+#. specifies it: -0 for a NUL, -012 for a newline
 #: ../siteconf/script/siteconf:805
 msgid "%q: %q conflicts with record separator %s"
 msgstr ""
@@ -235,8 +235,8 @@ msgid "%#q line %d"
 msgstr ""
 
 #. HEY!  Keep a winky face in the translation ;)
-#. (as GenGenLib's load_state does: newbies see it)
-#: ../siteconf/lib/RdKw/WwW/SiteConf.pm:529
+#. Match load_state so an unconfigured project gets the same diagnostic.
+#: ../siteconf/lib/RdKw/WwW/SiteConf.pm:549
 msgid ""
 "You have not configured!  (no %q)\n"
 "You should ./configure first. ;)"
@@ -318,8 +318,8 @@ msgid "%s: a command is one line, and this one has %s in it"
 msgstr ""
 
 #. HEY!  The first %s is where (as in the messages above), %s
-#. the character (U+0041) and %s its spelling in bytes (0x5C).
-#: ../siteconf/lib/RdKw/WwW/SiteConf.pm:957
+#. the character (U+0041) and %s its byte representation (0x5C).
+#: ../siteconf/lib/RdKw/WwW/SiteConf.pm:982
 #, perl-format
 msgid ""
 "%s: %s is encoded as %s in file system encoding%s, which contains ASCII "
@@ -531,7 +531,7 @@ msgid "source %q is missing."
 msgstr ""
 
 #. HEY!  Keep the question mark: we are as puzzled as
-#. anyone.  The (aka %q) is what the HAVE says, expanded
+#. anyone.  The (aka %q) is the expanded HAVE path
 #: ../siteconf/lib/RdKw/WwW/SiteConf.pm:1804
 msgid ""
 "%#q: You HAVE %q (aka %q),\n"
@@ -564,8 +564,8 @@ msgid ""
 msgstr ""
 
 #. HEY!  The last %q is the name it may have meant: a
-#. header says MY/option.mk, when it is ${B}/MY/option.mk
-#: ../siteconf/lib/RdKw/WwW/SiteConf.pm:1896
+#. header references MY/option.mk, when it is ${B}/MY/option.mk
+#: ../siteconf/lib/RdKw/WwW/SiteConf.pm:1965
 msgid ""
 "NEEDs %q\n"
 " (%s),\n"
@@ -591,10 +591,10 @@ msgid ""
 "  but it is missing; going on without it. :("
 msgstr ""
 
-#. HEY!  This is where a NEED (or a WANT) was said, and is
-#. said in parentheses after what is needed: %q is the file,
+#. HEY!  This is where a NEED (or a WANT) was declared, and is
+#. printed in parentheses after the dependency: %q is the file,
 #. and %d the line in it
-#: ../siteconf/lib/RdKw/WwW/SiteConf.pm:1943
+#: ../siteconf/lib/RdKw/WwW/SiteConf.pm:2046
 msgid "in header of %q line %d"
 msgstr ""
 
@@ -612,10 +612,10 @@ msgid ""
 "but I need %q for the rule for %q (%s)?"
 msgstr ""
 
-#. HEY!  These three are where a goal says what it NEEDs (or
+#. HEY!  These three are where a goal declares what it NEEDs (or
 #. WANTs), in parentheses after it: %s is `file' line 3, and
 #. %q the goal that has that line (which this goal includes)
-#: ../siteconf/lib/RdKw/WwW/SiteConf.pm:2122
+#: ../siteconf/lib/RdKw/WwW/SiteConf.pm:2233
 #, perl-format
 msgid "in %s"
 msgstr ""
@@ -645,9 +645,8 @@ msgid ""
 msgstr ""
 
 #. HEY!  "no soup for you!" (Seinfeld) but with Makefile
-#. (not my bit, Claude came up with this... but cool
-#. nonetheless o_o)
-#: ../siteconf/lib/RdKw/WwW/SiteConf.pm:2165
+#. Claude contributed this wording.
+#: ../siteconf/lib/RdKw/WwW/SiteConf.pm:2276
 #, perl-format
 msgid "%d problem; no Makefile for you."
 msgid_plural "%d problems; no Makefile for you."
@@ -655,9 +654,9 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. HEY!  the first %s is a name that is of a goal (or a
-#. cleaning rule), and the second the file (it may be spelled
+#. cleaning rule), and the second the file (it may be written
 #. in other bytes: the file system and the arguments can differ)
-#: ../siteconf/lib/RdKw/WwW/SiteConf.pm:2212
+#: ../siteconf/lib/RdKw/WwW/SiteConf.pm:2328
 msgid "%q is the name of a rule, and a file (%q) is as well"
 msgstr ""
 
@@ -712,8 +711,8 @@ msgstr ""
 msgid "To build, run: %s"
 msgstr ""
 
-#. HEY!  the %s is why, as the system says it
-#: ../siteconf/lib/RdKw/WwW/SiteConf.pm:2599
+#. HEY!  %s is the system error message
+#: ../siteconf/lib/RdKw/WwW/SiteConf.pm:2729
 msgid "cannot create directory %q: %s"
 msgstr ""
 
@@ -776,8 +775,8 @@ msgid "GNU Make cannot name %q (reserved for archive members)"
 msgstr ""
 
 #. HEY!  the second %s is the value, which has a line break
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Builder/Make.pm:233
-msgid "%s: make cannot spell a line break in %q (it ends a command)"
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Builder/Make.pm:234
+msgid "%s: make cannot represent a line break in %q (it ends a command)"
 msgstr ""
 
 #. HEY!  the %s is a character, as `$' or U+0020.
@@ -816,8 +815,8 @@ msgid "%#q: no recipe to make it"
 msgstr ""
 
 #. HEY!  the second %s is the value, which has a line break
-#: ../siteconf-ninja/lib/RdKw/WwW/SiteConf/Builder/Ninja.pm:154
-msgid "%s: ninja cannot spell a line break in %q (it ends a command)"
+#: ../siteconf-ninja/lib/RdKw/WwW/SiteConf/Builder/Ninja.pm:156
+msgid "%s: ninja cannot represent a line break in %q (it ends a command)"
 msgstr ""
 
 #: ../siteconf-ninja/lib/RdKw/WwW/SiteConf/Builder/Ninja.pm:157
@@ -830,8 +829,8 @@ msgid "ninja cannot name %q (with inescapable %s)"
 msgstr ""
 
 #. HEY!  the second %s is the value, which has a line break
-#: ../siteconf-redo/lib/RdKw/WwW/SiteConf/Builder/Redo.pm:230
-msgid "%s: redo cannot spell a line break in %q (it ends a command)"
+#: ../siteconf-redo/lib/RdKw/WwW/SiteConf/Builder/Redo.pm:275
+msgid "%s: redo cannot represent a line break in %q (it ends a command)"
 msgstr ""
 
 #: ../siteconf-redo/lib/RdKw/WwW/SiteConf/Builder/Redo.pm:232
@@ -853,8 +852,8 @@ msgstr ""
 msgid "redo cannot name goal %q: %s is the default goal's"
 msgstr ""
 
-#. HEY!  %s is the name of a goal, which a .do file is named after
-#: ../siteconf-redo/lib/RdKw/WwW/SiteConf/Builder/Redo.pm:284
+#. HEY!  %s is the name of a goal, which a .do file takes its name from
+#: ../siteconf-redo/lib/RdKw/WwW/SiteConf/Builder/Redo.pm:334
 msgid "redo cannot name goal %q: a file has that name"
 msgstr ""
 
@@ -864,8 +863,8 @@ msgid "redo cannot name cleaning rule %q: %s is the default goal's"
 msgstr ""
 
 #. HEY!  %s is the name of a cleaning rule (-Sclean), which a
-#. .do file is named after
-#: ../siteconf-redo/lib/RdKw/WwW/SiteConf/Builder/Redo.pm:310
+#. .do file takes its name from
+#: ../siteconf-redo/lib/RdKw/WwW/SiteConf/Builder/Redo.pm:360
 msgid "redo cannot name cleaning rule %q: a file has that name"
 msgstr ""
 
@@ -906,15 +905,15 @@ msgstr ""
 
 #. HEY!  %s is a target name.  The encoding of arguments has no bytes
 #. for it.  Arguments are what is typed after redo.
-#: ../siteconf-redo/lib/RdKw/WwW/SiteConf/Builder/Redo.pm:481
-msgid "redo cannot name %q: arguments cannot spell it"
+#: ../siteconf-redo/lib/RdKw/WwW/SiteConf/Builder/Redo.pm:539
+msgid "redo cannot name %q: argument encoding cannot represent it"
 msgstr ""
 
 #. HEY!  %s is a target name.  The encoding of arguments and the
 #. encoding of file names give it different bytes.
 #. Arguments are what is typed after redo.
-#: ../siteconf-redo/lib/RdKw/WwW/SiteConf/Builder/Redo.pm:486
-msgid "redo cannot name %q: arguments and file names spell it differently"
+#: ../siteconf-redo/lib/RdKw/WwW/SiteConf/Builder/Redo.pm:545
+msgid "redo cannot name %q: argument and file name encodings represent it differently"
 msgstr ""
 
 #: ../siteconf-task/lib/RdKw/WwW/SiteConf/Builder/Task.pm:178
@@ -933,7 +932,7 @@ msgstr ""
 
 #. HEY!  the second %s is the value, which has a line break
 #: ../siteconf-task/lib/RdKw/WwW/SiteConf/Builder/Task.pm:305
-msgid "%s: task cannot spell a line break in %q (it ends a command)"
+msgid "%s: task cannot represent a line break in %q (it ends a command)"
 msgstr ""
 
 #: ../siteconf-task/lib/RdKw/WwW/SiteConf/Builder/Task.pm:325
@@ -1140,13 +1139,8 @@ msgstr ""
 msgid "%#q line %d: missing `='"
 msgstr ""
 
-#. HEY!  by bad we mean the make variable name contains
-#. metacharacters which should not exist in a legal name.
-#. (Not your "legal name", of course, i mean a name that
-#. is allowed... like IL-legal in the sense of invalid.
-#. (but let's not get into the topic of identity crisis...
-#. we're talking about SYNTACTICALLY invalid names here.))
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib.pm:181
+#. HEY!  The variable name contains whitespace or a make metacharacter.
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib.pm:172
 msgid "bad name: %q"
 msgstr ""
 
@@ -1207,23 +1201,14 @@ msgstr ""
 msgid "stray $ in %q"
 msgstr ""
 
-#. HEY!  "bad" means undefined in the substitution
-#. map here -- think `set -u' in your Bourne shell.
-#. It is technically also double entendre, since
-#. the map-less version of subs_deps is used as a
-#. pure decode operation... in which case a named
-#. substitution that is not an escape at all as "bad"
-#. as in, "wait.... that's illegal."
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib.pm:962
+#. HEY!  A substitution is invalid if its variable is undefined,
+#. or if only escapes are allowed and it references a variable.
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib.pm:1016
 #, perl-format
 msgid "bad substitution: %s"
 msgstr ""
 
-#. HEY!  It's singular because "no mind to think,
-#. no will to break, no voice to cry suffering..."
-#. (actually, with a verb now, it is substantially
-#. more clear.)
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:164
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:161
 msgid "%#q: no goal to make"
 msgstr ""
 
@@ -1273,9 +1258,7 @@ msgstr ""
 msgid "%s: expected MAKE, NEED, WANT, JUST-NEED or JUST-WANT, not %q"
 msgstr ""
 
-#. HEY!  the first %s is the class name (in every message
-#. that starts so), and the second is an option name
-#: ../template-provider/lib/RdKw/WwW/GenGenLib/Template/Provider.pm:192
+#: ../template-provider/lib/RdKw/WwW/GenGenLib/Template/Provider.pm:194
 #, perl-format
 msgid "%s is not supported"
 msgstr ""
@@ -1300,20 +1283,19 @@ msgstr ""
 msgid "%#q: You HAVE %q, but it is actually %s"
 msgstr ""
 
-#. HEY!  the last %s is the variable, as ${name}.
-#: ../template-provider/lib/RdKw/WwW/GenGenLib/Template/Provider.pm:277
+#: ../template-provider/lib/RdKw/WwW/GenGenLib/Template/Provider.pm:273
 msgid "%q: no such variable %s"
 msgstr ""
 
 #. HEY!  The first %q is a path, and the second is how a
-#. header would write it, as ${a}/x.
-#: ../template-provider/lib/RdKw/WwW/GenGenLib/Template/Provider.pm:328
+#. header would write it (${a}/x).
+#: ../template-provider/lib/RdKw/WwW/GenGenLib/Template/Provider.pm:316
 msgid "%q (aka %q)"
 msgstr ""
 
 #. HEY!  the first (or only) %s is a name, as "%q (aka %q)"
-#. says it, and a second is an option name, as it is
-#: ../template-provider/lib/RdKw/WwW/GenGenLib/Template/Provider.pm:424
+#. represents it; the second is an option name, unchanged
+#: ../template-provider/lib/RdKw/WwW/GenGenLib/Template/Provider.pm:412
 #, perl-format
 msgid "undeclared dependency: %s"
 msgstr ""

@@ -32,5 +32,5 @@ use RdKw::WwW::GenLib qw( parse_base );
 	like($@, qr/\Aparse_base: /, 'default prog');
 	%O = (base_url => '/');
 	eval { parse_base(\%O, prog => 'E'); 1; };
-	like($@, qr/\AE: [^\n]*\n\z/, 'prog says the prefix');
+	like($@, qr/\AE: [^\n]*\n\z/, 'prog supplies the error prefix');
 }

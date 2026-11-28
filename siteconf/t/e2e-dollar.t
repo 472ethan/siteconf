@@ -41,7 +41,7 @@ sub run
 	($? >> 8, $out);
 }
 
-# Generates for -G `G', builds with `tool', and says what it made
+# Generates for -G `G', builds with `tool', and returns the generated output
 sub builds
 {
 	my ($G, @tool) = @_;

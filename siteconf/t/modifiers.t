@@ -146,7 +146,7 @@ for my $c (@ok) {
 }
 
 # ... and the shell reads each back as it was: run `line', with these
-# commands only saying what they were given (each word, then a NUL)
+# commands printing their arguments (each word, then a NUL)
 sub sh_args
 {
 	my ($line, @cmd) = @_;
@@ -197,7 +197,7 @@ for my $c (
 }
 
 # --- one rule for several targets, each with a source of its own
-# (no html/blog/a.md.html: naming a source first means there is no other)
+# Listing the source first suppresses the implied html/blog/a.md.html.
 {
 	my $dir = tempdir(CLEANUP => 1);
 	make_path("$dir/html/blog", "$dir/MY");
@@ -214,7 +214,7 @@ for my $c (
 	write_make("$dir/MY/config.mk", { A => '.', B => '.', a => 'html', b => 'site', c => 'site',
 		R => "$dir/Makefile.in", F => "$dir/MANIFEST", e => '.ok' }, prog => 'test');
 	my $plan = RdKw::WwW::SiteConf->new(B => $dir, quiet => 1)->plan;
-	is_deeply($plan->{node}{'blog/b.md.html'}{deps}, ['html/blog/b.md', 'site/blog/.ok'], 'a first prerequisite spelled with ${@:R} is the source')
+	is_deeply($plan->{node}{'blog/b.md.html'}{deps}, ['html/blog/b.md', 'site/blog/.ok'], 'a first prerequisite written with ${@:R} is the source')
 		or diag explain $plan->{node}{'blog/b.md.html'}{deps};
 	like(rb($plan->{node}{'blog/a.md.html'}{recipe}), qr!conv html/blog/a\.md -o site/blog/a\.md\.html!, 'recipe for the first');
 	like(rb($plan->{node}{'blog/b.md.html'}{recipe}), qr!conv html/blog/b\.md -o site/blog/b\.md\.html!, 'recipe for the second');
@@ -242,14 +242,14 @@ sub rb { RdKw::WwW::SiteConf::recipe_bytes($_[0]); }
 	is(rb($plan->{node}{a}{recipe}), "\tx 'd\$\$l \$\$(x)' d\$l \$(x) 'd\$\$l \$\$(x)' a\n",
 		'what :Q made has $$, and only that (once, however deep)');
 	# A :Q is not done yet: it is a word, which the backend quotes
-	# once it has spelled it in bytes.
+	# after encoding it as bytes.
 	is_deeply([ map { [ @$_[0, 1] ] } @{ $plan->{node}{a}{recipe} } ], [
 		[ text => "\tx " ], [ word => 'd$l $(x)' ], [ text => ' d$l $(x) ' ],
 		[ word => 'd$l $(x)' ], [ text => ' ' ], [ word => 'a' ], [ text => "\n" ],
 	], 'a recipe is runs of text and words');
 }
 
-# --- recipe_target: a backend may say ${@} and ${@:Q} (and ${.TARGET})
+# --- recipe_target: a backend may specify ${@} and ${@:Q} (and ${.TARGET})
 # itself in a recipe; with any other modifier, or out of a recipe, it
 # is the target's own name
 {
@@ -261,9 +261,9 @@ sub rb { RdKw::WwW::SiteConf::recipe_bytes($_[0]); }
 		[ text => 'x ' ], [ target => 'x/y.md', 0 ], [ text => '/' ],
 		[ target => 'x/y.md', 1 ], [ text => ' x/y' ],
 	], 'recipe_target: ${@} and ${@:Q} are runs of their own');
-	is($sc->{rule_now}{recipe_target}, 'x/y.md', '... and the rule says that it has them, and what ${@} is');
+	is($sc->{rule_now}{recipe_target}, 'x/y.md', '... and the rule records the target substitution and original path');
 	is(RdKw::WwW::SiteConf::recipe_bytes(\@runs, target => sub { "<$_[0]," . ($_[1] ? 'q' : 'u') . '>' }),
-		'x <x/y.md,u>/<x/y.md,q> x/y', '... which the backend spells');
+		'x <x/y.md,u>/<x/y.md,q> x/y', '... which the backend substitutes');
 	@runs = ([ target => 'a b', 'test', 1 ], [ text => ' ' ], [ target => 'c', 'test', 0 ]);
 	is(RdKw::WwW::SiteConf::recipe_bytes(\@runs), "'a b' c", '... or, if not, the name, as ${@} would be');
 	local $sc->{rule_now} = {};
@@ -274,7 +274,7 @@ sub rb { RdKw::WwW::SiteConf::recipe_bytes($_[0]); }
 	is($sc->_subst('${@}', 'x/y.md', 'test'), 'x/y.md', '... and out of a recipe (a prerequisite), too');
 }
 
-# ... and in a plan, the node says that its recipe has them
+# ... and in a plan, the node records that its recipe references the target
 {
 	my $dir = tempdir(CLEANUP => 1);
 	make_path("$dir/html/d", "$dir/MY");
@@ -291,6 +291,6 @@ sub rb { RdKw::WwW::SiteConf::recipe_bytes($_[0]); }
 	$p->{recipe_target} = 1;
 	my $plan = $p->plan;
 	is_deeply([ map { $plan->{node}{$_}{recipe_target} } qw( a d/b ) ], [ 'a', undef ],
-		'recipe_target: the node of a recipe that has them says what ${@} is');
-	is(rb($plan->{node}{a}{recipe}), "\tcp html/a site/a\n", '... which is the name, if the backend does not say');
+		'recipe_target: the node records the original target path');
+	is(rb($plan->{node}{a}{recipe}), "\tcp html/a site/a\n", '... which is the name, if the backend supplies no replacement');
 }

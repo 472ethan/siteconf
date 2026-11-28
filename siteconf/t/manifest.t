@@ -7,7 +7,7 @@ use warnings;
 use Test::More tests => 36;
 
 use File::Temp qw( tempdir );
-# (what is said is said as it is written, whatever the locale)
+# Pin LANGUAGE to C so gettext does not translate the messages matched below.
 BEGIN { $ENV{LANGUAGE} = 'C'; }
 use RdKw::WwW::SiteConf;
 
@@ -36,7 +36,7 @@ is($g[0]{need}[1]{line}, 5, 'line numbers kept');
 sub bad {
 	my ($text, $re, $what) = @_;
 	ok(!eval { parse($text); 1; }, "$what: dies");
-	like($@, $re, "$what: says why");
+	like($@, $re, "$what: reports the reason");
 }
 bad("NEED x\n", qr/NEED before any MAKE/, 'orphan');
 bad("MAKE a\nNEED /etc/passwd\n", qr/must be relative/, 'absolute');
@@ -51,7 +51,7 @@ is_deeply(files($g[0]{need}), ['a b'], 'an escaped blank in NEED');
 is_deeply(files($g[0]{want}), ['c d'], 'a short escaped blank in WANT');
 bad("MAKE a\nNEED \${U+002E}\${U+002E}/x\n", qr/out of tree/, 'an escaped ..');
 bad("MAKE a\nWANT ok\nNEED x\nWANT /y\nNEED ../z\n", qr/line 4: .*must be relative/,
-	'in the order it is said');
+	'in declaration order');
 bad("MAKE a\nNEED ok\nMAKE Makefile\n", qr/line 3: `Makefile' is a reserved/,
 	'reserved, with its line');
 bad("MAKE a\nMAKE a\n", qr/already made/, 'duplicate goal');

@@ -26,7 +26,7 @@ my $CS = 'RdKw::I18N::CodeSets';
 		'... unless set');
 	is($CS->new(stderr => 'UTF-8', diag => 'ascii')->diag_mode, 'ascii', '... either way');
 	ok(!eval { $CS->new(diag => 'UTF-8'); 1; }, 'diag_mode: unicode or ascii');
-	like($@, qr/\Aunknown diag mode "UTF-8"/, '... says so');
+	like($@, qr/\Aunknown diag mode "UTF-8"/, '... reports the error');
 }
 
 # Both set stderr, so the tests below do not depend on the locale.
@@ -71,12 +71,12 @@ ok(!eval { $u->diag('%2$s', 'a'); 1; }, '... not even by number');
 # --- %m
 {
 	use Errno qw( ENOENT EACCES );
-	# $! as libc says it in the locale (which is English but where libc
+	# $! formatted by libc in the locale (which is English but where libc
 	# translates it, as glibc does: try LC_ALL=zh_CN.UTF-8, and a locale
 	# that is not UTF-8, LC_ALL=zh_CN.GB18030), as characters
 	my $raw = do { use if $] >= 5.022, locale => ':messages'; local $! = ENOENT; "$!"; };
 	my $enoent = RdKw::I18N::CodeSets::_strerror(ENOENT);
-	Test::More::note("ENOENT: $enoent (perl said it "
+	Test::More::note("ENOENT: $enoent (Perl formatted it "
 		. (Encode::is_utf8($raw) ? 'as characters' : 'in bytes') . ')');
 	ok((Encode::is_utf8($enoent) || $enoent !~ /[^\x00-\x7f]/) && $enoent !~ /\x{fffd}/,
 		'$! as characters (and none of them U+FFFD)');
@@ -85,7 +85,7 @@ ok(!eval { $u->diag('%2$s', 'a'); 1; }, '... not even by number');
 	my $strict = Encode::FB_CROAK() | Encode::LEAVE_SRC();
 	is(eval { Encode::encode('locale', $enoent, $strict) },
 		Encode::is_utf8($raw) ? Encode::encode('locale', $raw, $strict) : $raw,
-		'... which are what libc said, in the locale\'s code set') or diag $@;
+		'... which are the libc message, in the locale\'s code set') or diag $@;
 	$! = ENOENT;
 	is($u->diag('%q: %m', 'a'), "`a': $enoent", 'diag: %m, $! as it was');
 	my $eacces = RdKw::I18N::CodeSets::_strerror(EACCES);
@@ -98,7 +98,7 @@ ok(!eval { $u->diag('%2$s', 'a'); 1; }, '... not even by number');
 	is(0 + $!, ENOENT, 'locale: $! as it was, even when it makes one');
 }
 
-# --- what stderr cannot spell
+# --- characters stderr cannot encode
 {
 	my $l = $CS->new(stderr => 'latin1');
 	is($l->diag_mode, 'unicode', 'latin1 stderr: unicode');

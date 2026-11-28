@@ -41,7 +41,7 @@ is($again, $text, 'configure is generated deterministically');
 	local $ENV{PERL5LIB} = "$stub:$ENV{PERL5LIB}";
 	my $out = `$^X ./configure 2>&1`;
 	isnt($?, 0, 'configure without Template fails');
-	like($out, qr/E: failed to load Template: not here.*\nE: 1 module missing/, '... and says so');
+	like($out, qr/E: failed to load Template: not here.*\nE: 1 module missing/, '... and reports the error');
 }
 
 mkdir 'build' or die "mkdir: $!";
@@ -78,7 +78,7 @@ unlike(slurp('build/MY/option.mk'), qr/^[abAB]=/m, 'O has no D');
 my $err = run('siteconf -g', $^X, $script, qw( -g -G make -B build -Sclean -t all -t basic ));
 like(fold($err), qr/WANTs `extra\/index\.html' \(in MANIFEST line \d+\), but cannot be made/, 'WANT with a missing need is dropped');
 like(fold($err), qr/WANTs `ghost\.html' \(in MANIFEST line \d+\), but cannot be made/, 'WANT without a rule is dropped');
-unlike(slurp('build/Makefile'), qr/^include\b/m, 'the Makefile includes nothing: it says all of it itself');
+unlike(slurp('build/Makefile'), qr/^include\b/m, 'the Makefile includes nothing: it contains all expanded values');
 like(slurp('build/MY/MANIFEST'), qr/\A.*^MAKE all\n\tNEED index\.html\n\tNEED sub\/index\.html\n\tNEED robots\.txt\n/ms,
 	'MY/MANIFEST');
 like(slurp('build/MY/MANIFEST'), qr/^MAKE basic\n(?:.*\n)*?\tNEED sub\/index\.html/m, 'WANT that can be had is kept');
@@ -102,7 +102,8 @@ like(slurp('build/site/sub/index.html'), qr/href="\.\.\/index\.html"/, 'locate')
 run('make (default goal)', $make, '-C', 'build');
 ok(-f 'build/site/robots.txt', 'all');
 my $nothing = run('make again', $make, '-C', 'build');
-# (GNU make says so, bmake says nothing: what matters is that no recipe ran)
+# GNU make reports the dependency cycle; bmake produces no output.
+# In either case, no recipe should run.
 unlike($nothing, qr/\brender\b|\bcp\b|\bmkdir\b/, 'incremental');
 
 # an option changes => the pages are rendered anew; a definition is not.

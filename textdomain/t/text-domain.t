@@ -60,7 +60,7 @@ ok(install('T::Unbuilt', ':module' => 'T::Unbuilt'), ':module that is not built'
 	or diag $@;
 is(T::Unbuilt::__('x'), 'x', '... as it is written');
 
-# --- what is not said
+# --- untranslated messages
 for my $bad ([], [':moduel', 'T::L10N'], [':module'], [':module', 'T::L10N', 'x'],
 	[':module', 'not a name'], [''], [undef], ['a', 'b', 'c'])
 {
@@ -77,7 +77,7 @@ for my $bad ([], [':moduel', 'T::L10N'], [':module'], [':module', 'T::L10N', 'x'
 	my @inc = map { "-I$_" } grep { !ref } @INC;
 	my $out = `"$^X" @inc -e '$code' '$mo'`;
 	is($?, 0, 'without Locale::Messages: loads');
-	is($out, 'hello|%d files|x|hasnot', '... and says as it is written');
+	is($out, 'hello|%d files|x|hasnot', '... and returns the original message ID');
 }
 
 SKIP: {
@@ -129,7 +129,7 @@ PO
 		or skip 'msgfmt failed', 6;
 
 	# A locale that is not C, by an XPG name: LANGUAGE is not heard in C
-	# (see siteconf-l10n's t/l10n.t)
+	# See siteconf-l10n/t/l10n.t for catalog tests.
 	my $XPG = qr/\A[a-z][a-z](?:_[A-Z][A-Z](?:\.[-_A-Za-z0-9]+)?)?(?:\@[-_A-Za-z0-9]+)?\z/;
 	my $locale = POSIX::setlocale(POSIX::LC_MESSAGES());
 	unless (defined $locale && $locale =~ $XPG) {
@@ -151,13 +151,13 @@ PO
 	POSIX::setlocale(POSIX::LC_MESSAGES(), $locale);
 
 	ok(install('T::Zh', ':module' => 'T::L10N'), ':module') or diag $@;
-	is(T::Zh::__('hello'), "\x{4f60}\x{597d}", '__: as the catalog says, in characters');
+	is(T::Zh::__('hello'), "\x{4f60}\x{597d}", '__: catalog translation, decoded to characters');
 	is(T::Zh::__('炒饭'), 'fried rice', '... of a msgid that is not ASCII');
 	is(T::Zh::__n('one file', '%d files', 3), "%d \x{4e2a}\x{6587}\x{4ef6}", '__n: likewise');
 	is(T::Zh::__('nope'), 'nope', '... or as it is written, if it has not');
 	{
 		local $ENV{OUTPUT_CHARSET} = 'ISO-8859-1';
-		is(T::Zh::__('hello'), "\x{4f60}\x{597d}", '... UTF-8, whatever OUTPUT_CHARSET says');
+		is(T::Zh::__('hello'), "\x{4f60}\x{597d}", '... UTF-8, regardless of OUTPUT_CHARSET');
 	}
 }
 

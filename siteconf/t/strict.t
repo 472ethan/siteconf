@@ -68,7 +68,7 @@ cmp_ok($status, '!=', 0, '-gA: a dropped WANT sets the exit status');
 like($out, qr/^W:.*goal `small' WANTs `absent'/m, '... as an error');
 like($out, qr/^W:/m, '... still a warning');
 like(slurp('Makefile'), qr/^small: site\/present$/m, 'the build file is still written, without it');
-like(slurp('Makefile'), qr/options: -A -t small/, '... saying -A in its header');
+like(slurp('Makefile'), qr/options: -A -t small/, '... recording -A in its header');
 
 ($status, $out) = run('-gAqt', 'small');
 cmp_ok($status, '!=', 0, '-q does not hide the failure') or diag $out;
@@ -76,11 +76,11 @@ like($out, qr/^W:.*goal `small' WANTs `absent'/m, '... nor the warning');
 
 ($status, $out) = run('-gA', '-t', 'WANT:broken');
 cmp_ok($status, '!=', 0, '-A with a WANT: goal');
-like($out, qr/^W:.*goal `broken' WANTs `partial'/m, '... says what was dropped');
+like($out, qr/^W:.*goal `broken' WANTs `partial'/m, '... reports dropped files');
 
 ($status, $out) = run('-gA', '-t', 'other');
 is($status, 0, '-A is fine if every WANT could be had') or diag $out;
-unlike($out, qr/^[EW]:/m, '... and says nothing of the kind');
+unlike($out, qr/^[EW]:/m, '... and produces no warnings or errors');
 
 ($status, $out) = run('-gA', '-t', 'NEED:broken');
 isnt($status, 0, '-A and a NEED that cannot be had: still an error');
@@ -88,5 +88,5 @@ isnt($status, 0, '-A and a NEED that cannot be had: still an error');
 for my $mode ('-i', '-l') {
 	($status, $out) = run($mode, '-A');
 	isnt($status, 0, "-A is not for $mode");
-	like($out, qr/-A is not permitted in mode/, '... and it says so');
+	like($out, qr/-A is not permitted in mode/, '... and it reports the error');
 }

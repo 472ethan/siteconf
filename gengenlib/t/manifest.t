@@ -46,7 +46,7 @@ is_deeply([ $mf->wanted('third') ], ['sunshine'], 'WANT');
 is_deeply([ map $mf->needed($_), $mf->target ], [qw( sunshine rainbow a/b.c )], 'all NEEDs');
 is_deeply([ map $mf->wanted($_), $mf->target ], [qw( disco_ball sunshine )], 'all WANTs');
 ok(!eval { $mf->needed('nope'); 1; }, 'needed: no such goal');
-like($@, qr/\Aread_manifest: MANIFEST: missing goal `nope'$/, '... says so');
+like($@, qr/\Aread_manifest: MANIFEST: missing goal `nope'$/, '... reports the error');
 
 my @g = $mf->goals;
 my @at = map { +{ input => 'MANIFEST', line => $_, order => $_ } } 0 .. 6;
@@ -77,7 +77,7 @@ is_deeply([ parse("MAKE all\r\nNEED a\r\n")->needed ], ['a'], 'CRLF');
 sub bad {
 	my ($text, $re, $what) = @_;
 	ok(!eval { parse($text); 1; }, "$what: dies");
-	like($@, $re, "$what: says why");
+	like($@, $re, "$what: reports the reason");
 }
 bad("NEED x\n", qr/\Aread_manifest: MANIFEST line 1: NEED before any MAKE$/, 'orphan');
 bad("MAKE a\nNEED\n", qr/line 2: NEED takes a file/, 'no file');
@@ -100,7 +100,7 @@ bad("MAKE a\nNEED x\${U+0000}\n", qr/has a NUL/, 'NUL');
 {
 	my $t = "MAKE a\nNEED \xff\n";
 	ok(!eval { read_manifest({}, \$t); 1; }, 'not UTF-8: dies');
-	like($@, qr/line 2: not UTF-8/, 'not UTF-8: says why');
+	like($@, qr/line 2: not UTF-8/, 'not UTF-8: reports the reason');
 }
 
 # --- a file, by its name
@@ -110,10 +110,10 @@ bad("MAKE a\nNEED x\${U+0000}\n", qr/has a NUL/, 'NUL');
 	print $fh "MAKE all\n\tNEED x\n";
 	close $fh or die;
 	my $mf = read_manifest({}, "$dir/MANIFEST");
-	is($mf->file, "$dir/MANIFEST", 'file: as it was named');
+	is($mf->file, "$dir/MANIFEST", 'file: as supplied');
 	is_deeply([ $mf->needed ], ['x'], 'read from a file');
 	ok(!eval { read_manifest({}, "$dir/nope"); 1; }, 'missing: dies');
-	like($@, qr/\Aread_manifest: cannot open file `\Q$dir\E\/nope': /, 'missing: says why');
+	like($@, qr/\Aread_manifest: cannot open file `\Q$dir\E\/nope': /, 'missing: reports the reason');
 }
 
 # --- keywords with colons, many names to a line, goal names, strings
@@ -145,12 +145,12 @@ bad("MAKE a\nNEED x\${U+0000}\n", qr/has a NUL/, 'NUL');
 	is_deeply([ $mf->needed('all') ], [qw( a b )], '... and it goes on with our MAKE');
 	is_deeply([ $mf->needed('more') ], ['c'], '... and we with its');
 	my ($b) = @{ ($mf->goals)[0]{need} }[1];
-	is_deeply([ @$b{qw( input line order )} ], [ 'part/one', 1, 4 ], '... and says where a line is');
+	is_deeply([ @$b{qw( input line order )} ], [ 'part/one', 1, 4 ], '... and records the input location');
 	ok(!eval { read_manifest({}, 'MANIFEST'); 1; }, 'INCLUDE: an undefined variable dies');
-	like($@, qr/\Aread_manifest: MANIFEST line 3: bad substitution: \$\{p\}$/, '... says where');
+	like($@, qr/\Aread_manifest: MANIFEST line 3: bad substitution: \$\{p\}$/, '... identifies the input location');
 	$put->('part/one', "INCLUDE ./MANIFEST\n");
 	ok(!eval { read_manifest({ p => 'part' }, 'MANIFEST'); 1; }, 'INCLUDE: a cycle dies');
-	like($@, qr/\Aread_manifest: part\/one line 1: include cycle through `\.\/MANIFEST'$/, '... says where');
+	like($@, qr/\Aread_manifest: part\/one line 1: include cycle through `\.\/MANIFEST'$/, '... identifies the input location');
 	chdir '/' or die;
 }
 

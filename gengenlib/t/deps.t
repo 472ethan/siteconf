@@ -143,7 +143,7 @@ HTML
 	is_deeply(\%d, { HAVE => '${"a b"}', NEED => [ 'x', '${"p: q # r"}/y', 'z' ],
 		WANT => ['${"open'] }, 'a string may have blanks, a colon and a #');
 	is_deeply([ norm_deps(@{ $d{NEED} }) ],
-		[ 'x', 'p${U+003A}${U+0020}q${U+0020}${U+0023}${U+0020}r/y', 'z' ], '... and is normalized to what escape_deps says');
+		[ 'x', 'p${U+003A}${U+0020}q${U+0020}${U+0023}${U+0020}r/y', 'z' ], '... and is normalized to the output of escape_deps');
 }
 
 # --- norm_deps
@@ -156,9 +156,9 @@ is(norm_deps('$A//surprise'), '/surprise', 'lazy strip');
 
 # --- norm_deps: malformed
 ok(!eval { norm_deps('a$', { strict => 1 }); 1; }, 'trailing $ croaks');
-like($@, qr/trailing/, '... says so');
+like($@, qr/trailing/, '... reports the error');
 ok(!eval { norm_deps('${a', { strict => 1 }); 1; }, 'unterminated ${ croaks');
-like($@, qr/unterminated/, '... says so');
+like($@, qr/unterminated/, '... reports the error');
 is(norm_deps('a$', { strict => 0 }), 'a${$}', 'trailing $ replaced');
 is(norm_deps('${a/b', { strict => 0 }), '${$}{a/b', 'unterminated ${ replaced');
 is(norm_deps('$$', { strict => 0 }), '${$}', '$$ is fine');
@@ -168,7 +168,7 @@ is(norm_deps('a${}b'), 'a${$}{}b', 'empty ${} replaced');
 is(norm_deps('a$}b'), 'a${$}}b', '$ before } replaced');
 is(norm_deps(norm_deps('${}$}$')), norm_deps('${}$}$'), 'replacement is idempotent');
 ok(!eval { norm_deps('x$.y', { strict => 1 }); 1; }, '$ before a non-word croaks');
-like($@, qr/stray/, '... says so');
+like($@, qr/stray/, '... reports the error');
 is(norm_deps('${a-b}', { strict => 1 }), '${a-b}', 'anything goes inside braces');
 is(norm_deps('x$.y'), 'x${$}.y', '$ before a non-word replaced');
 is(norm_deps('$_/${a1}/$9', { strict => 1 }), '${_}/${a1}/${9}', 'word characters are names');
@@ -253,7 +253,7 @@ is(subs_deps({ a => 'v' }, 'x$a$'), 'xv$', 'bare letter and trailing dollar');
 }
 
 # --- ${U+hex}: a character by its code point, and what escape_dep
-# spells with it
+# represents with it
 {
 	is(escape_dep("a b\tc"), 'a${U+0020}b${U+0009}c', 'a blank is its code point');
 	is(escape_dep("r\x{e9}sum\x{e9}"), 'r${U+00E9}sum${U+00E9}', '... and so is what is not ASCII');

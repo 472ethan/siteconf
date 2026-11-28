@@ -26,8 +26,7 @@ use File::Spec;
 	binmode $tb->$_, ':encoding(console_out)' for qw( output failure_output todo_output );
 }
 
-# What siteconf says is said as it is written, whatever the locale
-# and whatever catalogs are installed (here, and in what it runs).
+# Pin LANGUAGE to C so gettext does not translate the messages matched below.
 $ENV{LANGUAGE} = 'C';
 
 # Command-line tests start with the locale's code sets. Tests of an
@@ -62,7 +61,7 @@ sub pq
 # Does the file system (of a directory; the current one if not given)
 # take these bytes for a name as they are, as we expect of it?  That
 # is: a directory under a missing one of that name is ENOENT (and not
-# EILSEQ, EINVAL, or whatever else it has to say about the name); one
+# EILSEQ, EINVAL, or another encoding error for the path); one
 # of that name can be made, is listed under those very bytes (not
 # normalized, nor folded), and can be removed again.  Returns what was
 # surprising, or undef if nothing was; leaves nothing behind.

@@ -30,7 +30,7 @@ my $plan = {
 	node => { x => { bpath => 'site/x', recipe => [], deps => ['in/x'] } },
 };
 ok(!eval { RdKw::WwW::SiteConf::Builder::Ninja->_text($plan); 1; }, 'no recipe, no build');
-like($@, qr/no recipe/, '... says so');
+like($@, qr/no recipe/, '... reports the error');
 
 $plan->{node}{x}{recipe} = [ [ text => "\tcp \$< \$\@\n", 'x' ] ];
 $plan->{node}{x}{deps} = [ 'in/x', 'a b', 'site/.ok' ];

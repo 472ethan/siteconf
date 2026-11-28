@@ -1,6 +1,6 @@
 #!perl
 #
-# t/bytes.t - a file system encoding that spells a character with
+# t/bytes.t - a file system encoding that represents a character with
 # ASCII bytes (Shift_JIS, GBK, Big5, ... do) must not change what a name
 # or a :Q value means to make or the shell.  Quoting is by bytes, after
 # the encoding; a name that could be changed is an error.
@@ -54,7 +54,7 @@ like($out, qr/^no: .*U\+FF5E is encoded as 0x81 0x60 $cp932$/m, 'cp932: ～ has 
 like($out, qr/^no: .*U\+00A5 is encoded as 0x5C $cp932$/m, 'cp932: ¥ is encoded as a \\ (one way)');
 is(scalar(() = $out =~ /^ok$/mg), 2, '... and nothing else, nor ASCII, is refused') or diag $out;
 
-# A stateful encoding spells a character with an ESC, among others
+# A stateful encoding represents a character with an ESC, among others
 $out = in_enc('iso-2022-jp', <<'CODE');
 my $b = eval { RdKw::WwW::SiteConf::fs_text("\x{3042}", 'here') };
 print defined $b ? "ok\n" : "no: $@";
@@ -62,7 +62,7 @@ CODE
 like($out, qr/^no: .*here: U\+3042 is encoded as 0x1B .* in file system encoding \(iso-2022-jp\), which contains ASCII metacharacters$/,
 	'iso-2022-jp: no name (it is not an ASCII superset)') or diag $out;
 
-# A word (the last :Q) is spelled first, then quoted: the shell hands back
+# A word (the last :Q) is encoded first, then quoted: the shell hands back
 # the same bytes, and a make `$' is written twice
 $out = in_enc('cp932', <<'CODE');
 my @run = (
@@ -85,7 +85,7 @@ is(hex_of($out), hex_of("'\x95\x5c'\\''\x82\xa0' 'a\$\$b\x81\x5b'"),
 }
 
 # ... also where a byte is a quote: here only ISO-2022-JP has one, and
-# it is spelled out of its own state, so a shell that reads bytes still
+# it is encoded from its initial state, so a shell that reads bytes still
 # gets them back
 $out = in_enc('iso-2022-jp', <<'CODE');
 binmode STDOUT;

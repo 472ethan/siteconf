@@ -53,17 +53,18 @@ modifiers C<:Q> to shell-quote (C<${A:Q}>; only last, and only in a
 recipe, where a C<$> in what it makes is for the shell, and is written
 C<$$>, while one from C<$$> or a variable is make's), C<:E>, C<:H>, C<:R>, C<:T>
 and C<:S/old/new/> to take names apart (C<${@:R}>); see
-L<RdKw::WwW::SiteConf::Modifiers>.  Targets are named
-relative to C<${b}>, or to C<${c}> if they say so (below).  Prerequisites are
+L<RdKw::WwW::SiteConf::Modifiers>.  Target paths are
+relative to C<${b}> by default.  An explicit C<${c}/> prefix selects
+the cache directory described below.  Prerequisites are
 paths from the project root, like those in a header (C<${A}> is C<.> there).
 A prerequisite of a rule (a tool, such as the
 renderer) may have a header too: if it does, its C<NEED>s and C<WANT>s
-are the rule's as well, and its C<HAVE>, if any, must be its name as the
-rule spells it.  It needs no header, though.  (This is how the renderer
+are the rule's as well, and its C<HAVE>, if any, must be its name as written in the
+rule.  It needs no header, though.  (This is how the renderer
 of C<-P web> comes to depend on F<MY/option.mk>.)
 
-Unless it says otherwise, a rule makes C<${B}/${b}/FILE> from
-C<${A}/${a}/FILE>: that source is implied.  A rule may say otherwise
+By default, a rule makes C<${B}/${b}/FILE> from
+C<${A}/${a}/FILE>: that source is implied.  A rule may specify otherwise
 by naming the source first.  If the first prerequisite is in C<${a}>
 (it starts with C<${A}/${a}/> or C<${a}/>, which is read as it is
 written, before anything is expanded) it is the source, and the implied
@@ -74,11 +75,11 @@ one is not there:
 
     styles.css: ${a}/styles.scss
 
-needs no F<html/a.md.html>.  Spelled out, C<${a}/${@}> brings the
-implied source back.  In a recipe, C<${<}> (or C<${.IMPSRC}>) is the
+needs no F<html/a.md.html>.  Writing C<${a}/${@}> explicitly restores the
+implied source.  In a recipe, C<${<}> (or C<${.IMPSRC}>) is the
 source, relative to C<${a}> as C<${@}> is to the target tree.
 
-A prerequisite may say how firmly it is needed: C<NEED:x> is the same
+A prerequisite may specify how firmly it is needed: C<NEED:x> is the same
 as plain C<x>, and C<WANT:x> is kept if it can be had (it exists, or it
 can be made), and is dropped with a warning if not -- as a C<WANT> in a
 header is.  What a C<WANT:> tool's header C<NEED>s is only wanted, too.
@@ -86,17 +87,17 @@ The prefix is read as it is written, before anything is expanded, and
 is for each word the rest expands to.  It is in capitals and has
 nothing between it and the name (C<NEED: x> is an error), and nothing
 else may come before a colon in a prerequisite: C<need:x> and C<USE:x>
-are errors, so a file named F<NEED:> is C<NEED:NEED:>.  A first
+are errors, so a file with the name F<NEED:> is C<NEED:NEED:>.  A first
 prerequisite with a prefix is never the source.
 
     a.html: NEED:${A}/render NEED:${B}/MY/option.mk WANT:${A}/extra.css
             cd -- ${A:Q} && ${^X} render -B ${B:Q} -- ${a}/${<} ${B:Q}/${b}/${@}
 
 A prerequisite may also be C<JUST:x> (the same as C<JUST-NEED:x>) or
-C<JUST-WANT:x>: it is needed, or wanted, as C<NEED:> and C<WANT:> say, but
-its header is not read, and what it declares is not followed.  That
-is for what is not text, or is not to be looked at.  A tool with
-C<JUST:> need not have a header, and does not have one that counts.
+C<JUST-WANT:x>: it is needed, or wanted, according to the C<NEED:> or
+C<WANT:> prefix, but its header is not read, and what it declares is not
+followed.  That is for what is not text, or is not to be looked at.  A tool
+with C<JUST:> need not have a header, and does not have one that counts.
 
     pack.bin: JUST:${A}/tool.pickle
             ${A:Q}/pack ${B:Q}/${b:Q}/${@:Q}
@@ -104,8 +105,8 @@ C<JUST:> need not have a header, and does not have one that counts.
 A file that a rule makes can only be a C<JUST:> or a C<JUST-WANT:>, in a
 rule and in a header alike.  Its header would be what the last build
 left there, and so the graph would change with each build, though no
-source did.  A plain C<NEED> or C<WANT> of one is an error, said for
-each place that says it, after any other:
+source did.  A plain C<NEED> or C<WANT> of one is an error, reported for
+each reference after the other dependency errors:
 
     E: cannot NEED/WANT a file we make:
     E:  `site/style.css' (NEEDed in header of `html/index.html' line 3)
@@ -123,7 +124,7 @@ C<;> in a C<${...}>, as in C<${@:S/;/,/}>, is part of that.)
     robots.txt: ; printf 'User-agent: *\n' > ${B:Q}/${b:Q}/${@:Q}
 
 A first prerequisite that is C<${a}> and nothing more (or C<${a}/>,
-C<${A}/${a}//>, any number of slashes) says there is no source: the
+C<${A}/${a}//>, any number of slashes) indicates that there is no source: the
 target is made from the other prerequisites alone, and C<${<}> is an
 error in its recipe.
 
@@ -133,8 +134,8 @@ error in its recipe.
 What is made but does not go into the site -- the intermediate files
 -- may be put in the cache, C<${c}>, which is relative to C<${B}> like
 C<${b}> is and is C<${b}> unless configured otherwise (C<-Dc>).  A
-target is named after C<${c}/> then (or C<${b}/>, which is what none
-says); C<${@}> is still the name after it, and nothing else under
+target path then starts with C<${c}/> or C<${b}/>; omitting the prefix
+selects C<${b}/>; C<${@}> is still the name after it, and nothing else under
 C<${B}> may be a target:
 
     ${c}/blog/a.md.html: ${a}/${@:R}
@@ -151,7 +152,7 @@ Only files made in C<${b}> can
 be goals of the manifest; those in the cache are made because
 something needs them.
 
-Words (targets, prerequisites, and what F<MANIFEST> says) are separated
+Words (targets, prerequisites, and F<MANIFEST> entries) are separated
 by white space as L<make(1)> knows it -- space, tab, newline, vertical
 tab, form feed and carriage return -- and by nothing else: a no-break
 space is part of a name.
@@ -174,9 +175,9 @@ reads as that character (C<a[*]b>); C<-G make> and bmake would take them as
 a pattern, so C<-G make> rejects such a name.  The shell takes them as a pattern
 too, so quote the name in a recipe with C<:Q>.
 
-C<:Q> quotes bytes.  A name or a value is spelled as the file system spells it
+C<:Q> quotes bytes.  A name or a value is encoded with the file system encoding
 first, and C<:Q> (as the last modifier) quotes that.  So a character that the
-encoding spells with an ASCII byte (Shift_JIS spells 表 as C<95 5C>, and a
+encoding represents with an ASCII byte (Shift_JIS encodes 表 as C<95 5C>, and a
 C<\> is that byte for a shell) is safe in C<:Q>, as in
 C<${U+8868:Q}>.  In a name it is an error, as no escape could tell make or
 the shell what it is; a letter, a digit and C<_.+,@-> pass.  The text of a
@@ -202,12 +203,12 @@ take the rest of the list with it:
     ${b}/index.html \
     ${b}/about.html \
         : \
-    # why this is spelled out
+    # why this source is explicit
         ${a}/site/${.TARGET}
 
 =item String literals
 
-Where a character may be said as C<${U+>I<hex>C<}> (in a name, in a
+Where a character may be represented as C<${U+>I<hex>C<}> (in a name, in a
 recipe, in a header, in F<MANIFEST>, in F<MY/config.mk>), a string may
 be as well: C<${"...">C<}> is each of its characters.  Inside a string,
 a backslash begins one of C<\a \b \t \n \v \f \r \e> (the controls of C),
@@ -216,10 +217,10 @@ braces, to make clear it is one); anything else is an error.  Nothing
 else is special, so C<$> and C<}> are as they are.  Modifiers go after
 it, in F<Makefile.in>: C<${"表":Q}>.
 
-A string says what is said; it is I<not> quoted.  That is for C<:Q>,
-and what is quoted by bytes, last, is for the backend to say or not: a
-C<${"\n":Q}> is an error to make and to ninja, as a line break ends a
-command to both, and C<${"Icon\r":Q}> is not.
+A string literal inserts its characters without shell quoting.  Use C<:Q>
+to quote the encoded bytes.  The backend must be able to represent those
+bytes in a recipe: make and ninja reject C<${"\n":Q}> because a newline
+ends a command.  They accept C<${"Icon\r":Q}>.
 
 =item F<Makefile.in> variables
 
@@ -248,7 +249,7 @@ by a line break (one tab is removed from each, and the blanks at its end,
 so a space that is to stay is C<${"\s"}>), and a C<#> in one is just a
 C<#>.  Comment lines and blank lines between them are skipped; a tab and
 nothing else is an empty line, and so is C<${""}> (the example's text
-ends with a line break).  If the first line says nothing, the value
+ends with a line break).  If the first line is empty, the value
 begins with the next.
 
 The value is expanded where it is: a variable in it is what it is now,
@@ -268,7 +269,7 @@ each target must have a rule (which may come later), and the
 prerequisites are added to it, with its source left as it is.  A path
 of either is expanded as a prerequisite is, and is relative to
 C<${A}>, so C<${B}/deps> and C<${data}/deps> can be used.  Every file
-named must exist, and none may include itself.
+referenced must exist, and none may include itself.
 
 =item F<MANIFEST> (C<F>)
 
@@ -305,11 +306,11 @@ A goal name is not unescaped.  It may be anything but white space (of
 any script: a no-break space too), a control or format character, and
 C<:>, C<#>, C<%>, C<$> and C<\>, and it may not begin with C<->.  So it
 may have slashes, and letters of any script.  The backend then decides
-whether it can say it.
+whether it can represent the result.
 
 C<JUST-NEED> and C<JUST-WANT> are those two, for a name whose header is
 not read (the header of the source that makes it, for a target, which is
-what a goal names).  They are spelled in full, and the same way in a
+what a goal names).  They are written in full, and the same way in a
 header.  The resolved manifest keeps them: a C<JUST-WANT> that was had
 is a C<JUST-NEED>, and one that was not is commented out.
 
@@ -317,8 +318,8 @@ is a C<JUST-NEED>, and one that was not is commented out.
         WANT      not-a-lot
         JUST-NEED one-thing
 
-A header is read if any place says C<NEED> or C<WANT> of its file, and
-left alone if every place says C<JUST->.  A C<JUST-NEED> only asks
+A file's header is read if any reference uses C<NEED> or C<WANT>.
+It is skipped if every reference uses a C<JUST-> prefix.  A C<JUST-NEED> only asks
 that its file's header need not be read for it.
 
 A name that is also the name of a goal stands for what that goal
@@ -342,7 +343,7 @@ site> is fine.
 =item the files themselves
 
 A source file declares its place in the graph in a header (see
-L<RdKw::WwW::GenGenLib/read_deps>, which also says what comments they
+L<RdKw::WwW::GenGenLib/read_deps>, which also describes the comments they
 may hide in):
 
     # HAVE: ${A}/${a}/index.html
@@ -355,7 +356,7 @@ C<JUST-NEED> (or C<JUST>) and C<JUST-WANT> are the same two, for what
 is only a name: the file is a dependency, but its own header is not
 read.  What a rule makes can only be one of these (see above).
 
-Every path here is from the project root, spelled in full, and
+Every path here is from the project root, written in full, and
 nothing is relative to anything else.  These are expanded first:
 
 =over
@@ -408,18 +409,19 @@ F<MY/MANIFEST> in the very same format, a block for each goal (all
 C<NEED>, with what was dropped left as comments).
 
 File names, here and in what we are given, are character strings:
-they are spelled as L<RdKw::I18N::CodeSets> says
+they are encoded according to L<RdKw::I18N::CodeSets>
 (L<RdKw::I18N::CodeSets/filesys> of C<< RdKw::I18N::CodeSets->locale >>)
-on their way out to the system, and a name it cannot spell is an error.
+on their way out to the system, and a name its encoding cannot represent is an error.
 F<Makefile.in>, F<MANIFEST> and F<MY/MANIFEST> are UTF-8.  The build
 file is bytes: L<make(1)> and L<ninja(1)> read it so, and every name in
-it is spelled as the file system spells it.  The backends say how.
+it is encoded with the file system encoding.  Each backend documents its restrictions.
 
 =head1 METHODS
 
 =over
 
 =cut
+
 
 use Cwd qw( abs_path getcwd );
 use File::Basename qw( dirname basename );
@@ -437,7 +439,7 @@ use RdKw::WwW::SiteConf::Modifiers;
 
 sub _status { $! = 0; $? = shift; @_; }
 
-# A name as the file system spells it, and back;
+# Convert file names between characters and file system bytes;
 # or an error prefixed `E:'.
 sub _to_fs { to_fs($_[0], { prog => 'E' }); }
 sub _un_fs { un_fs($_[0], { prog => 'E' }); }
@@ -482,7 +484,7 @@ my $PREREQ = qr/(?:[^;\$]|$BRACED|\$[^{]|\$\z)*/;
 my $TARGETS = qr/(?:[^:\$]|$BRACED|\$[^{]|\$\z)*/;
 
 # The words of `s' as written (see $WORD).  Whatever is not one (an
-# unfinished ${, say) is the last, for _subst to say what is wrong.
+# unfinished ${, for example) is the last, so _subst can report the error.
 sub _raw_words
 {
 	my ($s) = @_;
@@ -509,9 +511,9 @@ sub _words
 I<dir> is the build directory, as seen from the current directory.
 F<MY/config.mk> there must exist.  Warnings are not printed when
 I<quiet> is true.  When I<strict> is true, a C<WANT> that cannot be
-had is an error (said even if I<quiet>), as it is for a C<NEED>,
+had is an error (reported even if I<quiet>), as it is for a C<NEED>,
 except that the build is still planned and written without it, and
-L</failed> says so afterwards.  I<D> overrides F<MY/config.mk> parameters.
+L</failed> returns true afterwards.  I<D> overrides F<MY/config.mk> parameters.
 (C<F> and C<R>, whether from here or from there, are paths from the
 current directory, not from the project root.)  I<S> sets the options of
 the generator (C<-S> of C<siteconf -g>): a name, and a value that may be
@@ -524,6 +526,7 @@ position and its last mode.  Each may be a comma-separated list.  An
 empty list, or none, selects the first goal of the manifest.
 
 =cut
+
 
 sub new
 {
@@ -542,13 +545,13 @@ sub new
 	my $conf = "$self->{B}/MY/config.mk";
 	-f _to_fs($conf) or die _status 0, tagmsg(E => diag(__(
 		# HEY!  Keep a winky face in the translation ;)
-		# (as GenGenLib's load_state does: newbies see it)
+		# Match load_state so an unconfigured project gets the same diagnostic.
 		"You have not configured!  (no %q)\n"
 		. "You should ./configure first. ;)"), $conf));
 	my %D = read_make($conf, prog => $self->{prog});
 	# F and R (the manifest and the rules) are external to the project:
 	# paths from where we are, not from the project root.  The header does
-	# not say them: a fork of either is the same build file.
+	# not record them: selecting a fork does not change the build file format.
 	if ($arg{D}) {
 		my $Doverrides = $arg{D};
 		foreach (keys %$Doverrides) {
@@ -578,8 +581,8 @@ sub new
 			"%q (directory marker) may not contain a slash."), 'e'));
 	$self->{D} = \%D;
 	# The build directory and the project root, as they really are
-	# (and as characters, like every other name).  Each is said as
-	# soon as it is not found, while $! still says why.
+	# decoded to character strings.  Report a lookup failure immediately
+	# while $! still contains its cause.
 	$self->{Babs} = abs_path(_to_fs($self->{B}));
 	defined $self->{Babs}
 		or die tagmsg(E => diag(__("cannot find the build directory %q: %m"), $self->{B}));
@@ -612,7 +615,7 @@ sub _soft
 }
 
 # _soft, of the file `node': while a plan may yet start over, it is
-# said once, at the end, in the order the files were done (see plan).
+# reported once, at the end, in the order the files were done (see plan).
 # `rank' 0 is what the file itself goes without, and 1 a goal that goes
 # without the file (which comes after).
 sub _held
@@ -630,6 +633,7 @@ otherwise.
 
 =cut
 
+
 sub failed { $_[0]{failed} ? 1 : 0; }
 
 # A path seen from the build directory, as a path we can open.
@@ -640,11 +644,11 @@ sub _fs
 		? $path : File::Spec->catfile($self->{B}, $path);
 }
 
-# Paths come in two frames: the project root (what headers say, see
-# _expand), and the build directory (what the Makefile says, and what
+# Paths come in two frames: the project root (header paths, see
+# _expand), and the build directory (generated Makefile paths, and what
 # we can open from here).  This is the way over.  Whatever is absolute
 # stays that way, unless it is in the build directory (as ${B}/${b}/x
-# is when B is absolute, whether spelled as configured or as it really
+# is when B is absolute, whether written as configured or as it really
 # is); then it is seen from there like the rest, or we would not know
 # it for something we make.
 sub _to_build
@@ -664,14 +668,14 @@ sub _to_build
 	File::Spec->abs2rel(File::Spec->rel2abs($path, $self->{Rabs}), $self->{Babs});
 }
 
-# The characters of a string literal, `"..."'.  (With no prog, what
-# scan_string says has no prefix, and ends in a newline.)
+# Decode a string literal, `"..."'.  With prog unset, scan_string
+# errors have no program prefix and end in a newline.
 sub _string
 {
 	my ($self, $lit, $where) = @_;
 	my ($s) = eval { RdKw::WwW::GenGenLib::scan_string($lit, prog => undef) };
 	defined $s or do {
-		# Prefix what scan_string says with a blame line.
+		# Prefix the scan_string error with its input location.
 		(my $why = $@) =~ s/^/$where: /gm;
 		die tagmsg(E => $why);
 	};
@@ -679,7 +683,7 @@ sub _string
 }
 
 # A path in a header, as one from the project root.  It is relative to
-# the root unless it says otherwise, and may say so with these:
+# the root unless an explicit prefix selects another directory:
 #
 #   ${A}  the root itself, so `.' (not where A leads from the build dir)
 #   ${a}  the source tree, relative to ${A}; so ${A}/${a}/x is html/x
@@ -688,12 +692,12 @@ sub _string
 #         one: ${B}/${b}/x.  On its own it names the wrong place.
 #
 # as well as anything else configured (${c}, ${inc}, ...),
-# and a single letter spelled as $a is as good as ${a}.
+# and a single letter written as $a is as good as ${a}.
 sub _expand
 {
 	my ($self, $spec, $where) = @_;
 	my $D = $self->{D};
-	# anything configured (-Dinc=include, say), but A is not config.mk's
+	# anything configured (for example, -Dinc=include), but A is not config.mk's
 	my %var = ( %$D, A => '.' );
 	$spec =~ /(?<!\$\{B\}\/)(?<!\$B\/)\$(?:\{([bc])\}|([bc]))/
 		and die _status 0, tagmsg(E => diag(__(
@@ -704,7 +708,7 @@ sub _expand
 			. 'use ${B}/${%3$s}.'),
 			$where, $spec, defined $1 ? $1 : $2));
 	# ${A} is `.', so ${A}/x is just x -- even when x is absolute
-	# (as ${a} may be), which `./' in front of it would not be.
+	# (as ${a} may be), which a leading `./' would prevent.
 	$spec =~ s{\A\$(?:\{A\}|A)(?:/+|\z)}{} and !length $spec and $spec = '.';
 	# $$ (or ${$}) is a $, and ${U+hex} the character of that code
 	# point, as they are to GenGenLib (see escape_dep)
@@ -755,7 +759,7 @@ sub _dep
 
 # What a file we make is called in the graph (its key): its name, if
 # it is made in `b', or `${c}/name' if in `c' (which is `b' unless
-# said otherwise, and then it is all the same).  A `$' cannot be in a
+# specified otherwise, and then it is all the same).  A `$' cannot be in a
 # name, so the one is never mistaken for the other.
 sub _key
 {
@@ -776,7 +780,7 @@ sub _unkey
 # The key of what we make, if `path' (seen from the build dir) is
 # something we make: that is, if a rule makes it.  (With b = `.' the
 # build dir is also the source tree and where MY/ lives, so the place
-# alone says nothing.)
+# alone cannot identify generated files.)
 sub _target
 {
 	my ($self, $path) = @_;
@@ -807,6 +811,7 @@ needless.
 
 =cut
 
+
 sub shell_quote
 {
 	my ($s) = @_;
@@ -820,8 +825,8 @@ sub shell_quote
 =item B<arg_max> I<opt> [, I<cap> ]
 
 Not a method.  How many bytes of file names a backend puts on one
-command line (an C<rm> of a cleaning rule), as C<-Sarg_max> in I<opt>
-(the options of the generator) says:
+command line (a C<rm> of a cleaning rule), as C<-Sarg_max> in I<opt>
+(the options of the generator) specifies:
 
 =over
 
@@ -838,13 +843,14 @@ one command for all of the files.
 
 An eighth of C<sysconf(_SC_ARG_MAX)> on the machine that runs
 C<siteconf -g>, and no more than I<cap> if that is given; 16384 if
-C<sysconf> does not say.
+C<sysconf> does not specify a limit.
 
 =back
 
 Any other value is an error.
 
 =cut
+
 
 my $ARG_MAX = 16384;
 
@@ -868,14 +874,14 @@ sub arg_max
 =item B<command> I<opt>, I<name>, I<default>
 
 Not a method.  The command that C<-S>I<name> in I<opt> (the options
-of the generator) says, or I<default> if there is no C<-S>I<name> or
+of the generator) specifies, or I<default> if there is no C<-S>I<name> or
 it has no value: a command for the shell, which a backend puts in front
 of the names it runs on, as C<-Scmd_rm_f='rm -f --'> does.  It is as
-the file system spells it (bytes, see L</fs_text>).  A space, tab, line
+the file system encoding represents it (bytes, see L</fs_text>).  A space, tab, line
 feed, vertical tab, form feed or carriage return at either end is
 dropped.  It is an error if nothing is left, if a line break (any of
 those but a space or a tab) is left in it, or if the file system cannot
-spell it.  To run more than one command, a value can name a script, or
+represent it.  To run more than one command, a value can name a script, or
 C<sh -c '...' sh>.
 
 Nothing in it is escaped here.  A backend escapes what its build tool
@@ -883,6 +889,7 @@ would read in it, as a variable, so that the shell gets the command
 as it is.
 
 =cut
+
 
 sub command
 {
@@ -906,7 +913,7 @@ sub command
 
 =item B<header_comment> I<plan>
 
-Not a method.  The lines of a build file's header that say what made
+Not a method.  The lines of a build file's header that record what generated
 it: C<prog> of the I<plan>, and then its C<args>, as comment lines.
 They are ASCII, whatever the locale: an argument of printable ASCII is
 as the shell would read it, and any other is quoted as Perl would
@@ -914,12 +921,13 @@ quote it (see L<RdKw::I18N::CodeSets/qq_ascii>), C<\n> and all.
 
 =cut
 
+
 sub header_comment
 {
 	my ($plan) = @_;
-	my $say = sub { $_[0] =~ /\A[\x20-\x7e]*\z/ ? shell_quote($_[0]) : qq_ascii($_[0]) };
-	my $args = join ' ', map { $say->($_) } @{ $plan->{args} || [] };
-	my $prog = join ' ', map { $say->($_) } split / /, $plan->{prog};
+	my $quote_arg = sub { $_[0] =~ /\A[\x20-\x7e]*\z/ ? shell_quote($_[0]) : qq_ascii($_[0]); };
+	my $args = join ' ', map { $quote_arg->($_) } @{ $plan->{args} || [] };
+	my $prog = join ' ', map { $quote_arg->($_) } split / /, $plan->{prog};
 	my $text = "# (generated by `$prog' :D)\n";
 	$text .= "#\n# options: $args\n" if length $args;
 	# The header is bytes, as the rest of the build file is.
@@ -929,15 +937,16 @@ sub header_comment
 
 =item B<fs_text> I<string> [, I<where> ]
 
-Not a method.  I<string> as the file system spells it (bytes), or an
+Not a method.  I<string> with the file system encoding (bytes), or an
 error.  It is an error, too, if a character that is not ASCII is
-spelled with a byte that is: the file system encoding may spell
-a character as a C<\> or a C<`> (Shift_JIS, GBK and Big5 do), and
+encoded with a byte that is: the file system encoding may encode
+a character using a C<\> or a C<`> (Shift_JIS, GBK and Big5 do), and
 a program that reads ASCII would take that byte for itself.  Only
 letters, digits and C<_.+,@-> pass.  A byte of such a character cannot
 be escaped, so nothing here tries.
 
 =cut
+
 
 # What has been found safe, for each encoding: `filesys', `argv'.
 my %SAFE;
@@ -945,30 +954,31 @@ sub fs_text { _spell_text('filesys', @_); }
 
 =item B<argv_text> I<string> [, I<where> ]
 
-Like L</fs_text>, but as an argument is spelled (the encoding of
+Like L</fs_text>, but using the argument encoding (the encoding of
 C<argv>, which is what a person types after C<make>): the names of
 rules, which one asks of a build tool by name.
 
 =cut
+
 
 sub argv_text { _spell_text('argv', @_); }
 
 sub _spell_text
 {
 	my ($cat, $s, $where) = @_;
-	my $spell = sub { _to_fs_or_argv($cat, $_[0]) };
-	my $bytes = $spell->($s);
+	my $encode = sub { _to_fs_or_argv($cat, $_[0]); };
+	my $bytes = $encode->($s);
 	return $bytes unless $s =~ /[^\x00-\x7F]/;
 	my %seen;
 	for my $c (grep { !$seen{$_}++ } $s =~ /([^\x00-\x7F])/g) {
 		next if $SAFE{$cat}{$c};
-		my $b = $spell->($c);
+		my $b = $encode->($c);
 		if ($b =~ /([\x00-\x2A\x2F\x3A-\x3F\x5B-\x5E\x60\x7B-\x7F])/) {
 			require RdKw::I18N::CodeSets;
 			my $enc = RdKw::I18N::CodeSets->locale->$cat;
 			my $msg = diag(__(
 				# HEY!  The first %s is where (as in the messages above), %s
-				# the character (U+0041) and %s its spelling in bytes (0x5C).
+				# the character (U+0041) and %s its byte representation (0x5C).
 				"%s: %s is encoded as %s in file system encoding%s,"
 				. " which contains ASCII metacharacters"),
 				defined $where ? $where : 'name', sprintf('U+%04X', ord $c),
@@ -990,10 +1000,10 @@ sub _to_fs_or_argv
 =item B<recipe_bytes> I<runs>
 
 Not a method.  The recipe I<runs> (see C<_subst>) as bytes, in make's
-words: what the file system spells, with a C<word> quoted for the
+words: what the file system encoding produces, with a C<word> quoted for the
 shell last of all, so that no byte of it is read as anything but a
 byte, and with a C<$> of what the shell reads doubled.  The text and an
-unquoted variable are the author's: they say C<echo "表"> if they mean it.
+unquoted variable are the author's: they write C<echo "表"> if they mean it.
 (A name in them was checked, as the name of a file, when it was read.)
 
 A C<target> run (see C<recipe_target> of L</generate>) is what the
@@ -1003,6 +1013,7 @@ C<target>, it is the target's own name, as C<${@}> (or C<${@:Q}>) is.
 
 =cut
 
+
 sub recipe_bytes
 {
 	my ($runs, %opt) = @_;
@@ -1011,7 +1022,7 @@ sub recipe_bytes
 		my ($kind, $s, $where) = @$_;
 		# A line break in a value is the end of the command to make (and
 		# ninja), whatever quotes the shell would see around it: whether
-		# that can be said at all is for the backend (`line_break').
+		# that can be represented is for the backend (`line_break').
 		$kind ne 'text' && $s =~ /\n/ && $opt{line_break} and
 			die _status 0, tagmsg(E => diag($opt{line_break}, $where, $s));
 		if ($kind eq 'target' && $opt{target}) {
@@ -1037,10 +1048,11 @@ line of the recipe that is not blank.  A backslash at the end of a
 line joins the next line to it (the backslash and the newline go, as
 the shell would take them, and so does the tab that begins the next
 line, as make takes it).  The C<@>, C<-> and C<+> in front are gone;
-I<ignore> is true if a C<-> said to ignore a failure.  A C<$$> is
+I<ignore> is true if a C<-> prefix requests that failures be ignored.  A C<$$> is
 as it is: it is the shell's C<$>.
 
 =cut
+
 
 sub recipe_commands
 {
@@ -1071,7 +1083,7 @@ sub recipe_commands
 # Names that cannot escape from the source or the output tree.  Only an
 # empty name and a NUL are refused for every backend: the selected
 # backend must escape or reject any other character.  A name is also
-# refused if the file system spells a character of it with an ASCII
+# refused if the file system encoding represents a character with an ASCII
 # byte that is special (fs_text).
 sub _check_file
 {
@@ -1104,14 +1116,15 @@ other special character or rejects it; POSIX make rejects most of them.
 
 =cut
 
+
 # What a goal may be called (as in GenGenLib::Manifest), and so a rule
 my $RULE_NAME = qr/\A(?!-)[^\s\p{Cc}\p{Cf}:#%\$\\]+\z/;
 
-# What -Sclean (or -Spurge: `key') says the cleaning rules are called:
+# What -Sclean (or -Spurge: `key') specifies as cleaning rule names:
 # a comma-separated list of names, in each of which `&' is the name of a
-# goal (and then there is a rule for each), and `key' itself if it says no
+# goal (and then there is a rule for each), and `key' itself if it specifies no
 # name.  Empty if there is no such option, and so no rule; a lone `&' (a
-# rule that would be named like the goal itself) is how to say there are
+# rule whose name would match the goal itself) indicates that there are
 # none.  A name is one a goal may have.
 sub _clean_pattern
 {
@@ -1182,8 +1195,8 @@ sub read_manifest
 
 	# A name that is the name of a goal is that goal: what it makes is
 	# what the name stands for (a NEED has the NEEDs and WANTs of it as
-	# they are, a WANT wants them all), and that is said wherever it
-	# was, in the order it was said.  A goal that comes back to itself
+	# they are, a WANT wants them all), and errors are reported at each reference,
+	# in input order.  A goal that comes back to itself
 	# is an error.
 	my (%done, %busy);
 	my $resolve; $resolve = sub {
@@ -1208,10 +1221,9 @@ sub read_manifest
 					join(' -> ', @path[ (grep { $path[$_] eq $sub->{name} } 0 .. $#path)[0] .. $#path ],
 						$sub->{name})));
 				$resolve->($sub, @path);
-				# (what it stands for is JUST if the one that says it is.
-				# `via' is the goal whose line it is, and `vmode' how
-				# this goal takes that one: WANTed if any goal on the
-				# way is a WANT)
+				# Included files inherit JUST from the goal reference.
+				# `via' identifies the goal containing the reference.
+				# `vmode' is WANT if any goal along the inclusion path is WANTed.
 				my $j = $ent->{just};
 				my $copy = sub { +{ %$_, just => $_->{just} || $j ? 1 : 0,
 					via => defined $_->{via} ? $_->{via} : $sub->{name},
@@ -1244,18 +1256,18 @@ sub read_manifest
 # modifiers (see RdKw::WwW::SiteConf::Modifiers) come after the name.
 # `node' is the name of the target (relative to its tree), and `src'
 # that of its source (relative to `a'); the latter is only known
-# once all prerequisites have been read, so those may not say it.
-# What a :Q made is for the shell.  If `runs' is given (a recipe), we
-# push to it, and return nothing, what is said in runs of
+# once all prerequisites have been read, so prerequisites cannot reference it.
+# With `runs' supplied for a recipe, append substitution segments to
+# that array and return nothing.  Each segment has one of these forms:
 #   [ text => $text, $where ]    in make's words
 #   [ word => $value, $where ]   a value for the shell, to be quoted
-#                                after it is spelled in bytes
+#                                after it is encoded as bytes
 #   [ target => $name, $where, $quoted ]
 #                                ${@} (or ${@:Q}, $quoted), if the
-#                                backend says it (recipe_target)
+#                                backend supplies it (recipe_target)
 # A :Q is only a mark: it must be the last modifier, in a recipe, and
 # the backend quotes the word (see recipe_bytes).  Elsewhere it is an
-# error, which says where (`noquote' is that, as in `a prerequisite').
+# error, which identifies the location (`noquote' is that, as in `a prerequisite').
 # Without `runs' we return the line.
 sub _subst
 {
@@ -1333,10 +1345,10 @@ sub _subst
 				"%s: %s outside of a recipe"),
 				$where, "\${$x}"));
 			$val = $node;
-			# In a recipe, the backend may say the file to write itself
+			# In a recipe, the backend may specify the file to write itself
 			# (see recipe_target of generate): ${@} and ${@:Q} are a run
-			# of their own, for it to spell.  With any other modifier, it
-			# is the target's own name, which says something else.
+			# of their own, for it to substitute.  With any other modifier, it
+			# is the target's own name, which has different semantics.
 			if ($runs && $self->{recipe_target}
 				&& (!defined $mods || $mods eq 'Q')) {
 				push @$runs, [ target => $node, $where, defined $mods ? 1 : 0 ];
@@ -1409,7 +1421,7 @@ sub _subst_name
 	$name;
 }
 
-# A target as Makefile.in spells it: `name' (in b), `${b}/name' or
+# A target as written in Makefile.in: `name' (in b), `${b}/name' or
 # `${c}/name', or those with ${B}/ in front.  Returns its key (see
 # _key) and its name; the name is what ${@} is.
 sub _read_target
@@ -1429,7 +1441,7 @@ sub _read_target
 	# $rest is the spec as written, unless it begins with a tree.
 	defined $rest or $rest = $spec;
 	# Characters, as ${U+...}, ${"..."}, ${$} and $$ (in one pass, so
-	# that what they say is not read again), and what Makefile.in
+	# that their expanded values are not parsed again), and what Makefile.in
 	# assigned (not what is configured: ${a} is not for a name in ${b}).
 	# Any other ${...} or $ is a tree we do not know.
 	my $assigned = $self->{assigned} || {};
@@ -1448,7 +1460,7 @@ sub _read_target
 	($self->_key($tree, $rest), $rest);
 }
 
-# Whether this (raw) prerequisite says where in ${a} the target comes
+# Whether this (raw) prerequisite specifies where in ${a} the target comes
 # from: it is ${a}, or begins with ${A}/${a}/ or ${a}/ (any number of
 # slashes).  Returns what follows, which is empty if that is nowhere
 # in particular; or undef if it is not in ${a}.  (A `$' that is no
@@ -1466,7 +1478,7 @@ sub _source_of
 # `name = value' in Makefile.in: its lines after the first, which begin
 # with a tab (and are the rest of the value, one line each), and a
 # comment line or a blank one in between, are read here.  The value is
-# what the first line says after a `#' (that follows a blank) and the
+# the text on the first line after a `#' (that follows a blank) and the
 # blanks around it are cut off, then the lines, each as it is but for
 # the tab in front and the blanks behind it, joined by a line break.
 # It is expanded now, so a variable of it is what it is now.  It cannot
@@ -1519,15 +1531,15 @@ sub _include_paths
 # Makefile.in => { target => { recipe, deps, src, line, at } }
 #
 # The first prerequisite of a rule, if it is in ${a} (see _source_of),
-# is its source, and then (as `src', named from ${a}) it takes the
+# is its source, and then (as `src', relative to ${a}) it takes the
 # place of the one we would otherwise suppose: ${a}/${@}.
 sub _read_rules
 {
 	my ($self) = @_;
-	# (an assignment adds to what we see, here and nowhere else)
+	# Assignments affect subsequent lines in this rulebook only.
 	local $self->{D} = $self->{D};
 	local $self->{assigned} = {};
-	# What every file read so far says: the rules, the files that are
+	# Accumulate declarations from each input file: the rules, the files that are
 	# open (for an INCLUDE that comes back to one), the targets of the
 	# rule above (`node', which a recipe line is for), the stanza that
 	# is theirs (each rule line begins one), and what AUGMENT added to.
@@ -1546,7 +1558,7 @@ sub _read_rules
 		# The recipe is runs (see _subst) in make's words: a `$' from $$
 		# or a variable is make's, but one in what a :Q made is the shell's
 		# (the backend writes it $$).  Quoting is by bytes, so it is theirs.
-		# (_subst says on it if the backend named ${@} otherwise)
+		# _subst records whether the backend supplies an output path for ${@}.
 		local $self->{rule_now} = $rule;
 		for (@{ $rule->{raw} }) {
 			# The variables are as they were when the line was read.
@@ -1708,7 +1720,7 @@ sub _rule_line
 			# the first word (a ${...} may hold spaces, in :S/ /_/)
 			my ($first) = ($dep =~ /\A[$SP]*($WORD)/o);
 			if (defined $first and defined(my $from = _source_of($first))) {
-				# ${a} alone says there is none (and ${<} is not known)
+				# ${a} alone indicates that there is no source (and ${<} is not known)
 				my $name_of = length $from
 					? $self->_subst_name($from, $name, $where) : '';
 				length $from and _check_file($name_of, $where);
@@ -1718,9 +1730,8 @@ sub _rule_line
 			}
 		}
 		# NEED:x (or just x) is a prerequisite, and WANT:x
-		# one that can be done without: said as it is written,
-		# before anything is expanded, and of each word it
-		# expands to.  Nothing else may come before a colon.
+		# marks an optional prerequisite.  Parse the prefix before expansion
+		# and apply it to each expanded word.  Other prefixes are invalid.
 		for my $word (_raw_words($dep)) {
 			my ($kind, $just) = ('deps', 0);
 			if ($word =~ s/\A([^$SP\$\/:]*)://o) {
@@ -1756,7 +1767,7 @@ sub _rule_line
 }
 
 # A node of the graph: what it takes to make one file in `b' from one
-# in `a'.  `ok' says whether that can be done at all, and `why' not
+# in `a'.  `ok' indicates whether that can be done at all, and `why' not
 # if it cannot.  A dependency on something in `b' is an edge to
 # the node for that, which is how we know to make it (and to make it
 # first); `kids' are those.
@@ -1774,7 +1785,7 @@ sub _node
 				join(' -> ', map { diag('%q', $_) } @stack, $file)));
 		}
 		# A node made without its source's header cannot take what the
-		# header says after the fact (what depends on it was checked
+		# header declares after the fact (what depends on it was checked
 		# against it, and is ordered by it).  So a plain mention of a
 		# file that was met as a JUST starts the plan over, with the
 		# file read in full from the start.  The other way round is
@@ -1787,10 +1798,10 @@ sub _node
 	}
 
 	my $rule = $self->{rules}{$file};
-	# Its source: what the rule says, or ${a}/${@} if it says nothing
+	# Its source: the explicit prerequisite, or ${a}/${@} by default
 	my (undef, $name) = _unkey($file);
 	my $src = $rule && defined $rule->{src} ? $rule->{src} : $name;
-	# (an empty one is no source at all: the rule has said ${a})
+	# (an empty one is no source at all: the rule specifies ${a})
 	my $nosrc = !length $src;
 	my $apath = $nosrc ? undef : $self->_apath($src);
 	my $bpath = $self->_bpath($file);
@@ -1834,22 +1845,22 @@ sub _node
 	my %L;
 	my %I = $nosrc || $just ? () : read_deps($self->_fs($apath), lines => \%L);
 	if (defined $I{HAVE}) {
-		# The source's own name, as a header spells it, is the one
-		# the rule says it is: ${A}/${a}/FILE.
+		# The source's own name, as declared in a header, is the one
+		# the rule specifies: ${A}/${a}/FILE.
 		my $where = diag('%#q: HAVE', $apath);
 		my $have = $self->_expand($I{HAVE}, $where);
 		my $want = File::Spec->canonpath("$D->{a}/$src");
 		$have eq $want or die _status 0, tagmsg(E => $have ne $I{HAVE}
 			? diag(__(
 				# HEY!  Keep the question mark: we are as puzzled as
-				# anyone.  The (aka %q) is what the HAVE says, expanded
+				# anyone.  The (aka %q) is the expanded HAVE path
 				"%#q: You HAVE %q (aka %q),\nbut I got %q?"),
 				$apath, $I{HAVE}, $have, $want)
 			: diag(__("%#q: You HAVE %q,\nbut I got %q?"), $apath, $I{HAVE}, $want));
 	}
 
-	# What the headers say they need, and what the rules do
-	# (with no source, there is no header: %I is empty)
+	# Dependencies declared by headers and rules
+	# Without a source, no header is read and %I is empty.
 	my @hneed = $self->_entries(\%I, \%L, 'NEED', $apath);
 	my @hwant = $self->_entries(\%I, \%L, 'WANT', $apath);
 	my $just_dep = sub { $rule->{j}{$_[0]} && !$rule->{nj}{$_[0]} ? 1 : 0 };
@@ -1866,7 +1877,7 @@ sub _node
 			$self->_made($dep, $kind eq 'want' ? 'WANT' : 'NEED', $where);
 		}
 	}
-	# What the source files we NEED (or WANT) say they need, and so on:
+	# Collect transitive dependencies from NEEDed and WANTed source headers:
 	# like gcc -MM, which lists the headers of headers.
 	{
 		# How firmly each file has been followed: 1 for soft, 2 for hard.
@@ -1899,16 +1910,15 @@ sub _node
 		# without JUST goes to _made.
 		$self->_made_entry($_) for @hneed, @hwant;
 		# The same file may have turned up through several others, and
-		# as both: say it once, and a NEED is not a WANT as well
-		# (it is a JUST- only if every way it is said is)
-		my (%said, %plain);
+		# as both: retain one reference, with NEED taking precedence over WANT
+		# Retain JUST only if every reference uses it.
+		my (%deduplicated, %plain);
 		$_->[3] or $plain{$_->[1]} = 1 for @hneed, @hwant;
-		@hneed = grep { !$said{$_->[1]}++ } @hneed;
-		@hwant = grep { !$said{$_->[1]}++ } @hwant;
+		@hneed = grep { !$deduplicated{$_->[1]}++ } @hneed;
+		@hwant = grep { !$deduplicated{$_->[1]}++ } @hwant;
 		$_->[3] = $plain{$_->[1]} ? 0 : 1 for @hneed, @hwant;
 	}
-	# What the rule's own prerequisites (the tools) say they need, if
-	# they say anything at all
+	# Dependencies declared by the rule's tools, if any
 	for my $dep (@{ $rule->{deps} }) {
 		$just_dep->($dep) and next;
 		my ($need, $want) = $self->_tool($dep, $file, $at->{deps}{$dep});
@@ -1927,7 +1937,7 @@ sub _node
 	my @deps = $nosrc ? () : ($apath);
 	my %tree = map { File::Spec->canonpath($D->{$_}) => 1 } qw( b c );
 	my $check = sub {
-		my ($said, $dep, $from, $just, $soft) = @_;
+		my ($declared, $dep, $from, $just, $soft) = @_;
 		return 1 if $tree{$dep};
 		if (defined(my $made = $self->_target($dep))) {
 			# Its node is in full, JUST or not: a file we make can only
@@ -1949,11 +1959,11 @@ sub _node
 		}
 		return 1 if -e _to_fs($self->_fs($dep));
 		unless ($soft) {
-			$fail->($said =~ m!\AMY/(?:config|option)\.mk\z!
+			$fail->($declared =~ m!\AMY/(?:config|option)\.mk\z!
 				# HEY!  The last %q is the name it may have meant: a
-				# header says MY/option.mk, when it is ${B}/MY/option.mk
+				# header references MY/option.mk, when it is ${B}/MY/option.mk
 				? diag(__("NEEDs %q\n (%s),\n  which we don't seem to have (is it %q?)"),
-					$dep, $from, "\${B}/$said")
+					$dep, $from, "\${B}/$declared")
 				: diag(__("NEEDs %q\n (%s),\n  which we don't seem to have."), $dep, $from));
 		}
 		0;
@@ -1985,8 +1995,8 @@ sub _node
 # A file we make cannot be NEEDed or WANTed plainly, only as a JUST-:
 # its header (if it has one) is what the last build left there, and so
 # the graph would be made of what is made, and could change with each
-# time round.  `dep' (as the build dir sees it) is said as `kind'
-# (NEED or WANT) in `where'; if a rule makes it, that is said in the
+# time round.  `dep' (as the build dir sees it) is referenced as `kind'
+# (NEED or WANT) in `where'; if a rule makes it, that is included in the
 # end (see _finish), once for each place.
 sub _made
 {
@@ -2011,15 +2021,15 @@ sub _made_entry
 	defined $self->_target($dep) or return;
 	$self->_made($dep, $kind,
 		# HEY!  This is the %s of the two above: %q is the
-		# file whose header says it, and %d the line.
+		# file containing the header reference, and %d the line.
 		diag(__("header of %q line %d"), $file, $line));
 }
 
 # What the header of `file' (read_deps' `I', and the `lines' of it,
-# `L') says of a kind, `NEED' or `WANT', as [ said, dep, from, just,
-# kind, file, line ]: the names of it and of its JUST- (said last).
+# `L') declares for `NEED' or `WANT', as [ declared, dep, from, just,
+# kind, file, line ].  Append the corresponding JUST- entries last.
 # `from' is where, with the line it is on; `kind' is what the header
-# says (whatever it comes to be for who follows it).
+# declares, before inherited dependency strength is applied.
 sub _entries
 {
 	my ($self, $I, $L, $kind, $file) = @_;
@@ -2030,8 +2040,8 @@ sub _entries
 		map {
 			my $at = _blame($file, $line[$_]);
 			[ $name[$_], $self->_dep($name[$_], $at),
-				# HEY!  This is where a NEED (or a WANT) was said, and is
-				# said in parentheses after what is needed: %q is the file,
+				# HEY!  This is where a NEED (or a WANT) was declared, and is
+				# printed in parentheses after the dependency: %q is the file,
 				# and %d the line in it
 				diag(__("in header of %q line %d"), $file, $line[$_]), $just,
 				$kind, $file, $line[$_] ];
@@ -2059,9 +2069,9 @@ sub _inherit
 	@$got;
 }
 
-# Whether two paths seen from the build dir are spelled alike, once
-# the root in front of an absolute one is spelled as seen from the
-# build dir too.  (The rules spell ${A}/x as config.mk spells A, which
+# Whether two paths seen from the build dir are equal, once
+# the root in front of an absolute one is expressed relative to the
+# build dir too.  (The rules expand ${A}/x using the configured A, which
 # may be absolute.)  Only the root is ever resolved -- what is under
 # it, symlinks and all, is taken as it is written.
 sub _same
@@ -2089,7 +2099,7 @@ sub _same
 }
 
 # The NEEDs and WANTs in the header of a rule's prerequisite `dep'
-# (seen from the build dir), as [ said, dep ] pairs; `file' and `rule'
+# (seen from the build dir), as [ declared, dep ] pairs; `file' and `rule'
 # are who asked, for telling the user.  A tool need not
 # have a header (or be text, or be a plain file); then it has none.
 # What we make has its own node, so it is not a tool.
@@ -2130,7 +2140,7 @@ as a hash reference.  Dies, listing every one of them, if anything
 that is C<NEED>ed cannot be had.
 
   goals   [ { name, default, select, files => [ FILE ... ], dropped => [ [FILE, WHY] ] } ]
-            (how -t says it: default, if it is the default goal, as `,goal',
+            (the -t representation: default, if it is the default goal, as `,goal',
             `,' or `WANT:'; select, if it is a goal of its own, as `goal'
             or `WANT:goal'.  The default goal, if any, is the first.)
   node    { FILE => { file, apath, nosrc, bpath, deps,
@@ -2140,11 +2150,12 @@ that is C<NEED>ed cannot be had.
             what ${@} is, if the recipe has a target run)
   order   [ FILE ... ]    all files, in order of appearance
   dirs    [ { dir, marker, deps => [ MARKER ] } ]   parents first
-  clean   [ { name, files => [ BPATH ] } ]   (if S says clean, else [])
+  clean   [ { name, files => [ BPATH ] } ]   (if S enables clean, else [])
   opt     the options of the generator (S), as far as it knows them (generate)
   D       the definitions, as in MY/config.mk
 
 =cut
+
 
 sub plan
 {
@@ -2176,7 +2187,7 @@ sub plan
 		}
 		last;
 	}
-	# Say the warnings of the last time round, now that it is the last,
+	# Print warnings from the final planning pass,
 	# in the order of the files they are of, as the errors are.
 	my $held = delete $self->{hold};
 	$self->_soft(@{ $_->[3] }) for sort {
@@ -2185,7 +2196,7 @@ sub plan
 	return $self->_finish($goal, $err, $order);
 }
 
-# The goals, as plan says: [ goals ], [ errors ], [ files in order ]
+# The goals, as returned by plan: [ goals ], [ errors ], [ files in order ]
 sub _goals
 {
 	my ($self, @spec) = @_;
@@ -2216,7 +2227,7 @@ sub _goals
 				my $why = join ' ', map { (my $l = $_) =~ s/\A\s+//; $l; } map { split /\n/ } @{ $node->{why} };
 				my $causes = sub { my $p = shift; join '', map { (my $l = $_) =~ s/^/  /mg; tagmsg($p => $l); } @{ $node->{why} }; };
 				my $at = _blame($ent->{input}, $ent->{line});
-				# HEY!  These three are where a goal says what it NEEDs (or
+				# HEY!  These three are where a goal declares what it NEEDs (or
 				# WANTs), in parentheses after it: %s is `file' line 3, and
 				# %q the goal that has that line (which this goal includes)
 				my $where = !defined $ent->{via} ? diag(__("in %s"), $at)
@@ -2261,8 +2272,7 @@ sub _finish
 		# but eh, I guess we will roll with it. :v
 		die _status 0, @err, tagmsg(E => diag(__n(
 			# HEY!  "no soup for you!" (Seinfeld) but with Makefile
-			# (not my bit, Claude came up with this... but cool
-			# nonetheless o_o)
+			# Claude contributed this wording.
 			"%d problem; no Makefile for you.",
 			"%d problems; no Makefile for you.",
 			$count), $count)),
@@ -2313,7 +2323,7 @@ sub _finish
 			my $clash = $rule{$file} ? $file : defined $b ? $rule_arg{$b} : undef;
 			defined $clash and die _status 0, tagmsg(E => diag(__(
 				# HEY!  the first %s is a name that is of a goal (or a
-				# cleaning rule), and the second the file (it may be spelled
+				# cleaning rule), and the second the file (it may be written
 				# in other bytes: the file system and the arguments can differ)
 				"%q is the name of a rule, and a file (%q) is as well"),
 				$clash, $file));
@@ -2341,7 +2351,7 @@ sub _select_goals
 	# ,goal), or else the first of the manifest (-t , and -t ', x').  Any
 	# other field is names, split by white space, each a goal of its own.
 	# A -t of nothing (or white space alone) is no fields at all, and so
-	# no goal.  If no -t selects one, it is as -t , (with no -t said).
+	# no goal.  If no -t selects one, it is as -t , (without an explicit -t).
 	my ($default, @own);
 	for my $arg (@{ $self->{goals} || [] }) {
 		next if $arg =~ /\A[$SP]*\z/;
@@ -2351,7 +2361,7 @@ sub _select_goals
 				next if $default;
 				my $next = $field[$i + 1];
 				$default = defined $next && $next =~ /\A[^$SP]+\z/
-					? { arg => $field[++$i], named => 1 } : { arg => q() };
+					? { arg => $field[++$i], explicit => 1 } : { arg => q() };
 				next;
 			}
 			for my $sel (grep { length } split /[$SP]+/, $field[$i]) {
@@ -2381,13 +2391,13 @@ sub _select_goals
 		$mode{$name} = $mode;
 		$how{$name}{$how} = $as;
 	};
-	# (each says how it was selected, as -t would say it: the default as
-	# `,goal' if named, `,' or `WANT:' if the first of the manifest; and
+	# (Each records how it was selected, using -t syntax: the default as
+	# `,goal' if explicitly selected by name, `,' or `WANT:' if the first of the manifest; and
 	# another as `goal' or `WANT:goal', NEED being no prefix)
 	if ($default) {
-		my ($mode, $name) = $default->{named} ? _selector($default->{arg})
+		my ($mode, $name) = $default->{explicit} ? _selector($default->{arg})
 			: ($default->{mode} || q(NEED), q());
-		my $as = $default->{named} ? q(,) . ($mode eq q(WANT) ? "WANT:$name" : $name)
+		my $as = $default->{explicit} ? q(,) . ($mode eq q(WANT) ? "WANT:$name" : $name)
 			: $mode eq q(WANT) ? q(WANT:) : q(,);
 		$add->($default->{arg}, $mode, length $name ? $name : $first->($default->{arg}), default => $as);
 	}
@@ -2395,7 +2405,7 @@ sub _select_goals
 		my ($mode, $name) = _selector($sel);
 		$add->($sel, $mode, $name, own => $mode eq q(WANT) ? "WANT:$name" : $name);
 	}
-	# What the header says: nothing, without -t; else the default first
+	# Generate the header options: nothing, without -t; else the default first
 	$self->{select_args} = $implied ? []
 		: [ map { (q(-t), $_) } grep { defined }
 			(map { $how{$_}{default} } @order), (map { $how{$_}{own} } @order) ];
@@ -2409,7 +2419,7 @@ sub _select_goals
 	} @order;
 }
 
-# A selector of -t: its mode (NEED, unless it says WANT:) and its name
+# A selector of -t: its mode (NEED, unless it starts with WANT:) and its name
 sub _selector
 {
 	my ($sel) = @_;
@@ -2483,6 +2493,7 @@ The goal, resolved, in the format of the manifest.
 
 =cut
 
+
 sub manifest_text
 {
 	my ($self, $goal) = @_;
@@ -2513,9 +2524,9 @@ name of the default goal's (else F<all.do>).  I<file> F</dev/null> is
 no file: it is not written.  The files that would not change are left
 alone, mtime and all.
 
-The options of the generator are those C<S> of L</new> says.  Each
+The options of the generator are those supplied in C<S> to L</new>.  Each
 generator knows some (see its own page); one that it does not know is
-said to be unused, if it has a value.
+reported as unused, if it has a value.
 
 A generator I<name> is lowercase ASCII letters and digits, in parts
 joined by C<->, each beginning with a letter.  It is the module
@@ -2538,11 +2549,11 @@ there is none (and so there is no I<file>).
 
 =item C<recipe_target> I<options>
 
-Optional.  True if the generator says itself what file a recipe writes
+Optional.  True if the generator supplies its own recipe output path
 for its target; I<options> are those of C<options>.  Then C<${@}> and
 C<${@:Q}> (and C<${.TARGET}>) in a recipe are not text: each is a run
 C<[ target =E<gt> >I<name>C<, >I<where>C<, >I<quoted>C< ]>, which the
-generator spells with the C<target> of L</recipe_bytes>.  With any
+generator expands with the C<target> of L</recipe_bytes>.  With any
 other modifier, C<${@}> is the target's own name.  A node whose recipe
 has such a run has C<recipe_target> in the plan: what C<${@}> is (the
 target's name, relative to C<${b}> or C<${c}>).  (The redo
@@ -2561,8 +2572,7 @@ whose I<NAME> is C<undef> is not written.
 =item C<build_command> I<generator>, I<builddir>, I<file>, I<goal>, I<plan>
 
 The words of what to type to build I<goal> (or the default, if
-C<undef>), quoted for the shell.  I<file> is C<undef> unless it was
-named.  I<plan> is that of C<emit>, with C<output>: the I<file> that
+C<undef>), quoted for the shell.  I<file> is C<undef> unless supplied explicitly.  I<plan> is that of C<emit>, with C<output>: the I<file> that
 C<emit> was given.
 
 =back
@@ -2576,6 +2586,7 @@ directory of C<@INC>, so only C<siteconf -VV> asks for it; C<-G>
 loads the one module it names.
 
 =cut
+
 
 # A generator is the module Builder::Name: each part of its name
 # capitalized, without the `-' between them
@@ -2612,7 +2623,7 @@ sub generate
 	my $module = _backend_module($G);
 	(my $pm = "$module.pm") =~ s!::!/!g;
 	unless (eval { require $pm; 1; }) {
-		# (a backend that is there but broken says why)
+		# (a backend that is there but broken reports its load error)
 		$@ =~ /\ACan't locate \Q$pm\E in \@INC/ or die $@;
 		die _status 0, tagmsg(E => diag(__(
 			# HEY!  %q is the generator (ninja), and
@@ -2621,10 +2632,10 @@ sub generate
 			$G, $module));
 	}
 	my $outfile = $module->default_output;
-	my $named = defined $out && length $out;
+	my $has_output_path = defined $out && length $out;
 	# -o /dev/null writes no file, as with -i.
-	my $discard = $named && $out eq q(/dev/null);
-	if ($named) {
+	my $discard = $has_output_path && $out eq q(/dev/null);
+	if ($has_output_path) {
 		defined $outfile
 			or die _status 0, tagmsg(E => diag(__(
 				# HEY!  the first %s is the generator, and the
@@ -2634,8 +2645,8 @@ sub generate
 	}
 	if ($discard) {
 		$outfile = undef;
-		$named = 0;
-	} elsif ($named) {
+		$has_output_path = 0;
+	} elsif ($has_output_path) {
 		$out =~ m!\A[^/\0]+\z! and $out !~ /\A\.\.?\z/
 			or die _status 0, tagmsg(E => diag(__("bad output name %q: "
 				. "stay in the build directory please"),
@@ -2643,8 +2654,8 @@ sub generate
 		$outfile = $out;
 	}
 
-	# What the backend has no use for is said (if it has a value; a name
-	# alone is for whichever backend knows it), and not planned for
+	# Warn about unused backend options that have values and omit them
+	# from the plan.  An option without a value can be shared by backends.
 	my %known = map { $_ => 1 } $module->options;
 	my $S_all = $self->{S};
 	my %S = %$S_all;
@@ -2679,7 +2690,7 @@ sub generate
 		@{ $self->{select_args} || [] },
 		( map { defined $S_all->{$_} ? "-S$_=$S_all->{$_}" : "-S$_" } sort keys %$S_all ),
 	];
-	# Bytes.  The backends spell the names as the file system does.
+	# Bytes.  The backends encode names using the file system encoding.
 	# A file with no name is not written: -o /dev/null.
 	$plan->{output} = $outfile;
 	my @file = grep { defined $_->[0] } $module->emit($plan, $outfile);
@@ -2691,9 +2702,9 @@ sub generate
 			($exec ? (mode => 0777) : ())));
 	}
 
-	# What to type next (the backend says, from the first goal of the
+	# What to type next (the backend constructs it from the first goal of the
 	# manifest)
-	my @cmd = $module->build_command($G, $self->{B}, $named ? $outfile : undef,
+	my @cmd = $module->build_command($G, $self->{B}, $has_output_path ? $outfile : undef,
 		@{ $plan->{goals} } ? $plan->{goals}[0]{name} : undef, $plan);
 	unless ($self->failed()) {
 		$self->_warn(__("Done!") . "\n");
@@ -2714,7 +2725,7 @@ sub _make_dir
 	for (@$err) {
 		my (undef, $why) = %$_;
 		die _status 0, tagmsg(E => diag(__(
-			# HEY!  the %s is why, as the system says it
+			# HEY!  %s is the system error message
 			"cannot create directory %q: %s"), $dir, $why));
 	}
 }
@@ -2738,6 +2749,7 @@ sub _report
 =back
 
 =cut
+
 
 1;
 

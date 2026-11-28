@@ -17,7 +17,7 @@ use Exporter ();
 our @ISA = qw( Exporter );
 our @EXPORT = qw( run slurp );
 
-# What siteconf says is said as it is written
+# Pin LANGUAGE to C so gettext does not translate the messages matched below.
 $ENV{LANGUAGE} = 'C';
 delete $ENV{SITECONF_CODESETS};
 

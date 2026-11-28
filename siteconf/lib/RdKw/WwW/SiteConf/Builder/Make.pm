@@ -31,8 +31,8 @@ end or a C<~> in front is an error here, and so is a target with any
 of C<%\E<lt>E<gt>"'`&>; L<RdKw::WwW::SiteConf::Builder::Gmake> escapes most of
 those.
 
-Names are spelled by C<< $class->_name >>, so that a subclass need
-only say how else to spell them.
+Names are escaped by C<< $class->_name >>, so that a subclass need
+only implement its own escaping rules.
 
 =head2 Options
 
@@ -47,7 +47,7 @@ C<clean>, which removes the files that C<make> (the first goal) makes,
 which are those that goal's manifest names, with what other goals it
 includes; so it is the opposite of C<make>.  The directory markers
 stay, and so do the files that are only made on the way (a cache
-file, say, or anything the rules make that the manifest does not name).
+file, for example, or anything the rules make that the manifest does not name).
 C<-Sclean=>I<name> calls it I<name>.
 
 A name may be made of what a goal name may, and C<&> in it stands for
@@ -58,20 +58,20 @@ C<clean-small>.  A comma-separated list makes all that it names:
 C<-Sclean='clean,clean-&'>.  An entry may not be empty.  A goal cannot
 have the name of a rule.  A lone C<&> (which would name each rule after its
 goal) means no rule, as no C<-Sclean> does.  The names may be of any
-character an argument can spell.
+character the argument encoding can represent.
 
 =item C<purge>
 
 The same as C<clean> (the names are the same sort, and may not clash
 with those of C<clean>; the default name is C<purge>), but the rule
 removes as well what is made on the way to what the manifest names, and
-so on: a cache file, say.
+so on: for example, a cache file.
 
 =item C<arg_max>
 
-How many bytes of file names an C<rm> line of a cleaning rule may
+How many bytes of file names a C<rm> line of a cleaning rule may
 have; more files go on more lines.  16384 without it, or with no value.
-C<-Sarg_max=>I<bytes> says how many, and C<-Sarg_max=0> or
+C<-Sarg_max=>I<bytes> sets the limit, and C<-Sarg_max=0> or
 C<-Sarg_max=> puts all of them on one line.  C<-Sarg_max=auto> is an
 eighth of C<sysconf(_SC_ARG_MAX)> on the machine that runs
 C<siteconf -g>, but no more than 131071 less the bytes of the C<rm>
@@ -81,34 +81,34 @@ See L<RdKw::WwW::SiteConf/arg_max>.
 
 =item C<mkpath>
 
-Without it, or with C<-Smkpath=0> or no value, each directory has
-a marker (C<.ok>, as C<-Se> says), a file that its rule makes once
-the directory is there: C<[ -d >I<dir>C< ] || mkdir -- >I<dir>, then
-C<< @> >>I<marker>.  What is made in a directory depends on its marker.
-With C<-Smkpath=1>, there are no markers, and the recipe of each file
-begins with C<mkdir -p -- >I<dir>.
+Without it, or with C<-Smkpath=0> or no value, each directory has a marker
+whose name is C<.ok> by default and can be set with C<-Se>, a file that its
+rule makes once the directory is there: C<[ -d >I<dir>C< ] || mkdir --
+>I<dir>, then C<< @> >>I<marker>.  What is made in a directory depends on
+its marker. With C<-Smkpath=1>, there are no markers, and the recipe of each
+file begins with C<mkdir -p -- >I<dir>.
 
 =item C<cmd_mkdir>, C<cmd_touch>, C<cmd_mkdir_p>, C<cmd_rm_f>
 
 The commands of the rules above, which the names follow as words of
 their own: C<mkdir --> and C<< @> >> make a directory and its marker,
 C<mkdir -p --> a directory with C<-Smkpath=1>, and C<rm -f --> removes
-the files of a cleaning rule.  L<RdKw::WwW::SiteConf/command> says
+the files of a cleaning rule.  L<RdKw::WwW::SiteConf/command> describes
 what a command may be.  The C<@>, C<-> and C<+> in front of one are
 for make, and go in front of the line it is on:
 C<-Scmd_mkdir='@mkdir --'> writes C<@[ -d >I<dir>C< ] || mkdir -- >I<dir>.
 A C<$> in the rest is the shell's (make reads it as C<$$>), so
 C<-Scmd_rm_f='sh -c '\''rm -fv -- "$@"'\'' sh'> runs the C<sh -c>
-that it says.
+specified in the option.
 
 =back
 
 The Makefile is bytes.  L<make(1)> reads the Makefile as bytes, in
 no particular encoding.  So every name in a rule, a recipe or the
-header is spelled as the file system spells it:
+header is encoded with the file system encoding:
 L<RdKw::I18N::CodeSets/filesys>; except the name of a goal or a cleaning
-rule (which one types after C<make>), which is spelled as an argument
-is: L<RdKw::I18N::CodeSets/argv>.  A name the file system cannot spell
+rule (which one types after C<make>), which is encoded as an argument
+is: L<RdKw::I18N::CodeSets/argv>.  A name the file system encoding cannot represent
 is an error.
 
 =head2 Methods
@@ -139,25 +139,26 @@ is C<.>, C<-f> I<file> if it is defined, and I<goal> if it is.
 
 =cut
 
+
 use RdKw::I18N::CodeSets::Functions qw( diag tagmsg );
-# (Same gettext setup as SiteConf.pm.)
+# Use the same gettext domain as SiteConf.pm.
 use RdKw::L10N::TextDomain ':module' => 'RdKw::WwW::SiteConf::L10N';
 
 # Linux takes no argument longer than 128 KiB, its NUL included; make
 # hands each recipe line to `sh -c' as one, so -Sarg_max=auto (which
-# goes by the total) may not say more than this, less the command
+# goes by the total) may not exceed this limit, less the command
 # (`rm -f -- ') and its space.
 use constant ARG_LEN => 131072 - 1;
 
 sub _status { $! = 0; $? = shift; @_; }
 
-# A string as the file system spells it, so that make finds the file;
+# A string with the file system encoding, so that make finds the file;
 # or an error prefixed `E:'.
 sub _fs { RdKw::WwW::SiteConf::fs_text($_[1]); }
 
 # Every string from the plan goes through _fs.  The result is bytes
 # throughout: a byte string joined to a character string would be
-# upgraded by perl, and spelled wrong.
+# upgraded by Perl and encoded incorrectly.
 sub _text
 {
 	my ($class, $plan) = @_;
@@ -166,13 +167,13 @@ sub _text
 	my $name = sub { $class->_name(@_) };
 	my $fs = sub { $class->_fs(@_) };
 	# What is typed after `make' (the name of a goal, or of a rule): as an
-	# argument is spelled
+	# argument is encoded
 	my $arg = sub { RdKw::WwW::SiteConf::argv_text($_[0]) };
 	my $D = $plan->{D};
 	my @goal = @{ $plan->{goals} };
-	# Every target is named as one first: the goal lines name them as
-	# prerequisites, and an error there would say what GNU Make can do
-	# with a prerequisite (a tab, say), which is not what it can do with
+	# Validate every target before its prerequisite references: the goal lines name them as
+	# prerequisites, and an error there would describe what GNU Make can do
+	# with a prerequisite (for example, a tab), which is not what it can do with
 	# a target.
 	# (with -Smkpath=1, each recipe makes its directory, and there are no
 	# markers to make)
@@ -230,7 +231,7 @@ sub _text
 		my $recipe = RdKw::WwW::SiteConf::recipe_bytes($node->{recipe},
 			line_break => __(
 				# HEY!  the second %s is the value, which has a line break
-				"%s: make cannot spell a line break in %q (it ends a command)"));
+				"%s: make cannot represent a line break in %q (it ends a command)"));
 		$recipe .= "\n" if length $recipe and $recipe !~ /\n\z/;
 		my ($dir) = $node->{bpath} =~ m{\A(.*)/};
 		$recipe = "\t$mkdir_p_at$mkdir_p " . _quote($fs->($dir)) . "\n$recipe"
@@ -294,7 +295,7 @@ sub _name
 		: __("make cannot name %q (with inescapable %s)"), $s, $class->_char($c)));
 }
 
-# A character, as one would see it said
+# Format a character for diagnostics.
 sub _char
 {
 	my ($class, $c) = @_;

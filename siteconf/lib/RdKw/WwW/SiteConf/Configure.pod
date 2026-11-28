@@ -45,12 +45,11 @@ The project author can add requirements with C<siteconf init -MModule>
 or C<-MModule=version>; a preset can supply its own requirements too,
 which C<-M-Module> drops.
 
-Arguments and file names are read as L<RdKw::I18N::CodeSets> says:
-as the locale says, but for what L</SITECONF_CODESETS> and then C<-C>
-say (see L</ENVIRONMENT>).  Messages are written that way, with
-C<\x{...}> for what cannot be said; an argument or a name that cannot
-be spelled is an error.  F<MY/config.mk> and F<MY/option.mk> are
-always UTF-8.
+Arguments and file names are decoded according to L<RdKw::I18N::CodeSets>.
+The locale supplies the defaults; L</SITECONF_CODESETS> and then C<-C>
+override them.  Diagnostics escape unrepresentable characters as C<\x{...}>.
+An unrepresentable argument or file name is an error.  F<MY/config.mk>
+and F<MY/option.mk> are always UTF-8.
 
 =head1 DEFINITIONS AND OPTIONS
 
@@ -70,13 +69,13 @@ Unknown names are accepted for the project to interpret.  A preset may
 validate particular options.  C<-Dname> or C<-Oname> supplies an empty
 value; this is not a way to delete a saved key.
 
-A value may say a character as F<Makefile.in> and F<MANIFEST> do:
+A value may specify a character as F<Makefile.in> and F<MANIFEST> do:
 C<${U+0020}> (or C<${U+20}>) is a space, C<${U+000A}> a newline, and C<${$}>
 a C<$>.  That is the only way to give what a line cannot hold, and to
-say that a space is a space and not a separator, as in
+represent a space within a value, as in
 C<-Devil_path='evil${U+20}path'> (here the quotes are for the shell, and
-C<-Devil_path='evil path'> says the same).  A C<$> that comes before a C<{>
-must be written C<${$}>, to say that it is no escape.  The saved files say
+C<-Devil_path='evil path'> is equivalent).  A C<$> that comes before a C<{>
+must be written C<${$}>, to prevent escape parsing.  The saved files use
 the same: see L</FILES>.
 
 =head2 Saved values and defaults
@@ -96,7 +95,7 @@ C<B> is special: the build directory comes from this invocation's C<-DB>
 or the generated default, never from a saved file.  Specify C<-DB> again
 on subsequent runs when using a directory other than the default.
 Likewise C<A>: it comes from C<-DA> or the generated default, and what
-F<MY/config.mk> says about it is never read back.
+F<MY/config.mk> records for it is never read back.
 
 =head1 PATHS
 
@@ -146,14 +145,14 @@ L<RdKw::WwW::SiteConf>).  Must be relative.  It is, in this order:
     -Sc to siteconf -i (a default, as -Dc is to it)
     -Db, as it is configured
 
-In the script that C<siteconf -i> writes, C<c> is always there, and
-the same as C<b> means "whatever C<b> is": no distinction between the
-build and the cache.  Likewise, if it is only the same as C<b> from having been left out, it follows
-a C<-Db> that changes it; one that was said stays.  Either way
-F<MY/config.mk> always has a C<c>, even when it is the same as C<b>,
-and what reads it (siteconf itself) refuses one without.  So that
-whoever relies on C<${b}> and C<${c}> being two places can tell,
-and is not surprised when they turn out to be one.
+In the script that C<siteconf -i> writes, C<c> is always there, and the same
+as C<b> means "whatever C<b> is": no distinction between the build and the
+cache.  Likewise, if it is only the same as C<b> from having been left out,
+it follows a C<-Db> that changes it; an explicitly set value stays.  Either
+way F<MY/config.mk> always has a C<c>, even when it is the same as C<b>, and
+what reads it (siteconf itself) refuses one without.  So that whoever relies
+on C<${b}> and C<${c}> being two places can tell, and is not surprised when
+they turn out to be one.
 
 Added in 0.0201.
 
@@ -205,7 +204,7 @@ previously saved C<base_url>.
 The generated renderer exposes definitions as C<D>, options as
 C<O>, the current page's location as C<location>, and the
 C<locate> function for computing paths relative to the current
-location.  L<RdKw::WwW::SiteConf::Render> says what a template can
+location.  L<RdKw::WwW::SiteConf::Render> describes what a template can
 do with them, and L<RdKw::WwW::GenLib> implements C<locate>.
 
 =head1 TEM PRESET
@@ -243,7 +242,7 @@ Suppressing it, or skipping the renderer, is not a failure.
 
 Mappings do not update the rulebook's commands or dependencies; see
 L<siteconf>.  A renamed renderer still depends on F<MY/option.mk>, since
-its header says so.
+its header declares that dependency.
 
 =head1 OPTIONS
 
@@ -263,10 +262,10 @@ Set a definition or option as described above.
 =item C<-C> I<codeset>
 
 Read arguments and file names, and write messages, in these code sets,
-after what L</SITECONF_CODESETS> says (see L</ENVIRONMENT>).  May be
+after applying L</SITECONF_CODESETS> (see L</ENVIRONMENT>).  May be
 given more than once; a later one overrides what came before.  It
 must come first, before anything else (C<-C0>, glued, is fine): what
-comes after it is read as it says, and after that, it is too late.
+comes after it uses the selected encoding, and after that, it is too late.
 
 Added in 0.0300.
 
@@ -317,7 +316,7 @@ but for what a line cannot hold: a control, a format character, any white
 space but a lone space between other characters (a space at either end,
 or two together, are not) become C<${U+XXXX}> and a C<$> before a C<{>
 becomes C<${$}>.  Letters of any script are left alone.  The generated
-build scripts do not read this file: they say all of it themselves.
+build scripts do not read this file: they contain the expanded values.
 
 =item F<${B}/MY/option.mk>
 

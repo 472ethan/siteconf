@@ -25,7 +25,7 @@ RdKw::WwW::GenLib - static web site generation library
         parse_base locate );
     use Template;
 
-    # (Parser omitted...)
+    # The parser is omitted.
     my ($Bdir, $apath, $bpath) = parse(@ARGV);
 
     my %S = load_state($Bdir);
@@ -146,7 +146,7 @@ and C<//> is C<https://example.org/~me/>.
 
 A trailing slash names a directory, and none names a file, as in a web
 browser.  From C<blog/post.html>, C<blog/> is C<.>, the directory the
-page is in, while C<blog> is C<../blog>, a file named C<blog> in the root of
+page is in, while C<blog> is C<../blog>, a file with the name C<blog> in the root of
 the site.  Link to a directory with its slash.  The empty I<spec>
 is the root of the site: C<..> from C<blog/post.html>, and C<.> from
 C<index.html>.
@@ -230,7 +230,7 @@ sub relapath
 	my $comm = 0;
 COMM:	while () {
 		#
-		# (adapted from Anthropic Claude's patch)
+		# Adapted from a patch by Anthropic Claude.
 		# When the operands are related by being
 		# strict sub-paths, only the last index we
 		# visited was actually common, not where
@@ -273,7 +273,7 @@ COMM:	while () {
 	#
 	my @rest = @path[$comm..$#path];
 	#
-	# (contributed by Anthropic Claude)
+	# Contributed by Anthropic Claude.
 	# Only `..'s and empty segments: the first empty segment
 	# is the trailing slash that `..' does not need.
 	#
@@ -281,7 +281,7 @@ COMM:	while () {
 	#
 	# Empty means "this very document": every segment matched,
 	# and @rest is ().  With no `..', a lone empty segment means
-	# $path is the directory $base is in, so say so with a dot.
+	# $path is the directory containing $base; represent that directory with a dot.
 	#
 	@rest = ('.') if !$upupup && @rest == 1 && $rest[0] eq '';
 	join '/', ('..') x $upupup, @rest;
@@ -359,8 +359,8 @@ Added in 0.03_00.
 
 =cut
 
-# The code sets of URIs (file names in UTF-8, whatever the file system
-# says), for file2uri and uri2file only; made when first needed
+# file2uri and uri2file use UTF-8 regardless of the file system encoding.
+# Initialize this encoding context on first use.
 my $cs_utf8;
 sub _cs_utf8 { $cs_utf8 ||= RdKw::I18N::CodeSets->new(filesys => 'UTF-8'); }
 

@@ -1,7 +1,7 @@
 use 5.008;
 use strict;
 use warnings;
-# (6.31 for INSTALL_BASE, where LOCALEDIR is by default)
+# Version 6.31 supports INSTALL_BASE, which supplies the default LOCALEDIR.
 use ExtUtils::MakeMaker 6.31;
 
 #
@@ -18,7 +18,7 @@ my $msgfmt = @linguas ? find_msgfmt() : undef;
 if (defined $intl{LOCALEDIR}) {
 	File::Spec->file_name_is_absolute($intl{LOCALEDIR})
 		or die "LOCALEDIR=$intl{LOCALEDIR} is not absolute\n";
-	# (or dies, before MakeMaker begins)
+	# Reject unsupported paths before MakeMaker starts.
 	make_path($intl{LOCALEDIR});
 }
 
@@ -42,7 +42,7 @@ my %WriteMakefileArgs = (
 	PREREQ_PM => {
 		'version' => '0',
 	},
-	# (not mkintl.pl or pm_filter.pl, which are no modules)
+	# Install only the module; mkintl.pl and pm_filter.pl are build scripts.
 	PM => {
 		'lib/RdKw/WwW/SiteConf/L10N.pm' => '$(INST_LIB)/RdKw/WwW/SiteConf/L10N.pm',
 	},

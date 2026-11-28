@@ -43,7 +43,7 @@ sub failure { my $dir = shift; eval { plan_of($dir, @_); 1; } ? '' : $@; }
 
 my $cp = "\tcp \${a}/\${\@:Q} \${b}/\${\@:Q}\n";
 
-# --- a header: what a JUST-NEED says is a dep, and what it says is not read
+# --- a header: JUST-NEED records a dependency without reading its header
 {
 	my $dir = project(
 		MANIFEST => "MAKE all\nNEED page\n",
@@ -92,10 +92,10 @@ my $cp = "\tcp \${a}/\${\@:Q} \${b}/\${\@:Q}\n";
 	is_deeply($p->{node}{z}{deps}, [ 'html/z', 'tool2', 'needed-by-tool2', 'tool', 'site/.ok' ],
 		'JUST-WANT: is a dep that is kept (a tool2 beside it is read)') or diag explain $p->{node}{z}{deps};
 	$dir = project('Makefile.in' => "x: JUST-FOO:y\n$cp");
-	like(failure($dir), qr/must start with NEED:, WANT:, JUST:/, 'an unknown prefix is said so');
+	like(failure($dir), qr/must start with NEED:, WANT:, JUST:/, 'an unknown prefix is reported');
 }
 
-# --- the manifest: JUST-NEED, JUST-WANT, and what the resolved manifest says
+# --- the manifest: JUST-NEED, JUST-WANT, and the contents of the resolved manifest
 {
 	my $dir = project(
 		MANIFEST => "MAKE all\n\tJUST-NEED one two\n\tJUST-WANT three four\n\tWANT five\n\tNEED x\n",
@@ -105,7 +105,7 @@ my $cp = "\tcp \${a}/\${\@:Q} \${b}/\${\@:Q}\n";
 	);
 	my $p = eval { plan_of($dir) } or diag $@;
 	my $mf = RdKw::WwW::SiteConf->new(B => $dir, quiet => 1);
-	is($p->{goals}[0]{just}{one}, 1, 'the plan says which are JUST');
+	is($p->{goals}[0]{just}{one}, 1, 'the plan records which references are JUST');
 	is_deeply([ map { $_->[0] } @{ $p->{goals}[0]{dropped} } ], [ 'four', ], 'JUST-WANT: one that cannot be had is dropped');
 	is($mf->manifest_text($p->{goals}[0]),
 		"MAKE all\n\tJUST-NEED one\n\tJUST-NEED two\n\tNEED x\n\tJUST-NEED three\n\tNEED five\n"
@@ -113,7 +113,7 @@ my $cp = "\tcp \${a}/\${\@:Q} \${b}/\${\@:Q}\n";
 		'the resolved manifest: a JUST-WANT that was had is a JUST-NEED') or diag $mf->manifest_text($p->{goals}[0]);
 }
 
-# --- a goal that is named: what it stands for is JUST if the one that says so is
+# --- an included goal inherits JUST from its reference
 {
 	my $dir = project(
 		MANIFEST => "MAKE all\n\tJUST-NEED food\nMAKE food\n\tNEED x\n\tWANT x\n",

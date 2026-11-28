@@ -1,8 +1,9 @@
 package Tools;
 #
-# t/lib/Tools.pm - the programs that the tests run: which ones ($REDO
-# and $REDO_IFCHANGE may say), and where they are (t/00-load.t says);
-# and what runs a .do ($REDO_SH may say).
+# t/lib/Tools.pm - locate the build tools used by tests.
+# $REDO and $REDO_IFCHANGE can override the executable paths.
+# t/00-load.t reports the selected tools.
+# $REDO_SH can override the interpreter used for .do files.
 #
 use strict;
 use warnings;
@@ -24,7 +25,7 @@ sub which
 	defined $word ? _find($word) : undef;
 }
 
-# Where a program is, as which says, but all of it is the name
+# Where a program is, as located by which, but all of it is the name
 sub _find
 {
 	my ($word) = @_;
@@ -38,7 +39,7 @@ sub _find
 }
 
 # A line of diag: where the command is (and what file, if that is a
-# link), and the first line of what `cmd @version' says, if asked
+# link), and the first line of the output of `cmd @version', if asked
 sub describe
 {
 	my ($label, $cmd, @version) = @_;
@@ -55,29 +56,29 @@ sub describe
 	$line;
 }
 
-# `redo', or what $REDO says.  $REDO goes out of the environment: to
-# apenwarr's redo, it says that we are in a .do (it sets it there),
+# `redo', or the value of $REDO.  $REDO goes out of the environment: to
+# apenwarr's redo, it indicates that we are in a .do (it sets it there),
 # and redo at the top would not check what is out of date.
 my $REDO = delete $ENV{REDO};
 sub redo_cmd { $REDO || 'redo'; }
 
-# `redo-ifchange', or what $REDO_IFCHANGE says.  (It may be the same
-# program as $REDO, which does what its argv[0] says, as goredo does.)
+# `redo-ifchange', or the value of $REDO_IFCHANGE.  (It may be the same
+# program as $REDO, which selects its operation from argv[0], as goredo does.)
 sub ifchange_cmd { $ENV{REDO_IFCHANGE} || 'redo-ifchange'; }
 
 # A .do runs redo-ifchange, which it finds in $PATH.  So that it is the
 # one we mean, we make a directory of two links, redo and
 # redo-ifchange, and put it first in $PATH.
 #
-# $REDO_IFCHANGE says which redo-ifchange, and we take it as it is.
+# $REDO_IFCHANGE specifies the redo-ifchange executable, and we take it as it is.
 # Without it, redo-ifchange is the one in redo's directory (as it was
 # found), or else in the directory of the file redo links to, or else
 # the first in $PATH; but only if it is of the same redo, as one of
-# them says (see _together).  If links cannot be made, the directories
+# them specifies (see _together).  If links cannot be made, the directories
 # of redo and redo-ifchange go first in $PATH, and they must be the
 # first found there.
 #
-# Returns the redo to run (named redo, as it is in the directory of
+# Returns the redo to run (with the basename redo, as in the directory of
 # links), and the directory; or nothing, and why.
 sub redo_bin
 {
@@ -121,7 +122,7 @@ sub redo_bin
 # Whether redo-ifchange belongs with redo: in the same directory (as
 # found, so a directory such as /opt/homebrew/bin that links both is
 # trusted), or links into the same directory, or is the same file (a
-# program that does what its argv[0] says).
+# program that selects its operation from argv[0]).
 sub _together
 {
 	my ($redo, $ifchange) = @_;
@@ -132,7 +133,7 @@ sub _together
 	$r eq $i || dirname($r) eq dirname($i);
 }
 
-# What $REDO_SH says (for -Ssh, and the #! of a .do), or undef.  Termux
+# The value of $REDO_SH (for -Ssh, and the #! of a .do), or undef.  Termux
 # has no /bin/sh: REDO_SH=/data/data/com.termux/files/usr/bin/sh
 sub redo_sh { defined $ENV{REDO_SH} && length $ENV{REDO_SH} ? $ENV{REDO_SH} : undef; }
 

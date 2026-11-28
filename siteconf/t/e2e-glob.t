@@ -1,7 +1,7 @@
 #!perl
 #
 # t/e2e-glob.t - siteconf -g, then GNU make, for a source and a
-# target of Makefile.in that are named like a dynamic route:
+# target of Makefile.in whose names resemble a dynamic route:
 # feed/[year]/index.html.  A glob would match the decoy files too.
 
 use strict;

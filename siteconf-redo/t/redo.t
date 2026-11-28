@@ -49,7 +49,7 @@ like($do, qr/\nmv -f -- site\/x "\$o"\n\z/, 'the target is moved to $3');
 is($f->{'all.do'} =~ /\n(set -e\ncase .*\nexec >&2\nredo-ifchange .*\n)\z/ && $1, "set -e\n$B0\nexec >&2\nredo-ifchange \"\$d\"site/x\n",
 	'the goal needs its files, from the build directory');
 
-# A recipe that says ${@} (or ${@:Q}) writes $3: see recipe_target,
+# A recipe that references ${@} (or ${@:Q}) writes $3: see recipe_target,
 # and t/modifiers.t of siteconf for the runs that ${@} is
 {
 	ok($class->recipe_target({}), 'recipe_target: ${@} is $3');
@@ -64,7 +64,7 @@ is($f->{'all.do'} =~ /\n(set -e\ncase .*\nexec >&2\nredo-ifchange .*\n)\z/ && $1
 	local $plan->{order} = [ 'x', 'y', 'z' ];
 	my $f = files($plan);
 	my $do = $f->{'site/d/y.png.do'};
-	like($do, qr/^set -e\nO=d\/\$\{3##\*\/\}\n/m, '... $O is what ${@} says: its directory, and the last part of $3');
+	like($do, qr/^set -e\nO=d\/\$\{3##\*\/\}\n/m, '... $O is the expansion of ${@}: its directory, and the last part of $3');
 	unlike($do, qr/\bo=/, '... and there is no $o');
 	like($do, qr/^rm -f -- "\$3"\ncd -- /m, '... $3, which a redo may have made already: it is the recipe\'s to make');
 	like($do, qr/^\( convert in\/y png:\$O \)\n\( cp in\/y site\/"\$O" \)\n\z/m,
@@ -75,7 +75,7 @@ is($f->{'all.do'} =~ /\n(set -e\ncase .*\nexec >&2\nredo-ifchange .*\n)\z/ && $1
 	$do = files($plan)->{'site/d/y.png.do'};
 	like($do, qr/^sc_O=d\/\$\{3##\*\/\}\n(?:.*\n)*\( convert in\/y png:\$sc_O \)/m, '... -Sarg_prefix: $sc_O');
 	like(files($plan)->{'site/x.do'}, qr/\nmv -v -- site\/x "\$sc_o"\n\z/,
-		'... and a recipe that does not say ${@} writes the target, moved by -Scmd_mv_f');
+		'... and a recipe that does not reference ${@} writes the target, moved by -Scmd_mv_f');
 }
 
 {
@@ -89,7 +89,7 @@ is($f->{'all.do'} =~ /\n(set -e\ncase .*\nexec >&2\nredo-ifchange .*\n)\z/ && $1
 	is_deeply([ sort keys %{ files($plan) } ], [ qw( all.do site/x.do ) ], q(-t ,main: all.do, and no main.do));
 	local $plan->{goals} = [ own(q(all), [q(x)]) ];
 	is_deeply([ sort keys %{ files($plan) } ], [ qw( all.do site/x.do ) ], q(-t all: a goal of its own may be all, with no default));
-	is_deeply([ sort keys %{ files($plan, undef) } ], [ qw( all.do site/x.do ) ], q(... whatever -o says));
+	is_deeply([ sort keys %{ files($plan, undef) } ], [ qw( all.do site/x.do ) ], q(... regardless of -o));
 	for my $bad ([ q(site/x), q(a target) ], [ q(in/x), q(a source) ]) {
 		local $plan->{goals} = [ own($bad->[0], [q(x)]) ];
 		ok(!eval { files($plan); 1; } && $@ =~ /redo cannot name goal `\Q$bad->[0]\E': a file has that name/,
@@ -109,7 +109,7 @@ is($f->{'all.do'} =~ /\n(set -e\ncase .*\nexec >&2\nredo-ifchange .*\n)\z/ && $1
 	local $plan->{goals} = [ both(q(main), [q(x)]), { name => q(small), select => q(WANT:small), files => [] } ];
 	my $f = files($plan);
 	like($f->{q(site/x.do)}, qr/^# options: -A -Sx=y -Sflag$/m, q(a target leaves out -t));
-	like($f->{q(main.do)}, qr/^# options: -A -t main -Sx=y -Sflag$/m, q(a goal says itself));
+	like($f->{q(main.do)}, qr/^# options: -A -t main -Sx=y -Sflag$/m, q(a goal header records its own selector));
 	like($f->{q(all.do)}, qr/^# options: -A -t ,main -Sx=y -Sflag$/m, q(... and the default, as the default));
 	like($f->{q(small.do)}, qr/^# options: -A -t WANT:small -Sx=y -Sflag$/m, q(... WANT: and all));
 	local $plan->{args} = [];
@@ -149,11 +149,11 @@ is($f->{'all.do'} =~ /\n(set -e\ncase .*\nexec >&2\nredo-ifchange .*\n)\z/ && $1
 	ok(eval { files($plan); 1; }, q(UTF-8 for both: as it is)) or diag $@;
 	$RdKw::I18N::CodeSets::LOCALE =
 		RdKw::I18N::CodeSets->locale->new(filesys => q(UTF-8), argv => q(ISO-8859-1));
-	ok(!eval { files($plan); 1; } && $@ =~ /redo cannot name .*: arguments and file names spell it differently/,
+	ok(!eval { files($plan); 1; } && $@ =~ /redo cannot name .*: argument and file name encodings represent it differently/,
 		q(UTF-8 file names, Latin-1 arguments: an error)) or diag $@;
 	$RdKw::I18N::CodeSets::LOCALE =
 		RdKw::I18N::CodeSets->locale->new(filesys => q(UTF-8), argv => q(ascii));
-	ok(!eval { files($plan); 1; } && $@ =~ /redo cannot name .*: arguments cannot spell it/,
+	ok(!eval { files($plan); 1; } && $@ =~ /redo cannot name .*: argument encoding cannot represent it/,
 		q(UTF-8 file names, ASCII arguments: an error, for a name that is not ASCII)) or diag $@;
 	local $plan->{node}{x}{bpath} = q(site/resume.html);
 	ok(eval { files($plan); 1; }, q(... but not for one that is)) or diag $@;
@@ -218,14 +218,14 @@ is($f->{'all.do'} =~ /\n(set -e\ncase .*\nexec >&2\nredo-ifchange .*\n)\z/ && $1
 	local $plan->{clean} = [ { name => q(defaults), files => [] } ];
 	ok(eval { files($plan); 1; }, q(... but defaults is all right)) or diag $@;
 	{
-		# The options of cleaning are said only in the cleaning .do
+		# The cleaning options are recorded only in the cleaning .do
 		local $plan->{args} = [ qw( -t all -Sclean -Spurge=p -Sarg_max=40 -Scmd_rm_f=rm -Sarg_prefix= ) ];
 		my $g = files($plan);
 		$plan->{args} = [ qw( -t all -Sarg_prefix= ) ];
 		my $h = files($plan);
 		is($g->{q(site/x.do)}, $h->{q(site/x.do)}, q(a target's .do is the same with -Sclean -Spurge -Sarg_max -Scmd_rm_f));
 		is($g->{q(all.do)}, $h->{q(all.do)}, q(... and a goal's));
-		like($g->{q(defaults.do)}, qr/^# options: -Sclean -Spurge=p -Sarg_max=40 -Scmd_rm_f=rm -Sarg_prefix=$/m, q(... but the cleaning .do says them));
+		like($g->{q(defaults.do)}, qr/^# options: -Sclean -Spurge=p -Sarg_max=40 -Scmd_rm_f=rm -Sarg_prefix=$/m, q(... but the cleaning .do records them));
 	}
 	local $plan->{clean} = [ { name => q(top), files => [] } ];
 	ok(!eval { files($plan, q(top.do)); 1; } && $@ =~ /redo cannot name cleaning rule `top': top\.do is the default goal's/,
@@ -248,7 +248,7 @@ is_deeply([ $class->build_command('redo', 'build', undef, undef) ], [ qw[ ( cd b
 	my $p = { goals => [ dflt(q(main), q(,)), own(q(other)) ], output => q(all.do) };
 	is_deeply([ $class->build_command(q(redo), q(.), undef, q(main), $p) ], [ qw( redo all ) ], q(... the default goal, by its alias));
 	$p->{output} = q(top.do);
-	is_deeply([ $class->build_command(q(redo), q(.), undef, q(main), $p) ], [ qw( redo top ) ], q(... as -o says));
+	is_deeply([ $class->build_command(q(redo), q(.), undef, q(main), $p) ], [ qw( redo top ) ], q(... as set by -o));
 	$p->{output} = undef;
 	is_deeply([ $class->build_command(q(redo), q(.), undef, q(main), $p) ], [ qw( redo other ) ],
 		q(... or with none (-o /dev/null), the first goal of its own));

@@ -36,9 +36,8 @@ I18N::CodeSets - character encoding context and parser
 
 =head1 DESCRIPTION
 
-Everything in here is a character string; a code set says how it is
-spelled where it leaves the process, and where it comes back from,
-for each of these categories:
+This module accepts and returns character strings.  It encodes output
+and decodes input using a separate encoding for each category:
 
 =over
 
@@ -61,7 +60,7 @@ by the system.
 
 =back
 
-A category that is not set is spelled as L<Encode::Locale> says:
+An unset category uses the default from L<Encode::Locale>:
 L</console_in> for L</stdin>, L</console_out> for L</stdout> and
 L</stderr>, C<locale_fs> for B<filesys>, and C<locale> for the rest.
 Setting a category to the pseudo-encoding C<locale> unsets it, so
@@ -72,13 +71,13 @@ When setting, there are also the pseudo-categories L</console> (all of
 the standard files), L</console_in> (L</stdin>), L</console_out>
 (L</stdout> and L</stderr>) and L</all> (every category, and L</diag>
 follows L</stderr> again); and L</diag>, which is not a code set but a
-mode, C<unicode> or C<ascii>, for what we say (L</diag_mode>).  An
+mode, C<unicode> or C<ascii>, for diagnostics (L</diag_mode>).  An
 L</stderr> set to ASCII (by any of its names) makes L</diag> follow it
 again, and so C<ascii>, until it is told otherwise.  C<0> is short
 for C<ascii>, and C<1> for C<UTF-8> (or, for L</diag>, C<unicode>).
 
-What cannot be spelled is an error, not mangled; but what we say is
-said so that it can be (L</diag>).
+Unrepresentable input causes an error.  Diagnostics escape characters
+that their output encoding cannot represent; see L</diag>.
 
 =cut
 
@@ -158,16 +157,16 @@ C<UTF-8> (and, for L</diag>, C<unicode>); or an I<encoding> alone,
 which means B<all:>I<encoding>.  A I<spec> may also be several, split
 by commas or POSIX white space (space, tab, newline, vertical tab, form
 feed, carriage return); what is empty between them is nothing, so that
-C<-C ''> and C<-C ,> say nothing at all.  They are applied in order, so that a later one overrides
+C<-C ''> and C<-C ,> make no changes.  They are applied in order, so that a later one overrides
 what came before: C<-C console:locale -C stderr:ascii>, or the same as
 C<console:locale,stderr:ascii>.  Dies (with a newline, so that the
-message can be said again as it is) if a I<spec> makes no sense, and
-leaves I<cs> as it was; a I<prog> is who says so, before the error
+message can be rethrown unchanged) if a I<spec> makes no sense, and
+leaves I<cs> as it was; I<prog> prefixes the error
 (C<prog: unknown category ...>), as it is for every method here that
 takes one.  There is no parse of a I<CLASS>: that is a L</new> one.
 
 A I<spec> may also be another I<cs>, or the hash that L</all> returns,
-which sets every category and L</diag> to what it says, so that one
+which copies every category and L</diag> from that object or hash, so that one
 I<cs> can be updated from another:
 
     $cs->parse($other);
@@ -231,9 +230,9 @@ sub parse
 
 =item I<cs>->B<parse_from_env>( I<name>[, prog => I<prog> ] )
 
-As L</parse>, from what the environment variable I<name> says, if it
+As L</parse>, from the value of environment variable I<name>, if it
 is set; I<cs> is returned.  Dies (and leaves I<cs> as it was) if it
-makes no sense, saying I<prog> and I<name> first:
+makes no sense, prefixing the error with I<prog> and I<name>:
 
     $cs->parse_from_env('SITECONF_CODESETS', prog => 'E');
     # E: SITECONF_CODESETS: unknown category or encoding "nope"
@@ -252,10 +251,10 @@ taken off, so that the rest can be counted from where they were:
     my $offset = $cs->parse_from_argv(\@ARGV, prog => 'E');
     @ARGV = $cs->un_argv(@ARGV, { start => 1 + $offset });
 
-The arguments are bytes still, as they must be: what they say is how
+The arguments remain byte strings because their contents specify how
 to read them.  (Being options, they are ASCII.)  Dies (and leaves
 I<cs> and I<array> as they were) if one makes no sense, or C<-C> is
-the last argument, saying I<prog> and which argument it is, counting
+the last argument, prefixing errors with I<prog> and the argument index, counting
 from 1 (C<$0> being 0):
 
     # E: -C (argv 2): unknown category or encoding "nope"
@@ -482,7 +481,7 @@ sub all
 
 =item I<cs>->B<encoding>( I<category> )
 
-Returns the code set a category is spelled in, by its canonical name
+Returns the canonical name of the encoding for a category
 in L<Encode>, whether it is set or not: for one that is not, what it
 follows (see above) is looked up, as it is when the category is used.
 Unlike the accessors, it is never undef.
@@ -505,7 +504,7 @@ sub _say_encoding
 
 # A $SIG{__DIE__} that takes off the ` at FILE line N.' that perl puts
 # after a message with no newline (and `, <FH> line N' if there was a
-# read): caller says which FILE and N, so a FILE with spaces is no
+# read): caller provides FILE and N, so a FILE with spaces is no
 # guess.  Anything else (an object, or a message that ends otherwise)
 # dies as it is.
 sub _die_plain
@@ -523,11 +522,10 @@ sub _die_plain
 
 =item I<cs>->B<diag_mode>([ I<mode> ])
 
-How we say things (L</diag_name>): C<unicode>, or C<ascii>; or,
+The diagnostic display mode (L</diag_name>): C<unicode>, or C<ascii>; or,
 given a I<mode>, set it (undef unsets it).  If it is not set, it is
-C<unicode>, unless L</stderr> is spelled in ASCII, in which case it is
-C<ascii>; which is only a default, as this is for whatever we say,
-wherever we say it.
+C<unicode>, or C<ascii> when L</stderr> uses ASCII.  This default can be
+overridden for diagnostics regardless of their output destination.
 
 =cut
 
@@ -554,14 +552,14 @@ sub diag_mode
 
 Configures the standard files (L</stdin>, L</stdout> and L</stderr>) to
 use the current code sets, in place of whatever layers they had.  A
-I<fallback> is what L<PerlIO::encoding> does with what cannot be spelled
+I<fallback> is what L<PerlIO::encoding> does with what cannot be encoded
 (C<$PerlIO::encoding::fallback>, which is left as it is for the rest).
 Dies if one cannot be.
 
 =item I<cs>->B<reinitstd>([ I<file> => I<fallback>, ... ][, { prog => I<prog> }])
 
-The same as L</initstd> except that streams that are not explicitly
-spelled are left alone.
+The same as L</initstd> except that streams without an explicit
+encoding setting are left unchanged.
 
 =cut
 
@@ -604,7 +602,7 @@ sub _initstd
 
 =item I<cs>->B<un_fs>( I<bytes>, ...[, { I<option> => I<value>, ... }] )
 
-The I<name>s, character strings, as the file system spells them
+The I<name>s, character strings, encoded with the file system encoding
 (L</filesys>), or the other way around; the first one, in scalar
 context.  Dies if one cannot be: we do not make up names for files,
 unless told to.  The options are:
@@ -613,15 +611,15 @@ unless told to.  The options are:
 
 =item B<prog> => I<prog>
 
-Who could not, said before the error (C<prog: cannot encode file
+The program name prefixed to the error (C<prog: cannot encode file
 name ...>): the method's name (L</to_fs> or L</un_fs>) unless given;
-undef or empty says no one.  The error ends with what L<Encode> said,
-but for where perl says it said it.
+undef or empty omits the prefix.  The L<Encode> error follows, with
+its Perl source location removed.
 
 =item B<check> => I<check>
 
-What to do with what cannot be spelled, as L<Encode> takes it
-(C<FB_CROAK>).  The source is never modified, whatever it says.
+What to do with what cannot be encoded, as L<Encode> takes it
+(C<FB_CROAK>).  The source is never modified, regardless of the flags.
 
 =back
 
@@ -664,7 +662,7 @@ sub _fs
 =item I<cs>->B<to_argv>( I<arg>, ...[, { I<option> => I<value>, ... }] )
 
 The arguments, decoded (as L</argv>) or encoded; the first one, in
-scalar context.  Dies, saying which one could not be, if one cannot
+scalar context.  Dies with the argument index if an argument cannot
 be: L</argv> I<n> is the first (C<0> unless given, as for C<$0>),
 and so on.  The options are:
 
@@ -676,13 +674,13 @@ What the first argument is called (C<0>).
 
 =item B<prog> => I<prog>
 
-Who could not, said before the error (C<prog: cannot decode argv 1:
+The program name prefixed to the error (C<prog: cannot decode argv 1:
 ...>): the method's name (L</un_argv> or L</to_argv>) unless given;
-undef or empty says no one.
+undef or empty omits the caller.
 
 =item B<check> => I<check>
 
-What to do with what cannot be spelled, as L<Encode> takes it
+What to do with what cannot be encoded, as L<Encode> takes it
 (C<FB_CROAK>).
 
 =back
@@ -766,16 +764,16 @@ sub _argv_opt
 
 The values of the environment variables (L</env>) by those names,
 undef for each that is not set; the first one, in scalar context.
-Dies if a name or a value cannot be spelled, saying which, and what
-L<Encode> said.  The options are L</prog>, who could not (said before
-the error: the method's name unless given; undef or empty says no
-one), and L</check>, which is for the values; a name is always spelled
+Dies if a name or value cannot be encoded, identifying that input and
+including the L<Encode> error.  L</prog> sets the error prefix, which
+defaults to the method name; undef or empty omits the prefix.  L</check>
+controls conversion of values; a name is always encoded
 as it is, or not at all.
 
 =item I<cs>->B<setenv>( I<name> => I<value>, ...[, { I<option> => I<value>, ... }] )
 
 Sets the environment variables; a I<value> of undef unsets it.  Sets
-none of them if one cannot be spelled.  The options are those of
+none of them if one cannot be encoded.  The options are those of
 L</getenv>.
 
 =item I<cs>->B<unsetenv>( I<name>, ...[, { prog => I<prog> }] )
@@ -899,7 +897,7 @@ quoted as Perl would otherwise, with escapes (C<\n>, C<\x{a0}>) for
 what would not show.  Under L</diag_mode> C<ascii>, that is all but
 printable ASCII; under C<unicode>, it is only controls, separators
 and the like (C<\p{C}> and C<\p{Z}>, but for the ASCII space), and
-what L</stderr> cannot spell.
+characters L</stderr> cannot encode.
 
 If C<soft> is true, whole words are interpolated verbatim without
 quoting.  If C<perl> is true, a perl-ish qq string is returned as
@@ -939,21 +937,21 @@ sub diag_name
 The I<format>, as L<perlfunc/sprintf> would have it, with each C<%q>
 replaced by the L</diag_name> of its I<arg>, each C<%s> by its I<arg>
 as it is (or nothing, if it is undef), C<%d>, C<%i>, C<%u>, C<%o>,
-C<%x> and C<%X> as sprintf says, each C<%m> by C<$!> (as it was when
+C<%x> and C<%X> as in sprintf, each C<%m> by C<$!> (as it was when
 we were called; it takes no I<arg>), and each C<%%> by C<%>.  An
-I<arg> may be named by number (C<%2$s %1$q>, for a translation that
-says them in another order), and the others are taken in order, as
+I<arg> may be selected by position (C<%2$s %1$q>, for a translation that
+reorders them), and the others are taken in order, as
 sprintf takes them; and flags, widths and precisions are as sprintf
-says (C<%-10q>).  Dies on any other C<%>, or an I<arg> that is not
+specifies (C<%-10q>).  Dies on any other C<%>, or an I<arg> that is not
 there.
 
-C<$!> is said in the language of the locale, as perl says it in the
+C<$!> is formatted in the locale language, as Perl formats it in the
 scope of C<use locale> (from 5.22; before, always), and is decoded
 from the locale's code set (L<Encode::Locale>), if perl has not.
 
-What L</stderr> cannot spell, in the I<format> or in an I<arg> of
-C<%s>, or C<%m>, is escaped (C<\x{7092}>), as C<FB_PERLQQ> would have
-it; so that the message can be said, whatever L</stderr> was opened
+Characters that L</stderr> cannot encode in I<format>, a C<%s> argument,
+or C<%m> are escaped (C<\x{7092}>), as C<FB_PERLQQ> would have
+it; so that the message can be printed, whatever L</stderr> was opened
 with, and the more so if it dies.
 
 =cut
@@ -966,9 +964,9 @@ sub diag
 	# so a die after us exits with errno.
 	local ($!, $^E);
 	my $enc = $self->encoding('stderr');
-	# What sprintf is given: the format, with what we say ourselves
-	# (%m, %%) said, and every other conversion numbered, and the
-	# arguments of those, one each (as %1$q and %1$s are not the same)
+	# Expand %m and %% before sprintf, and number the remaining conversions.
+	# Give each conversion its own argument because %1$q and %1$s format
+	# the same value differently.
 	my $out = '';
 	my @out;
 	my $next = 0;
@@ -979,8 +977,8 @@ sub diag
 		my $spec = '%' . (defined $pos ? "$pos\$" : '') . $flags . $conv;
 		if ($conv eq '%' || $conv eq 'm') {
 			$spec eq "%$conv" or Carp::croak("diag: unknown conversion $spec");
-			(my $said = $conv eq '%' ? '%' : _perlqq($enc, _strerror($errno))) =~ s/%/%%/g;
-			$out .= $said;
+			(my $formatted = $conv eq '%' ? '%' : _perlqq($enc, _strerror($errno))) =~ s/%/%%/g;
+			$out .= $formatted;
 		}
 		elsif ($conv =~ /\A[sqdiuoxQX]\z/) {
 			my $i = defined $pos ? $pos - 1 : $next++;
@@ -1031,7 +1029,7 @@ sub tagmsg
 }
 
 # $! of `errno', as characters: in the language of the locale, as perl
-# says it in the scope of `use locale' (from 5.22; before, always), and
+# formats it in the scope of `use locale' (from 5.22; before, always), and
 # decoded from the locale's code set if perl has not (which it does
 # only from 5.22, and only if that is UTF-8)
 sub _strerror
@@ -1044,14 +1042,14 @@ sub _strerror
 	defined $s ? $s : Encode::decode('locale', $msg, Encode::FB_PERLQQ());
 }
 
-# Whether the encoding can spell all of the string
+# Whether the encoding can represent all of the string
 sub _spellable
 {
 	my ($enc, $s) = @_;
 	defined((_code(\&Encode::encode, $enc, $s))[0]);
 }
 
-# The string, with what the encoding cannot spell escaped as \x{...}
+# The string, with what the encoding cannot represent escaped as \x{...}
 sub _perlqq
 {
 	my ($enc, $s) = @_;
@@ -1084,7 +1082,7 @@ Not a method.  I<string> in double quotes, as Perl would quote it,
 with an escape (C<\n>, C<\x{a0}>, C<\">, C<\$>) for all but printable
 ASCII and for what Perl would take for something else.  The result is
 printable ASCII, and the same for the same characters, however perl
-stores them (L<Data::Dumper> with C<Useqq> says some in octal, and
+stores them (L<Data::Dumper> with C<Useqq> represents some characters in octal, and
 only for some strings).  Return undef if I<string> is undef.
 
 =cut
@@ -1102,7 +1100,7 @@ sub qq_ascii
 Not a method.  Like L</qq_ascii>, but only what would not show is
 escaped (controls, separators and the like: C<\p{C}> and C<\p{Z}>,
 but for the ASCII space), and what I<encoding> (a name that
-L<Encode> knows) cannot spell.  Without an I<encoding>, every other
+L<Encode> supports) cannot represent.  Without an I<encoding>, every other
 character is preserved.  Return undef if I<string> is undef.
 
 =cut

@@ -80,7 +80,7 @@ for ([ cmd_rm_f => " \t\n", qr/^E: -Scmd_rm_f: no command to run$/m, 'blanks are
 	like(eval { emit($make, $k => $v); ''; } || $@, $re, $what);
 }
 
-# --- generate: no rule unless asked for, and what is unused is said
+# --- generate: no rule unless asked for, and unused options are reported
 my $dir = tempdir(CLEANUP => 1);
 make_path("$dir/html", "$dir/MY");
 for my $f (qw( x html/a.css )) { open my $fh, '>', "$dir/$f" or die; close $fh; }
@@ -91,8 +91,8 @@ open $fh, '>', "$dir/MANIFEST" or die; print $fh "MAKE all\n\tNEED a.css\n"; clo
 write_make("$dir/MY/config.mk", { A => '.', B => '.', a => 'html', b => 'site', c => 'site',
 	R => "$dir/Makefile.in", F => "$dir/MANIFEST", e => '.ok' }, prog => 'test');
 
-# said returns what is printed to STDERR.
-sub said
+# Capture diagnostics produced while generating a build file.
+sub generate_stderr
 {
 	my ($G, %arg) = @_;
 	my $err = '';
@@ -103,11 +103,11 @@ sub said
 	}
 	$err;
 }
-like(said(q(make), S => { order => 1 }), qr/-Sorder=1: unused by generator make/, q(make does not know order));
-unlike(said(q(make), S => { order => undef }), qr/unused/, q(but a name alone is not said));
-unlike(said(q(make), S => { order => 1 }, quiet => 1), qr/unused/, q(-q silences it));
-like(said('make', S => { frob => 1 }), qr/-Sfrob=1: unused by generator make/, 'nobody knows frob');
-unlike(said('make', S => { clean => 'purge' }), qr/unused/, 'make knows clean');
+like(generate_stderr(q(make), S => { order => 1 }), qr/-Sorder=1: unused by generator make/, q(make does not know order));
+unlike(generate_stderr(q(make), S => { order => undef }), qr/unused/, q(but an option without a value produces no warning));
+unlike(generate_stderr(q(make), S => { order => 1 }, quiet => 1), qr/unused/, q(-q silences it));
+like(generate_stderr('make', S => { frob => 1 }), qr/-Sfrob=1: unused by generator make/, 'nobody knows frob');
+unlike(generate_stderr('make', S => { clean => 'purge' }), qr/unused/, 'make knows clean');
 
 # --- the generators: by name (Builder::Name), and what they may not be
 sub gen_error { my ($G, $o) = @_; eval { RdKw::WwW::SiteConf->new(B => $dir, quiet => 1)->generate($G, $o); 1; } ? '' : $@; }
@@ -138,11 +138,11 @@ is(join(' ', grep { /\A(?:bmake|broken|gmake|make|many|odd_one)\z/ } map { $_->[
 	'bmake broken gmake make many', 'the generators are those installed that -G can name');
 is_deeply([ map { $_->[0] } @gen ], [ sort map { $_->[0] } @gen ], '... in order');
 is((map { $_->[1] } grep { $_->[0] eq 'many' } @gen)[0], "$lib/RdKw/WwW/SiteConf/Builder/Many.pm", '... with the file of each');
-like(gen_error('broken'), qr/broken here/, 'a broken generator is not said to be missing');
-like(said('many'), qr/Writing d\/e\/one\.do\n.*Writing two\.do\n.*To build, run: many$/s, 'many files, and what to run');
+like(gen_error('broken'), qr/broken here/, 'a broken generator is not misreported as missing');
+like(generate_stderr('many'), qr/Writing d\/e\/one\.do\n.*Writing two\.do\n.*To build, run: many$/s, 'many files, and what to run');
 ok(-f "$dir/d/e/one.do" && -f "$dir/two.do", '... are written, directories and all');
 like(gen_error('many', 'x'), qr/generator many writes a file for each target, and cannot name them `x'/,
-	'... and cannot be named');
+	'... and has no output path');
 # (write_file writes by way of a temporary file of its own, so a file
 # called tmp-x.do is only that)
 backend(Tmp => <<'PM');

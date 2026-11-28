@@ -30,17 +30,14 @@ system and now operates without web-specific libraries (i.e.,
 L<URI> and L<URI::Escape>).  For the web-specific parts see
 L<RdKw::WwW::GenLib>.
 
-File names are character strings, as is everything else:
-they are encoded to the locale's file system encoding
-(L<RdKw::I18N::CodeSets/filesys>).  Contents of 
-What is I<in> the files is always UTF-8.
+File names are character strings, encoded for system calls using
+L<RdKw::I18N::CodeSets/filesys>.  File contents are always UTF-8.
 
-What we say (when we die) is said in the language of the locale, from
-the catalogs of the C<siteconf> text domain, if
-L<RdKw::WwW::SiteConf::L10N> says where they are and
-L<Locale::Messages> is there to read them; and as it is written, if
-not, or if no catalog has it.  The names in it are said as
-L<RdKw::I18N::CodeSets> says: C<< RdKw::I18N::CodeSets->locale >>, or
+Errors use translations from the C<siteconf> text domain when
+L<RdKw::WwW::SiteConf::L10N> provides the catalog location and
+L<Locale::Messages> can read a matching translation.  Otherwise,
+they use the original message IDs.  Diagnostic display follows
+C<< RdKw::I18N::CodeSets->locale >>; for example:
 
     local $RdKw::I18N::CodeSets::LOCALE
         = RdKw::I18N::CodeSets->new(diag => 'ascii');
@@ -97,7 +94,7 @@ see C<=>, which is admittedly unnecessary, but
 that's what we call ourselves: read L<make(1)>-like
 declarations.  Helps keep the mind sane. ;D
 
-A value says the characters it cannot spell, as a header does:
+A value escapes characters that cannot appear literally, using header syntax:
 C<${U+0020}> is a space and C<${$}> a C<$> (see L</unescape_vars>).
 Code points above U+10FFFF are accepted as-is; invalidate them if you care
 about only the valid Unicode code points.
@@ -171,12 +168,7 @@ sub write_make
 	my $text = "";
 	foreach my $k (sort { length($a) <=> length($b) || $a cmp $b } keys %$H) {
 		$k =~ /\A[^\s=#]+\z/ or die _status 0, tagmsg(
-			# HEY!  by bad we mean the make variable name contains
-			# metacharacters which should not exist in a legal name.
-			# (Not your "legal name", of course, i mean a name that
-			# is allowed... like IL-legal in the sense of invalid.
-			# (but let's not get into the topic of identity crisis...
-			# we're talking about SYNTACTICALLY invalid names here.))
+			# HEY!  The variable name contains whitespace or a make metacharacter.
 			$prog => diag(__("bad name: %q"), $k));
 		my $s = defined $H->{$k} ? escape_vars($H->{$k}) : '${.UNDEF}';
 		$text .= "$k=\t" . $s . "\n";  # no $opt
@@ -202,7 +194,7 @@ start of an escape; any other C<$> is just a C<$>.
 This is much less than what L</escape_deps> does, which escapes whatever
 means something to make, a shell or a header, because a file made for
 L</read_make> (and a shell loop that reads a line at a time) does not
-need to say any of that.  Names are never escaped.
+need those extra escapes.  Names are never escaped.
 
 Added in 0.0100.  EXPERIMENTAL.
 
@@ -299,9 +291,9 @@ Anything else after a backslash, a code point above U+10FFFF, and a
 string that is not closed are errors.  Nothing else is special in
 there, so C<$> and C<}> are as they are.
 
-A string is spelled C<${"...">C<}> in a value or a name, where it is the
+A string uses the syntax C<${"...">C<}> in a value or a name, where it is the
 same as C<${U+...}> for each of its characters, or the C<"..."> alone,
-where the caller says it is one.  L</unescape_vars> and L</norm_deps>
+where the caller enables string literals.  L</unescape_vars> and L</norm_deps>
 read C<${"...">C<}>; a string that is malformed is left as it is by
 the former.  The code point of C<\x{...}> may be written
 C<\x{3b1}> as well as C<\x{03B1}>.
@@ -365,7 +357,7 @@ or newer, this is passed to L<perlfunc/sysopen> directly.  A file
 with the same content but another mode is replaced too.
 
 With C<< raw => 1 >>, I<text> is bytes.  They are written as they are.
-Use this for a Makefile: its names are spelled by
+Use this for a Makefile: its names are encoded by
 L<RdKw::I18N::CodeSets/to_fs>, and make reads them as bytes.
 
 This function is not compatible with the original B<update_file>
@@ -385,7 +377,7 @@ sub write_file
 	my $layer = $opt{raw} ? ':raw' : ":encoding($opt{encoding})";
 	# The temporary file is in the same directory, so that the rename
 	# is atomic.  File::Temp gives it a name that no file has (a redo
-	# file, say, which a fixed name like tmp-looking.do could conflict
+	# file, for example, which a fixed name like tmp-looking.do could conflict
 	# with), and creates it with O_EXCL.
 	my $dir = dirname($file);
 	my $file_fs = to_fs($file, { prog => $prog });
@@ -455,7 +447,7 @@ Read F<${B}/MY/config.mk> and F<${B}/MY/option.mk> and return
 an associative map of hashes, keyed by I<config> and I<option>.
 Dies kindly if you have not configured.
 
-This function not compatible with the original B<load_state>
+This function is not compatible with the original B<load_state>
 in genlib 0.0000.  Namely, you must obtain C<\%D> and C<\%O>
 by name.
 
@@ -536,9 +528,9 @@ dependency list, optionally emitting a warning.
 
 B<JUST-NEED> and B<JUST-WANT> are the same two, but what they name
 is only a name: its own header is not read, and what it declares
-is not followed.  They are for files that are not text (a pickled
-binary, say), or whose header is none of our business.
-(Added in 0.0100.)  B<JUST> is B<JUST-NEED>: it is returned as
+is not followed.  They are for files that are not text (for example,
+a serialized binary file), or whose header is none of our business.
+Added in 0.0100.  B<JUST> is B<JUST-NEED>: it is returned as
 C<JUST-NEED>, and there is no C<JUST> key.
 
 =item *
@@ -611,7 +603,7 @@ files.  (Prior to 0.0001, B<read_deps> would choke on
 malformed UTF-8.)
 
 I<file> is a character string (see L</DESCRIPTION>);
-one that cannot be named on the file system is an error,
+one that cannot be encoded for the file system is an error,
 forgiven or not.
 
 I<forgive_missing> is an optional boolean that decides
@@ -670,7 +662,7 @@ my $header_field = qr{
 	([A-Za-z._-]+)		# The field: any name, in any case (ours
 				# are HAVE, PATH, NEED, WANT, JUST and
 				# JUST-NEED/WANT, and only so)
-	[\t ]* : [\t ]*		# ... and then what it says.
+	[\t ]* : [\t ]*		# dependency list
 }x;
 
 sub read_deps
@@ -684,7 +676,7 @@ sub read_deps
 	my $L = $opt{lines} || {};
 	%$L = ();
 
-	# (A name we cannot even spell is not missing: it is an error.)
+	# An unencodable path is an error, even when missing files are allowed.
 	open (my $fh, '<', to_fs($file, { prog => $prog })) or ($missing_ok
 		? return ()
 		: die tagmsg($prog => diag(__("cannot open file %q: %m"), $file)));
@@ -851,7 +843,7 @@ case (and so is the C<U>), up to C<FFFFFFFF> (it fits an unsigned
 32-bit int; Unicode validity is not checked); it is normalized to
 C<${U+>I<hex>C<}>, in capitals and of at least 4 digits, and the
 character is what L</subs_deps> gives (see L</escape_deps>).  A string,
-C<${"...">C<}>, is spelled as L</escape_deps> would spell its characters:
+C<${"...">C<}>, is escaped with the same rules as L</escape_deps>:
 C<${"hello world"}> is C<hello${U+0020}world>.  Any
 other C<$> is malformed: a trailing one, an unterminated C<${>,
 an empty C<${}>, a C<${U+>I<hex>C<}> that is no code point, a C<$>
@@ -1019,13 +1011,8 @@ sub _bad_subs
 {
 	my ($prog) = @_;
 	sub {
-		# HEY!  "bad" means undefined in the substitution
-		# map here -- think `set -u' in your Bourne shell.
-		# It is technically also double entendre, since
-		# the map-less version of subs_deps is used as a
-		# pure decode operation... in which case a named
-		# substitution that is not an escape at all as "bad"
-		# as in, "wait.... that's illegal."
+		# HEY!  A substitution is invalid if its variable is undefined,
+		# or if only escapes are allowed and it references a variable.
 		die _status 0, tagmsg($prog, diag(__("bad substitution: %s"), "\${$_[0]}"));
 	};
 }
@@ -1085,8 +1072,8 @@ SSS:		while ($spec =~ /\G([^\$]*)\$\{([^}]+)\}/gc) {
 				$value = $fb ? $fb->($name) : '';
 			}
 			if ($seg && $spec =~ /\G\//gc) {
-				# A whole directory: it brings its own trailing slash
-				# (or none, if it is the current directory)
+				# A directory substitution includes its trailing slash.
+				# The current directory expands to an empty prefix.
 				$out .= enroot($value);
 				next SSS;
 			}
@@ -1249,7 +1236,7 @@ was never read (see L</follow_ok>).
 
 =back
 
-So C<exists> says only that the walk came to it; whether
+C<exists> records only that the walk reached this path; whether
 it was read is whether the value is defined.  A graph
 passed to another walk is taken as it is, and what it
 holds is not read or followed again.
@@ -1280,7 +1267,7 @@ sub follow_ok
 	# Directory traversal is bad: this part we must
 	# also expand fully ahead of time, since it may be
 	# concatenated from seemingly innocent components
-	# (e.g. ${A}${A} when ${A} is (almost) always ".")
+	# For example, ${A}${A} may expand to ".." when ${A} is ".".
 	return if $name =~ /(?:\A|\/)\.\.(?:\/|\z)/;
 	1;
 }
@@ -1300,7 +1287,7 @@ sub walk_deps
 		($kwds->{mandatory} ? () : qw( WANT JUST-WANT ));
 
 	# Everything is kept in normalized form, so that $a/x and ${a}/x
-	# are one and the same node, whichever way a header spells it.
+	# are one and the same node, regardless of the path used in a header.
 	# A spec is listed (in @pool) once, but it is expanded (read, and
 	# its own deps followed) the first time it is met as anything but
 	# a JUST: it may be met as one first, and as a NEED later.
@@ -1364,7 +1351,7 @@ sub _words
 =item B<read_manifest> \%D, I<file>[, { prog => 'read_manifest' }]
 
 The goals in I<file> (a name, or a reference to the text), as an
-L<RdKw::WwW::GenGenLib::Manifest>, which says what that looks like.
+L<RdKw::WwW::GenGenLib::Manifest>, which documents the manifest format.
 The names in it are unescaped, as L</subs_dep> does without definitions:
 C<${U+0020}> is a space, and C<${$}> a C<$>.  C<\%D> is required, as
 for L</walk_deps>, and is substituted in the paths of C<INCLUDE> only;

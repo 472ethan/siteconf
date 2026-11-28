@@ -81,12 +81,12 @@ spew('../up/secret', 'up');
 ($ok, $out, $err) = render('', q{[% INCLUDE '../up/secret' %]});
 like("$err", qr/relative paths are not allowed \(RELATIVE is unset\)/, '... nor RELATIVE');
 
-# --- CHECK_DEPS: only what is declared, by any spelling
+# --- CHECK_DEPS: only what is declared, through any equivalent path
 ($ok, $out, $err) = render("# NEED: \${inc}/allowed\n", '[% INCLUDE allowed %]', @strict);
 ok($ok, 'declared INCLUDE works') or diag $err;
 is($out, 'allowed', 'the header is not output');
 ($ok, $out) = render("# NEED: include/allowed\n", '[% INCLUDE allowed %]', @strict);
-ok($ok, 'declared by any spelling (here, literally)');
+ok($ok, 'declared through any equivalent path (here, literally)');
 
 for my $directive (qw( INCLUDE PROCESS WRAPPER INSERT )) {
 	my $body = "[% $directive secret %]";
@@ -111,7 +111,7 @@ is($out, 'fine', '... and so is a NEED: it is a declaration');
 ($ok, $out, $err) = render("# WANT: \${inc}/absent\n", '[% INCLUDE absent %]', @strict);
 like("$err", qr/absent: not found/, '... and not found, used');
 
-# what is wrong is said, and not how to fix it (it may be the INCLUDE),
+# the error is reported, and not how to fix it (it may be the INCLUDE),
 # and by no ./ that INCLUDE_PATH found it by
 {
 	spew('site/entry', "[%#\n# HAVE: \${a}/entry\n-%]\n[% INCLUDE include/secret %]");
@@ -121,7 +121,7 @@ like("$err", qr/absent: not found/, '... and not found, used');
 	like($tt->error, qr/: undeclared dependency: `include\/secret'$/, 'just what is wrong');
 }
 
-# PREFIXES: what a file is also known as, as a header would say it
+# PREFIXES: what a file is also known as, using header path syntax
 {
 	my $p = provider(DEFINITION => { %D, B => '.', b => 'public', c => 'public', tem => 'site/t',
 		x => '.', deep => 'site/t/deep' },
@@ -189,13 +189,13 @@ is_deeply($p->{REFUSED}, {
 }, 'what leaves its root may not be declared');
 ok($p->{DECLARED}{'site/etc/hosts'}, '... and ${a}/////x is just under ${a}');
 $p = provider(RELATIVE_DEPS => 1, ABSOLUTE_DEPS => 1);
-is_deeply($p->{REFUSED}, {}, '... unless the options say so');
+is_deeply($p->{REFUSED}, {}, '... unless enabled by the options');
 {
 	local $D{x} = '../..';
 	spew('site/entry', "[%#\n# NEED: \${a}/z/\${x}/y\n# NEED: \${a}/\${x}/w\n-%]\n");
 	$p = provider();
 	is_deeply($p->{REFUSED}, { 'site/z/../../y' => 'RELATIVE_DEPS' },
-		'... however the variables after the root spell it');
+		'... regardless of variables used after the root');
 	ok($p->{DECLARED}{'site/../../w'}, '... but the root itself is as configured');
 }
 # A climb written by code point is a climb all the same.
@@ -206,7 +206,7 @@ is_deeply($p->{REFUSED}, { 'site/../../etc/passwd' => 'RELATIVE_DEPS', '/etc/gro
 
 ($ok, $out, $err) = render("# NEED: ../up/secret\n", q{[% INCLUDE '../up/secret' %]}, @strict);
 like("$err", qr/`\.\.\/up\/secret' is declared, but forbidden because RELATIVE_DEPS is unset/,
-	'CHECK_DEPS: what may not be declared is said so');
+	'CHECK_DEPS: invalid declarations are reported');
 ($ok, $out, $err) = render("# NEED: ../up/secret\n", q{[% INCLUDE '../up/secret' %]});
 like("$err", qr/relative paths are not allowed/, '... and without it, it is just not declared');
 ($ok, $out, $err) = render("# NEED: ../up/secret\n", q{[% INCLUDE '../up/secret' %]},
@@ -214,7 +214,7 @@ like("$err", qr/relative paths are not allowed/, '... and without it, it is just
 is($out, 'up', 'RELATIVE_DEPS: declared, and so loaded') or diag $err;
 ($ok, $out, $err) = render("# NEED: \${A}/../up/secret\n", q{[% INCLUDE '../up/secret' %]},
 	{}, RELATIVE_DEPS => 1);
-is($out, 'up', '... by any spelling') or diag $err;
+is($out, 'up', '... through any equivalent path') or diag $err;
 
 # --- ALLOW_PREFIXES: the roots a declaration may have
 spew('include/outer', "[%# NEED: \${inc}/secret -%]\n");
@@ -232,7 +232,7 @@ $p = provider(ALLOW_PREFIXES => [ qw( $a/ ${B}/${b} ) ]);
 is_deeply($p->{REFUSED}, { 'B/w' => 'ALLOW_PREFIXES', 'include/outer' => 'ALLOW_PREFIXES',
 	'plain' => 'ALLOW_PREFIXES' }, 'ALLOW_PREFIXES: only these roots, and only whole');
 ok($p->{DECLARED}{'site/x'} && $p->{DECLARED}{'site/y'} && $p->{DECLARED}{'B/public/z'},
-	'... by any spelling');
+	'... through any equivalent path');
 ok(!exists $p->{DECLARED}{"include/secret"}, '... and what the rest declare is not followed');
 $p = provider(ALLOW_PREFIXES => [ '', '${inc}' ]);
 ok($p->{DECLARED}{plain} && $p->{DECLARED}{"include/secret"} && !$p->{DECLARED}{'site/x'},
@@ -242,7 +242,7 @@ ok(!eval { provider(ALLOW_PREFIXES => [ '${a}/x' ]) }, '... and a root is all it
 ($ok, $out, $err) = render("# NEED: \${inc}/secret\n", '[% INCLUDE secret %]',
 	{}, ALLOW_PREFIXES => [ '${a}' ], CHECK_DEPS => 1);
 like("$err", qr/`include\/secret' is declared, but forbidden because ALLOW_PREFIXES does not permit its root/,
-	'... and CHECK_DEPS says so');
+	'... and CHECK_DEPS reports the error');
 
 # --- no header, unless an option asks
 spew('site/entry', "[%#\n# HAVE: elsewhere\n# NEED: \${nope}/x\n-%]\n");
@@ -250,19 +250,19 @@ ok(eval { provider(ALLOW_DEPS => 0) }, 'no option, no header') or diag $@;
 ($ok, $out, $err) = render('', '[% INCLUDE secret %]', {}, ALLOW_DEPS => 0);
 is($out, 'secret', '... and it is a Template::Provider') or diag $err;
 
-# --- what a header may say
+# --- what a header may specify
 spew('site/entry', "[%#\n# HAVE: elsewhere\n-%]\n");
 ok(eval { provider() }, 'HAVE is not ours to check') or diag $@;
 ok(!eval { provider(CHECK_HAVE => 1) }, '... unless CHECK_HAVE');
-like($@, qr/You HAVE `elsewhere', but I got `site\/entry' \(aka `\$\{a\}\/entry'\)$/, '... which says so (and as a header would)');
+like($@, qr/You HAVE `elsewhere', but I got `site\/entry' \(aka `\$\{a\}\/entry'\)$/, '... which reports the error (and as a header would)');
 ok(!eval { provider(CHECK_HAVE => 1, ALLOW_DEPS => 0) }, '... with nothing else, too');
 spew('site/entry', "[%#\n# HAVE: \${A}/site/entry\n-%]\n");
-ok(eval { provider(CHECK_HAVE => 1) }, '... by any spelling') or diag $@;
+ok(eval { provider(CHECK_HAVE => 1) }, '... through any equivalent path') or diag $@;
 spew('site/entry', "x\n");
 ok(!eval { provider(CHECK_HAVE => 1) }, '... and a HAVE there must be');
 spew('site/entry', "[%#\n# NEED: \${nope}/x\n-%]\n");
 ok(!eval { provider() }, 'an undefined variable is an error');
-like($@, qr/^E: .*no such variable \$\{nope\}/, '... and says so');
+like($@, qr/^E: .*no such variable \$\{nope\}/, '... and reports the error');
 spew('include/hidden', "[%# NEED: \${nope}/x -%]\n");
 spew('site/entry', "[%#\n# NEED: \${inc}/hidden\n-%]\n");
 ok(!eval { provider(PROG => 'builder') }, '... further down, too');
@@ -290,14 +290,14 @@ $p = provider(CHECK_DEPS => 1);
 ($data, $status) = $p->fetch('allowed');
 is($status, STATUS_ERROR(), 'an undeclared namesake earlier in the path is not skipped');
 like($data, qr/undeclared dependency: `site\/allowed' \(aka `\$\{a\}\/allowed'\)$/,
-	'... and named (and as a header would name it)');
+	'... and formatted using header path syntax');
 spew('site/a b$', 'x');
 ($data, $status) = $p->fetch('a b$');
 like($data, qr/`site\/a b\$' \(aka `\$\{a\}\/a\$\{U\+0020\}b\$\{\$\}'\)$/, '... escaped, so that it is one name there');
 unlink 'site/a b$';
 unlink 'site/allowed';
 
-# --- access: what fetch and load would say, for a caller of its own
+# --- access: errors from fetch and load, for a caller of its own
 spew('site/entry', "[%#\n# NEED: \${inc}/allowed\n-%]\n");
 $p = provider(CHECK_DEPS => 1);
 is_deeply([ $p->access('./include/allowed') ], [ "$top/w/include/allowed", undef ],
@@ -320,7 +320,7 @@ spew('site/entry', "[%\n # NEED: \${a}/x\n # JUST-NEED: \${inc}/binary\n # JUST-
 $p = provider();
 ok($p->{DECLARED}{'include/binary'} && $p->{DECLARED}{'site/maybe'} && $p->{DECLARED}{'site/x'},
 	'JUST-NEED and JUST-WANT are declared');
-ok(!exists $p->{DECLARED}{'include/behind'}, '... and what they say is not followed');
+ok(!exists $p->{DECLARED}{'include/behind'}, '... and their declared dependencies are not followed');
 
 chdir $cwd or die $!;
 done_testing;

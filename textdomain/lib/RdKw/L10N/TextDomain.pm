@@ -14,8 +14,7 @@ L10N::TextDomain - UTF-8 gettext text domain
 
 =head1 SYNOPSIS
 
-    # The domain and where its catalogs are, as a module of its
-    # own says ($DOMAIN, $LOCALEDIR), if it is there:
+    # Read $DOMAIN and $LOCALEDIR from this optional module:
     use RdKw::L10N::TextDomain ':module' => 'RdKw::WwW::SiteConf::L10N';
 
     # or as they are given:
@@ -27,31 +26,28 @@ L10N::TextDomain - UTF-8 gettext text domain
 
 =head1 DESCRIPTION
 
-Puts L</__>, L</__n> and L</N__> in the package that uses it, for the
-messages of one text domain: what L<Locale::Messages> (libintl-perl)
-says of them, in the language of the locale, if it is there; and as
-they are written, if it is not, or no catalog has them.  So that what
-says something need not care whether it is said in another language,
-and this needs nothing but what comes with Perl.
+Imports L</__>, L</__n> and L</N__> into the caller's package for one
+text domain.  When L<Locale::Messages> (libintl-perl) and a matching
+catalog are available, messages are translated into the locale language.
+Otherwise, the original message IDs are returned.  Callers use the same
+functions in either case; Perl alone is sufficient for the fallback.
 
-Messages are character strings, both ways.  The domain is bound to
-UTF-8 (whatever C<OUTPUT_CHARSET> or the locale's code set would say),
-the message IDs are encoded as such on their way in, and what gettext
-gives back is decoded as such; both of them strictly, as a catalog that
-is not UTF-8 is an error.  B<$!> (and
-B<$^E>) are as they were after any of them, as gettext may have failed
-to open a catalog on the way, and the message may be on its way to say
-C<%m> (see L<RdKw::I18N::CodeSets/diag>).
+Messages are character strings on input and output.  The domain is bound
+to UTF-8 regardless of C<OUTPUT_CHARSET> or the locale encoding.  Message
+IDs are encoded before calling gettext, and its results are decoded.
+Both conversions are strict: invalid UTF-8 in a catalog is an error.
+B<$!> and B<$^E> are preserved, so a failed catalog lookup cannot replace
+the error later formatted by C<%m> in L<RdKw::I18N::CodeSets/diag>.
 
 =over
 
 =item C<use RdKw::L10N::TextDomain ':module' =E<gt> I<module>;>
 
 The domain is I<module>'s C<$DOMAIN>, and its catalogs are in its
-C<$LOCALEDIR> (as the system spells it: bytes, not characters).  If
+C<$LOCALEDIR> (as encoded bytes).  If
 I<module> cannot be loaded (it is not installed, or not built), or
-does not say C<$DOMAIN>, there are no catalogs: the messages are said
-as they are written.
+does not define C<$DOMAIN>, no catalogs are used and the original
+message IDs are returned.
 
 =item C<use RdKw::L10N::TextDomain> I<domain>[, I<localedir>]C<;>
 
@@ -82,7 +78,7 @@ default, I<msgid> if I<n> is 1, and I<msgid_plural> if not.
 =item B<N__>( I<msgid> )
 
 I<msgid>, as it is, but marked for B<xgettext>(1) (C<-kN__>) to know of,
-for a message that is said later, by L</__>.
+for a message that will be translated later by L</__>.
 
 =back
 
@@ -171,7 +167,7 @@ sub _subs
 =head1 SEE ALSO
 
 L<Locale::Messages>, L<Locale::TextDomain> (which this is not: it
-says messages in the locale's code set, and has no fallbacks)
+returns messages in the locale's encoding, and has no fallbacks)
 
 =cut
 

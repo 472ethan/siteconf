@@ -17,14 +17,15 @@ RdKw::WwW::SiteConf::Builder::Doit - Python 3 doit backend for siteconf
 
 =head1 DESCRIPTION
 
-C<siteconf -g -G doit> writes F<dodo.py> in the build directory.
-Run C<doit> there to build the first selected goal, or C<doit run goal>
-for a named goal. For names containing C<*> or C<=>, use the C<goal:>
-prefix and spell those characters as C<%2a> and C<%3d>. The command
-printed by siteconf uses this spelling. C<doit clean> removes the default goal's products.
-Use C<-o name.py> to choose another module and C<doit -f name.py> to load it.
+C<siteconf -g -G doit> writes F<dodo.py> in the build directory. Run C<doit>
+there to build the first selected goal, or C<doit run goal> for a specific
+goal. For names containing C<*> or C<=>, use the C<goal:> prefix and
+percent-encode those characters as C<%2a> and C<%3d>. The command printed by
+siteconf uses this representation. C<doit clean> removes the default goal's
+products. Use C<-o name.py> to choose another module and C<doit -f name.py>
+to load it.
 
-The module is ASCII. Python string literals spell non-ASCII characters
+The module is ASCII. Python string literals escape non-ASCII characters
 with Unicode escapes. When backend options are supplied, the module ends
 with an C<options> string containing their normalized C<-S> arguments.
 Python uses its filesystem encoding for file names
@@ -80,6 +81,7 @@ Return the shell words for running doit in the build directory.
 =back
 
 =cut
+
 
 sub _status { $! = 0; $? = shift; @_; }
 

@@ -2,15 +2,11 @@ Revision history of WwW-SiteConf-L10N
 
 
 0.03_00  2026-11-24  RC
-    (I want to say this version is mostly LLM generated, but
-     most of the code isn't even in the module but rather the
-     Makefile.PL and mkintl.pl, so... @v@ (but yes, those too
-     are generated.))
+    (The module, Makefile.PL, and mkintl.pl are mostly LLM generated.)
 
     + RdKw::WwW::SiteConf::L10N: $LOCALEDIR, where the catalogs of
-      the siteconf text domain are (bytes, as the system spells
-      it): by default, share/locale under INSTALL_BASE or PREFIX;
-      perl Makefile.PL LOCALEDIR=... says otherwise.  It is the
+      the siteconf text domain are (bytes in the system encoding): by default, share/locale under INSTALL_BASE or PREFIX;
+      perl Makefile.PL LOCALEDIR=... overrides the location.  It is the
       domain of GenLib and GenGenLib too (and so of
       GenGenLib::Template::Provider), whose catalogs were
       WwW-GenGenLib-L10N's, which is no more.

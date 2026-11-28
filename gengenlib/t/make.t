@@ -45,11 +45,11 @@ my $dir = tempdir(CLEANUP => 1);
 	opendir my $dh, $dir or die $!;
 	is_deeply([sort grep { !/\A\.\.?\z/ } readdir $dh], ['tmp-x.mk', 'x.mk'], 'no temporary left behind');
 	is(do { open my $fh, '<', "$dir/tmp-x.mk"; local $/; <$fh>; }, "mine\n", '... and tmp-x.mk is as it was');
-	is((stat $f)[2] & 07777, 0666 & ~umask, '... and the mode is as umask says');
+	is((stat $f)[2] & 07777, 0666 & ~umask, '... and the mode is masked by umask');
 	ok(!eval { write_make($f, { 'a=b' => 1 }, prog => 'test'); 1; }, 'bad name refused');
 }
 
-# --- values say what a line cannot hold
+# --- values escape characters that cannot appear literally
 {
 	my $f = "$dir/esc.mk";
 	my %v = (
@@ -68,7 +68,7 @@ my $dir = tempdir(CLEANUP => 1);
 		ls     => "a\x{2028}b",
 		kana   => 'ディレクトリ é',          # not white space: as it is
 		dollar => 'a$b ${x} $',
-		lit    => 'a${U+20}b ${$}',         # what looks like an escape, spelled out
+		lit    => 'a${U+20}b ${$}',         # literal text resembling an escape
 		empty  => '',
 	);
 	cmp_ok(write_make($f, \%v, prog => 'test'), '==', 2, 'write_make: any value');
@@ -83,7 +83,7 @@ my $dir = tempdir(CLEANUP => 1);
 	is($line{bidi}, 'a${U+202E}b', 'bidi override too');
 	is($line{kana}, 'ディレクトリ é', 'letters of any script are letters');
 	is($line{dollar}, 'a$b ${$}{x} $', 'a $ is a $, but for one before a {');
-	is($line{lit}, 'a${$}{U+20}b ${$}{$}', 'an escape that is not one is spelled out');
+	is($line{lit}, 'a${$}{U+20}b ${$}{$}', 'escape-like literal text is preserved');
 	is($text =~ tr/\n//, keys %v, 'a line for each, and no more');
 
 	cmp_ok(write_make($f, \%v, prog => 'test'), '==', 0, 'the same values, the same file');
@@ -98,19 +98,19 @@ my $dir = tempdir(CLEANUP => 1);
 	print $fh "a=\tx\${U+110000}\n";
 	close $fh;
 	ok(!eval { read_make($f); 1; }, 'read_make: no such code point');
-	like($@, qr/\$\{U\+110000\}.: bad rune\n\z/, '... says which');
+	like($@, qr/\$\{U\+110000\}.: bad rune\n\z/, '... identifies the invalid input');
 	ok(!eval { read_make("$dir/nonesuch.mk", prog => 'configure'); 1; }, 'read_make: no file');
 }
 is(escape_vars(undef), undef, 'escape_vars: undef is undef');
 is(unescape_vars('a${U+0020}b${$}{x}'), 'a b${x}', 'unescape_vars');
 ok(!eval { unescape_vars('${U+FFFFFFFF}'); 1; }, 'unescape_vars: no such code point');
-like($@, qr/\Aunescape_vars: .\$\{U\+FFFFFFFF\}.: bad rune\n\z/, '... says which');
+like($@, qr/\Aunescape_vars: .\$\{U\+FFFFFFFF\}.: bad rune\n\z/, '... identifies the invalid input');
 
 # --- load_state
 {
 	mkdir "$dir/MY" or die;
 	ok(!eval { load_state($dir); 1; }, 'unconfigured');
-	like($@, qr/not configured/, '... says so');
+	like($@, qr/not configured/, '... reports the error');
 	write_make("$dir/MY/config.mk", { a => 'html' }, prog => 't');
 	write_make("$dir/MY/option.mk", { base_url => '/' }, prog => 't');
 	my ($D, $O) = @{+{ load_state($dir) }}{ qw(config option) };

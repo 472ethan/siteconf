@@ -61,7 +61,7 @@ sub spew {
 spew('B/MY/option.mk', '');
 
 # Render project/$file, whose header HAVEs $have, with ${a} set to $a
-# (and whatever else in %D).  The page says $body.
+# Include the remaining definitions from %D.  The page contains $body.
 # Returns (exit status, output or error).
 our $body = "[% location %]|[% locate('y.html') %]\n";
 sub render {
@@ -84,7 +84,7 @@ sub render {
 	return ($status, $status ? $err : slurp('project/out.html'));
 }
 
-# A page that says where it is, however it spells it:
+# A page whose HAVE declaration resolves to its path:
 # the location is what is left after ${a}
 for my $case (
 	[ 'src', '${a}/x.html',         'src/x.html',     "x.html|y.html\n",        'braced ${a}' ],
@@ -110,22 +110,22 @@ for my $case (
 	is($got, "art/x.html|../y.html\n", 'a configured variable inside HAVE');
 }
 
-# a page that is not under ${a} is refused, saying why
+# a page that is not under ${a} is refused with a reason
 {
 	my ($status, $err) = render('src', 'other/x.html', 'src/x.html');
 	isnt($status, 0, 'not under ${a}: fails');
-	like($err, qr/Your HAVE `other\/x\.html' is not under \$\{a\} \(aka `src'\)/, '... and says so');
+	like($err, qr/Your HAVE `other\/x\.html' is not under \$\{a\} \(aka `src'\)/, '... and reports the error');
 
 	($status, $err) = render('src', '${b}/x.html', 'src/x.html');
 	isnt($status, 0, 'HAVE in another variable: fails');
-	like($err, qr/not under \$\{a\}/, '... and says so');
+	like($err, qr/not under \$\{a\}/, '... and reports the error');
 
 	($status, $err) = render('src', '${a}/x.html', 'src/x.html', a => 'src');
 	is($status, 0, 'sanity: a good one still works');
 
 	($status, $err) = render('src', undef, 'src/x.html');
 	isnt($status, 0, 'no HAVE: fails');
-	like($err, qr/HAVE declaration not found/, '... and says so');
+	like($err, qr/HAVE declaration not found/, '... and reports the error');
 
 	# a stray dollar sign is not a variable (and is not dropped)
 	($status, $err) = render('src', '${a}/x$.html', 'src/x$.html');

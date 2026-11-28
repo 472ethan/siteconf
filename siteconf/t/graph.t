@@ -139,7 +139,7 @@ my $manifest = "MAKE all\n\tNEED a.html\n";
 	my $plan = plan_of($dir);
 	is_deeply($plan->{order}, [qw( c.css b.css a.html )],
 		'what is needed is made first');
-	is_deeply($plan->{goals}[0]{files}, ['a.html'], 'but the goal is what it says');
+	is_deeply($plan->{goals}[0]{files}, ['a.html'], 'but the goal retains its declared files');
 	is_deeply($plan->{node}{'a.html'}{deps}, [qw( html/a.html x site/b.css site/.ok )],
 		'a.html needs site/b.css') or diag explain $plan->{node}{'a.html'}{deps};
 	is_deeply($plan->{node}{'b.css'}{deps}[2], 'site/c.css', 'and so on');
@@ -211,12 +211,12 @@ my $manifest = "MAKE all\n\tNEED a.html\n";
 	is_deeply($plan->{goals}[0]{files}, ['b.css'], 'WANT of what needs the unmakeable: dropped');
 }
 
-# --- what a header may say
+# --- what a header may specify
 sub bad {
 	my ($header, $re, $what) = @_;
 	my $dir = project({ MANIFEST => $manifest, 'html/a.html' => $header });
 	ok(!eval { plan_of($dir); 1; }, "$what: dies");
-	like($@, $re, "$what: says why");
+	like($@, $re, "$what: reports the reason");
 }
 bad(lines( HAVE => [qw[ a.html ]] ), qr/You HAVE `a\.html'.*\nE: but I got `html\/a\.html'/, 'HAVE is the path from the root');
 bad(lines( HAVE => [qw[ ${A}/${a}/b.html ]] ), qr/but I got `html\/a\.html'/, 'HAVE of another file');
@@ -286,7 +286,7 @@ bad(lines( NEED => [qw[ MY/option.mk ]] ), qr/\(is it `\$\{B\}\/MY\/option\.mk'\
 	is_deeply($plan->{node}{'a.html'}{kids}, ['b.css'], 'a = `.\': HAVE agrees, and edges') if $plan;
 }
 
-# --- what the rule's prerequisites (tools) say in their headers
+# --- dependencies declared by the rule's tool headers
 {
 	my $rules = "a.html: \${A}/gen/tool \${A}/plain\n\tgen/tool \${a}/\${\@} \${B}/\${b}/\${\@}\n";
 	my %f = (
@@ -341,7 +341,7 @@ bad(lines( NEED => [qw[ MY/option.mk ]] ), qr/\(is it `\$\{B\}\/MY\/option\.mk'\
 		}
 	}
 
-	# Absolute A, logically: a symlink under the root (say, to an annex)
+	# Absolute A, logically: a symlink under the root (for example, to an annex)
 	# is not followed, and neither is a root reached through one.
 SKIP:	{
 		eval { symlink("",""); 1; } or skip "No symlink", 2;
@@ -403,7 +403,7 @@ SKIP:	{
 		});
 		my $plan = plan_of($dir);
 		is_deeply($plan->{node}{'p/x.md.html'}{deps}, [qw(html/p/x.md x site/p/.ok)],
-			"source named first: $form (no html/p/x.md.html needed)");
+			"source listed first: $form (no html/p/x.md.html needed)");
 		is(rb($plan->{node}{'p/x.md.html'}{recipe}), "\tconv p/x.md p/x.md p/x.md.html\n",
 			'${<} is the source, relative to ${a}') if $form eq $form[0];
 	}
@@ -417,7 +417,7 @@ SKIP:	{
 	is_deeply(plan_of($dir)->{node}{'a.html'}{deps}, [qw(html/a.html x html/b.css site/.ok)],
 		'a source that is not first is a prerequisite');
 
-	# ${a}/${@} is the implied source, spelled out
+	# ${a}/${@} is the implied source, written explicitly
 	$dir = project({
 		MANIFEST => $manifest,
 		'Makefile.in' => "a.html: \${a}/\${\@} \${A}/x\n\ttrue\n",
@@ -448,9 +448,9 @@ SKIP:	{
 		'Makefile.in' => "s.css: \${a}/s.scss\n\ttrue\n",
 	});
 	eval { plan_of($dir); };
-	like($@, qr/source `html\/s\.scss' is missing/, 'missing source is named');
+	like($@, qr/source `html\/s\.scss' is missing/, 'diagnostic identifies the missing source');
 
-	# ... as CodeSets says names: "quoted" if not ASCII, and with
+	# ... according to CodeSets names: "quoted" if not ASCII, and with
 	# \x{...} under diag ascii (the files are UTF-8, as are the names)
 SKIP:	{
 		my $why = fs_surprise("r\xc3\xa9sum\xc3\xa9.scss", tempdir(CLEANUP => 1));
@@ -471,7 +471,7 @@ SKIP:	{
 			local $RdKw::I18N::CodeSets::LOCALE = $cs->new(diag => 'ascii');
 			eval { plan_of($dir); };
 			like($@, qr/source "html\/r\\x\{e9\}sum\\x\{e9\}\.scss" is missing/,
-				'... and said in ASCII under diag ascii');
+				'... and formatted in ASCII under diag ascii');
 			like($@, qr/\A[\x00-\x7f]*\z/, '... as is everything else');
 		}
 	}
@@ -497,7 +497,7 @@ SKIP:	{
 		ok($plan, "no source: $form") or diag $@;
 		is_deeply($plan && $plan->{node}{stamp}{deps}, [qw(x site/.ok)],
 			'... nothing from html/ is needed');
-		ok($plan && $plan->{node}{stamp}{nosrc}, '... and the node says so');
+		ok($plan && $plan->{node}{stamp}{nosrc}, '... and the node records the missing source');
 	}
 
 	# ${A}// is not ${A}/: the slashes may not come between the symbols,
@@ -519,7 +519,7 @@ SKIP:	{
 	is_deeply(plan_of($dir)->{node}{'a.html'}{deps}, [qw(html/a.html x html site/.ok)],
 		'${a} that is not first is just a prerequisite');
 
-	# ${<} has nothing to say
+	# ${<} has no source path to expand
 	$dir = project({
 		MANIFEST => "MAKE all\n\tNEED stamp\n",
 		'Makefile.in' => "stamp: \${a}/\n\ttouch \${<}\n",
@@ -536,7 +536,7 @@ SKIP:	{
 	is_deeply(plan_of($dir)->{node}{'p/x.html'}{deps}, [qw(html/p/x.html x site/p/.ok)],
 		'${a}//$@ is the source (a bare $@ is the target)');
 
-	# targets: every spelling, any slashes
+	# targets: equivalent paths, with varying slashes
 	for my $form ('x.html', '${b}/x.html', '${B}/${b}//x.html', '$b/x.html') {
 		$dir = project({
 			MANIFEST => "MAKE all\n\tNEED x.html\n",
@@ -591,7 +591,7 @@ SKIP:	{
 	is_deeply($plan->{order}, [qw(x.md.html x.html)], 'with no ${c}, it is ${b}');
 	is($plan->{node}{'x.md.html'}{bpath}, 'site/x.md.html', 'in the site');
 
-	# ${b}/ is a spelling of the default
+	# ${b}/ explicitly selects the default target directory
 	$dir = project({ MANIFEST => $manifest,
 		'Makefile.in' => "\${b}/a.html: \${A}/x\n\ttrue\n", 'html/a.html' => '' });
 	is_deeply(plan_of($dir)->{node}{'a.html'}{deps}, [qw(html/a.html x site/.ok)], '${b}/ target');
@@ -625,7 +625,7 @@ SKIP:	{
 	like($@, qr/config\.mk': `c' is missing\.  Try reconfiguring/, 'no c, no plan');
 }
 
-# --- a WANT that is missing: said once, with where it was said
+# --- a WANT that is missing: reported once with its input location
 {
 	my $warn = sub {
 		my ($dir) = @_;
@@ -657,7 +657,7 @@ MSG
 }
 
 # --- headers of source files we NEED are read, too (like gcc -MM);
-# what we make is not: its prerequisites are for the rules to say
+# what we make is not: its prerequisites come from the rules
 {
 	my $dir = project({
 		MANIFEST => $manifest,
@@ -691,7 +691,7 @@ MSG
 	my $plan = eval { plan_of($dir) };
 	like(fold($@), qr/NEEDs `html\/t\/gone' \(in header of `html\/t\/z' line 2\)/,
 		'what a NEED of a NEED NEEDs is missing: that is a failure');
-	is(scalar(() = $@ =~ /NEEDs `html\/t\/gone'/g), 1, '... said once');
+	is(scalar(() = $@ =~ /NEEDs `html\/t\/gone'/g), 1, '... reported once');
 
 	# all of it soft stays soft
 	$dir = project({
@@ -704,7 +704,7 @@ MSG
 	ok($plan->{node}{'a.html'}{ok}, 'but what a WANT NEEDs is only wanted');
 }
 
-# --- NEED: and WANT: in Makefile.in: said before anything is expanded,
+# --- NEED: and WANT: in Makefile.in: parsed before variable expansion,
 # in capitals, with nothing in between; nothing else before a colon
 {
 	my $rule = sub {
@@ -768,7 +768,7 @@ MSG
 		'$$ and ${$} are a $, in headers too') or diag $@;
 	$dir = project({ MANIFEST => $manifest, 'html/a.html' => lines( NEED => [ 'x$' ] ) });
 	ok(!eval { plan_of($dir) }, 'a lone $ is still stray');
-	like($@, qr/stray \$ in `x\$'/, '... and says so');
+	like($@, qr/stray \$ in `x\$'/, '... and reports the error');
 	require RdKw::WwW::SiteConf::Builder::Gmake;
 	my %emit = ( %{ $plan || {} }, prog => 'test', clean => [], dirs => [], goals => [] );
 	like(eval { RdKw::WwW::SiteConf::Builder::Gmake->_text(\%emit) },
@@ -777,7 +777,7 @@ MSG
 	ok(!eval { RdKw::WwW::SiteConf::Builder::Make->_text(\%emit) },
 		'... but no $ to Make (bmake reads $$ twice)');
 	like($@, qr/^E: make cannot name `t\$ool' \(with inescapable `\$'\).*GNU Make can/s,
-		'... and says so, and who can');
+		'... and reports the error, and who can');
 }
 
 # --- a $ in a target and in MANIFEST: $$, ${$} and ${U+0024}
@@ -788,7 +788,7 @@ MSG
 	});
 	my $plan = eval { plan_of($dir) };
 	is_deeply($plan && [ sort grep { /\.html\z/ } keys %{ $plan->{node} } ],
-		[ 'a$b.html', 'c$d.html', 'e$f.html' ], 'a $ in a target, said three ways') or diag $@;
+		[ 'a$b.html', 'c$d.html', 'e$f.html' ], 'a $ in a target, represented by three escape forms') or diag $@;
 	$dir = project({ MANIFEST => $manifest, 'Makefile.in' => "a\$b.html: \${a}/\n\ttrue\n" });
 	ok(!eval { plan_of($dir) } && $@ =~ /`a\$b\.html': target is not preceded by a legal prefix/,
 		'... but a lone $ is a tree we do not know') or diag $@;
@@ -839,7 +839,7 @@ SKIP: {
 			or diag $@;
 	}
 	my %emit = ( %{ $plan || {} }, prog => 'test', clean => [], dirs => [], goals => [] );
-	# _text spells names as the file system does.  Here that is UTF-8.
+	# _text encodes names with the file system encoding.  Here that is UTF-8.
 	my $emit = sub { my $t = eval { $_[0]->_text(\%emit) }; defined $t ? Encode::decode('UTF-8', $t) : undef; };
 	like($emit->('RdKw::WwW::SiteConf::Builder::Gmake'),
 		qr/^site\/a\.html: html\/a\.html x d\\ x d\\#h d\x{1F600} d\/y site\/\.ok$/m,
@@ -903,7 +903,7 @@ SKIP: {
 	like($@, qr/out of tree/, 'a spaced source cannot escape the source tree');
 }
 
-# --- what each generator cannot name, it says so
+# --- generators reject unrepresentable names
 {
 	require RdKw::WwW::SiteConf::Builder::Gmake;
 	my %gmake = (
@@ -941,7 +941,7 @@ SKIP: {
 			&& $@ =~ /\AE: make cannot name .*GNU Make can/s, "make cannot, GNU Make can: target `" . escape_dep($name) . "'");
 	}
 	{
-		# Spelled as the file system does.  Here that is UTF-8.
+		# Encode with the file system encoding, which is UTF-8 here.
 		local $RdKw::I18N::CodeSets::LOCALE =
 			RdKw::I18N::CodeSets->locale->new(filesys => 'UTF-8');
 		is(RdKw::WwW::SiteConf::Builder::Make->_name("a+b,c\x{e9}\x{a0}%\\d"),

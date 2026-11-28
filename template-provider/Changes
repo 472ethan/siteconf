@@ -6,8 +6,7 @@ Revision history of WwW-GenGenLib-Template-Provider
      mostly written by Claude... but what else is new eh.)
 
     + RdKw::WwW::GenGenLib::Template::Provider: a Template
-      Toolkit provider that names files as RdKw::I18N::CodeSets
-      says (filesys of its locale), and knows what the source
+      Toolkit provider that encodes file names according to RdKw::I18N::CodeSets (filesys of its locale), and knows what the source
       declares in its header, and what those declare in
       theirs (walk_deps):
         ALLOW_DEPS (on): what is declared may be loaded, even
@@ -22,9 +21,9 @@ Revision history of WwW-GenGenLib-Template-Provider
       compared with the declarations after canonpath.
       A ${U+...} in a declaration is a character, not a
       variable, and RELATIVE_DEPS and ABSOLUTE_DEPS look at
-      what it spells: ${U+002E}${U+002E}/ is ../ to them.
+      its decoded value: ${U+002E}${U+002E}/ is ../ to them.
 
-    + Messages say what is wrong (undeclared dependency:
+    + Messages describe the error (undeclared dependency:
       `file'), and not how to fix it; and name a file as a
       header would too, after it, if one of the PREFIXES
       leads there: `site/x' (${a}/x), escaped so that it is
@@ -43,6 +42,6 @@ Revision history of WwW-GenGenLib-Template-Provider
       for NAME, and whether they may: (path, undef), or
       (undef, what is wrong), or nothing if it is not there.
 
-    - Tests say what they say as the locale does (\x{...}
-      where it cannot), not with a Wide character warning.
-    * Why something failed is said with %m of diag, not "$!".
+    - Tests encode diagnostics using the locale encoding, escaping
+      unrepresentable characters as \x{...} to avoid Wide character warnings.
+    * System errors are formatted with %m of diag instead of "$!".

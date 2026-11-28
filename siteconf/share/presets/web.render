@@ -79,10 +79,8 @@ my %S = load_state($B);
 my ($D, $O) = @S{qw( config option )};
 
 #
-# Find ourselves from the dependency graph declarations.
-# This pattern is purely symbolic, though we also accept
-# literal spelling, since some people like to treat ${a}
-# as a predefined constant (like how ${A} is).
+# Locate the page from its HAVE declaration.  Accept either a symbolic
+# ${a} prefix or the configured source directory.
 #
 my %I = read_deps($apath);
 defined $I{HAVE} or die status 0, $cs->tagmsg(E => $cs->diag(__(
