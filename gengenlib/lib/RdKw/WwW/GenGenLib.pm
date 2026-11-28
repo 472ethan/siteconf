@@ -639,7 +639,6 @@ my $header_field = qr{
 	# Other non-punct comment labels.
 	[ \t]*
 	(?:
-	| "			# pre-Vim9 Vimscript
 	| NB\.			# J
 	| BTW			# LOLCODE
 	) |
@@ -659,6 +658,7 @@ my $header_field = qr{
 	|	\*		# C89/ANSI/K&R /* ... */
 	|	//		# C++, Java, C99 line-comment
 	|	--		# lua, SQL (also covers SGML!)
+	|	"		# pre-Vim9 Vimscript (and roff .\")
 	|	%		# TeX, lilypond
 	|	::		# DOS batch, the empty label?
 				# This one is powerful beyond DOS,
