@@ -57,6 +57,9 @@ Revision history of WwW-GenGenLib
         white space of any script, controls, format characters
         and `:#%$\', not beginning with a hyphen (it was a letter
         or digit, then [-\w.+]).
+    *** read_deps actually requires the space after the colon.
+        (This has been actually been just a bug though, so that
+        "vim:set ft=tt2html:" shouldn't initiate a header.)
     + read_deps: JUST-NEED and JUST-WANT are fields (HAVE, NEED
       and WANT were the only ones): a name whose header is not
       read.  A line that has one begins a header now.
