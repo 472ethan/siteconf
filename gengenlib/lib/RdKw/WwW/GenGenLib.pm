@@ -672,6 +672,7 @@ sub read_deps
 	my $missing_ok = $opt{forgive_missing};
 	my $prog = _getprog(\%opt, 'read_deps');
 	my $onit = 0;
+	my $nosy = defined $opt{sniff} ? $opt{sniff} : 31;
 	my %I = ();
 	my $L = $opt{lines} || {};
 	%$L = ();
@@ -695,7 +696,7 @@ sub read_deps
 			# and HAVE in any other case) is skipped: it does not
 			# end the header, nor does it begin one.
 			unless ($type =~ /\A(?:HAVE|PATH|WANT|NEED|JUST|JUST-WANT|JUST-NEED)\z/) {
-				last if !$onit and $. >= 32;
+				last if !$onit && ($nosy && $. > $nosy);
 				next;
 			}
 			# Names are split at blanks (space and tab), and only
@@ -707,7 +708,7 @@ sub read_deps
 				: /\G[\t ]*([^\t :]+)/gc;
 			$onit = 1;
 			next unless @list;
-			# (JUST is JUST-NEED, as it is in Makefile.in)
+			# JUST is short for JUST-NEED, as it is in Makefile.in.
 			$type = 'JUST-NEED' if $type eq 'JUST';
 
 			if ($type eq 'PATH') {
@@ -737,7 +738,7 @@ sub read_deps
 		# Not a header line: that is the end of it,
 		# or we never found one, and it is a long
 		# way down to look for one.
-		last if $onit or $. >= 32;
+		last if $onit || ($nosy && $. > $nosy);
 	}
 
 	if ($fh->error()) {
