@@ -662,7 +662,12 @@ my $header_field = qr{
 	([A-Za-z._-]+)		# The field: any name, in any case (ours
 				# are HAVE, PATH, NEED, WANT, JUST and
 				# JUST-NEED/WANT, and only so)
-	[\t ]* : [\t ]+		# ... and then the list (started by ": ")
+	[\t ]* :		# ... mandatory starting with ":"
+	(?=			# with exceptions for:
+	$			#   * EOL termination;
+	| :			#   * Explicit self-termination (e.g. `WANT::');
+	| [\t ]+		# ... require mandatory space forecast
+	)			# the start of this dependency list.
 }x;
 
 sub read_deps
