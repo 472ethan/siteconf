@@ -6,7 +6,7 @@ use utf8;
 use 5.006;
 use strict;
 use warnings;
-use Test::More tests => 144;
+use Test::More tests => 145;
 use FindBin;
 use lib "$FindBin::Bin/lib";
 use TestConsole;
@@ -116,9 +116,11 @@ HTML
 		'names split at blanks only');
 	$f = spew('crlf', "# HAVE: a\r\n# NEED: b c\r\n");
 	is_deeply({ read_deps($f) }, { HAVE => 'a', NEED => [qw( b c )] }, 'CRLF');
-	$f = spew('later', "x = 1  # NEED: a.html  -- why b\n");
+	$f = spew('later', "[% # NEED: a.html  -- why b\n");
 	is_deeply({ read_deps($f) }, { NEED => [qw( a.html -- why b )] },
 		'the first comment that works is the one');
+	$f = spew('code', "x = 1  # NEED: a.html\n");
+	is_deeply({ read_deps($f) }, {}, 'a comment after code is not a header line');
 	$f = spew('modeline', "<!-- NEED: to-get-some-sleep: -->\n"
 		. "/*** WANT: evil\${U+0020}file: ***/\n"
 		. "[%# HAVE: \${a}/abc :  # Or even this; but this just seems -%]\n");
