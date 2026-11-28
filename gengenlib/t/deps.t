@@ -6,7 +6,7 @@ use utf8;
 use 5.006;
 use strict;
 use warnings;
-use Test::More tests => 154;
+use Test::More tests => 156;
 use FindBin;
 use lib "$FindBin::Bin/lib";
 use TestConsole;
@@ -275,6 +275,73 @@ call writefile([
 qa!
 vim
 	is_deeply({ read_deps($f) }, { HAVE => 'page.vim', 'NEED' => [ 'vim' ] }, 'header in LOLCODE');
+
+	# *roff comments are covered under Vimscript's
+	# comment-character.
+	#
+	# I am going to hard-code $0 so tests don't fail
+	# because we got relocated to somewhere weird....
+	$f = spew('main.ms', <<\roff);
+.\" HAVE: main.ms
+
+.TL
+Hello from troff!
+.AU
+t/deps.t
+.AB
+A little test document demonstrating the Unix
+typesetting system.
+.AE
+.SH
+Introduction
+.PP
+This document is written in the roff typesetting
+language using the ms macro package.
+You can compile it with the following command:
+.RS
+.LP
+.nf
+\fB$ groff \-ms \-Tpdf \fImain\fB.ms > \fImain\fB.pdf\fP
+.fi
+.RE
+.PP
+Replace \fImain\fP with the name of this document.
+roff
+	is_deeply({ read_deps($f) }, { HAVE => 'main.ms' }, 'header in roff');
+
+	$f = spew('page.cob', <<\COBOL);
+      *>* HAVE: page.cob
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PAGE.
+
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 TAG-NAME PIC X(16).
+       01 TAG-BODY PIC X(128).
+
+       PROCEDURE DIVISION.
+           DISPLAY '<!DOCTYPE html>'
+           DISPLAY '<html lang="en"><body>'
+
+           MOVE 'h1' TO TAG-NAME
+           MOVE 'Hello from COBOL' TO TAG-BODY
+           PERFORM PRINT-TAG
+
+           MOVE 'p' TO TAG-NAME
+           MOVE 'A little test page.' TO TAG-BODY
+           PERFORM PRINT-TAG
+
+           DISPLAY '</body></html>'
+           STOP RUN.
+
+       PRINT-TAG.
+           DISPLAY '<' FUNCTION TRIM(TAG-NAME) '>'
+               FUNCTION TRIM(TAG-BODY)
+               '</' FUNCTION TRIM(TAG-NAME) '>'.
+COBOL
+
+	is_deeply({ read_deps($f) }, { HAVE => 'page.cob' }, 'header in COBOL (via *)');
 }
 
 # --- read_deps: other people's fields, and what a name is
