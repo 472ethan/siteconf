@@ -563,8 +563,9 @@ first line that is not another header line.  For this reason,
 you won't see my evil desires following the TT2 closing tag...
 
 A header line is a comment (in any of the styles listed in the
-source, after anything at all, as in C<x = 1  # NEED: ...>), blanks, a field
-name and a colon.  The fields are C<HAVE>, C<PATH>, C<NEED>, C<WANT>,
+source, after nothing but blanks and punctuation, as in C<[%- # NEED: ...>),
+blanks, a field name and a colon.  A comment after code, as in
+C<x = 1  # NEED: ...>, is not a header line.  The fields are C<HAVE>, C<PATH>, C<NEED>, C<WANT>,
 C<JUST-NEED> (or C<JUST>) and C<JUST-WANT>, in capitals; a field of any other name (C<USE:>, C<vim:>, C<Have:>)
 is someone else's, and is skipped: it neither ends the header nor
 begins one.  The names a field lists are separated by blanks (spaces
@@ -626,9 +627,13 @@ The I<prog> and I<lines> options were added in 0.0100.
 # name and a colon.  What other tools put in their headers looks like
 # this too, and should, so that the one does not end the other's.
 my $header_field = qr{
-	\A .*?			# anything at all before the comment,
-				# as in `x = 1  # NEED: ...' -- but stop
-				# first comment that works is the one,
+	\A [\t !-/:-\@\[-`\{-~]*?	# Only blanks and ASCII punctuation
+				# come before the comment, as in `[%- #'.
+				# Code does not, so `x = 1  # NEED: ...'
+				# is not a header line.  The \{ keeps the
+				# qr{} balanced.
+				#
+				# The first comment that works is the one,
 				# so we're not chasing the comments after
 				# this comment.
 	(?:
