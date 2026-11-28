@@ -6,7 +6,7 @@ use utf8;
 use 5.006;
 use strict;
 use warnings;
-use Test::More tests => 145;
+use Test::More tests => 154;
 use FindBin;
 use lib "$FindBin::Bin/lib";
 use TestConsole;
@@ -85,7 +85,7 @@ HTML
 	like(eval { read_deps($f); 1; } ? '' : $@, qr/line 2: more than one PATH/, 'two PATHs');
 }
 
-# --- read_deps: BASIC and DOS
+# --- read_deps: comment characters
 {
 	for my $head ("REM HAVE: a\nREM NEED: b\n", "rem HAVE: a\nrem NEED: b\n",
 		"\@REM HAVE: a\n\@REM NEED: b\n", ":: HAVE: a\n:: NEED: b\n",
@@ -94,8 +94,187 @@ HTML
 		is_deeply({ read_deps($f) }, { HAVE => 'a', NEED => ['b'] },
 			'header in ' . (split ' ', $head)[0]);
 	}
-	my $f = spew('remark', "REMEMBER HAVE: a\n");
+	my $f = spew('remark', "REMEMBER HAVE: a\nTHEOREM NEED: b\n");
 	is_deeply({ read_deps($f) }, {}, 'REM is a word');
+
+	# New additions!
+	$f = spew('page.fs', <<\Forth);
+\ HAVE: page.fs
+
+: heading ( c-addr u -- )
+    ." <h1>" type ." </h1>" cr ;
+
+: paragraph ( c-addr u -- )
+    ." <p>" type ." </p>" cr ;
+
+." <!DOCTYPE html>" cr
+.\" <html lang=\"en\"><body>" cr
+
+s" Hello, world!" heading
+s" Generated using Forth." paragraph
+
+." </body></html>" cr
+
+bye
+Forth
+	is_deeply({ read_deps($f) }, { HAVE => 'page.fs' }, 'header in Forth');
+
+	$f = spew('page.d', <<\D);
+/+
+ + HAVE: page.d
+ +/
+
+import std.stdio;
+
+auto tag(T)(T name, T body, T attrs = "")
+{
+    return "<" ~ name ~ attrs ~ ">\n"
+        ~ body ~ "\n"
+        ~ "</" ~ name ~ ">";
+}
+
+void main()
+{
+    writeln("<!DOCTYPE html>");
+    writeln(tag("html",
+        tag("body",
+            tag("h1", "Hello from D") ~
+            tag("p", "A little test page.")),
+        " lang=\"en\""));
+}
+D
+	is_deeply({ read_deps($f) }, { HAVE => 'page.d' }, 'header in Forth');
+
+	$f = spew('page.m4', <<\m4);
+dnl HAVE: page.m4
+divert(-1)
+dnl Define our macros in uppercase, so that they
+dnl look different from the lowercase HTML tags
+dnl enough that m4 doesn't recursively expand them.
+define(`H1', `<h1>$1</h1>')
+define(`P', `<p>$1</p>')
+define(`HTML', `<html lang="en">
+<body>
+$1
+</body>
+</html>')
+divert(0)dnl
+HTML(`H1(`Hello from m4')
+P(`A little test page.')')
+m4
+	is_deeply({ read_deps($f) }, { HAVE => 'page.m4' }, 'header in m4');
+
+	$f = spew('page.f', <<\FORTRAN);
+! HAVE: page.f
+
+      PROGRAM PAGE
+      IMPLICIT NONE
+
+      PRINT '(A)', '<!DOCTYPE html>'
+      PRINT '(A)', '<html lang="en"><body>'
+      PRINT '(A)', TAG('h1', 'Hello from Fortran')
+      PRINT '(A)', TAG('p', 'A little test page.')
+      PRINT '(A)', '</body></html>'
+
+      CONTAINS
+
+      FUNCTION TAG(NAME, BODY) RESULT(HTML)
+      CHARACTER(*) :: NAME, BODY
+      CHARACTER(2*LEN(NAME)+LEN(BODY)+5) :: HTML
+
+      HTML = '<' // NAME // '>' // BODY // '</' // NAME // '>'
+      END FUNCTION
+
+      END PROGRAM
+FORTRAN
+	is_deeply({ read_deps($f) }, { HAVE => 'page.f' }, 'header in Fortran (free-form)');
+
+	$f = spew('PAGE.BAS', join '', map { "$_\012\015" }
+		'10 REM HAVE: PAGE.BAS',
+		'20 PRINT "<!DOCTYPE html>"',
+		'30 PRINT "<html lang=";CHR$(34);"en";CHR$(34);"><body>"',
+		'40 T$="h1": B$="Hello from BASIC": GOSUB 100',
+		'50 T$="p": B$="A little test page.": GOSUB 100',
+		'60 PRINT "</body></html>"',
+		'70 END',
+		'80 PRINT "<";T$;">";B$;"</";T$;">"',
+		'90 RETURN',
+	);
+	is_deeply({ read_deps($f) }, { HAVE => 'PAGE.BAS' }, 'header in BASIC (numbered lines)');
+
+	$f = spew('page.apl', <<\APL);
+⍝ HAVE: page.apl
+⍝ Run with GNU APL: apl --noSV --silent --noCIN --noCONT --OFF -f page.apl
+
+∇ Z←NAME TAG BODY
+  Z←'<',NAME,'>',BODY,'</',NAME,'>'
+∇
+
+⎕←'<!DOCTYPE html>'
+⎕←'<html lang="en"><body>'
+⎕←'h1' TAG 'Hello from APL'
+⎕←'p' TAG 'A little test page.'
+⍞←'</body></html>'
+)OFF
+APL
+	is_deeply({ read_deps($f) }, { HAVE => 'page.apl' }, 'header in APL');
+
+	$f = spew('page.ijs', <<\J);
+NB. HAVE: page.ijs
+
+tag =: 4 : 0
+    '<',x,'>',y,'</',x,'>'
+)
+
+echo '<!DOCTYPE html>'
+echo '<html lang="en"><body>'
+echo 'h1' tag 'Hello from J'
+echo 'p' tag 'A little test page.'
+echo '</body></html>'
+
+exit 0
+J
+	is_deeply({ read_deps($f) }, { HAVE => 'page.ijs' }, 'header in J');
+
+	$f = spew('page.lol', <<\LOL);
+BTW I HAVE: page.lol
+BTW I DONT-HAVE: page.html :(
+BTW I JUST-NEED: your-SOUL :)
+
+HAI 1.2
+    HOW IZ I TAG YR NAME AN YR BODY
+        FOUND YR SMOOSH "<" AN NAME AN ">" AN BODY AN "</" AN NAME AN ">" MKAY
+    IF U SAY SO
+
+    VISIBLE "<!DOCTYPE html>"
+    VISIBLE "<html lang=:"en:"><body>"
+    VISIBLE I IZ TAG YR "h1" AN YR "Hello from LOLCODE" MKAY
+    VISIBLE I IZ TAG YR "p" AN YR "A little test page." MKAY
+    VISIBLE "</body></html>"
+KTHXBYE
+LOL
+	is_deeply({ read_deps($f) }, { HAVE => 'page.lol', 'JUST-NEED' => [ 'your-SOUL' ] }, 'header in LOLCODE');
+
+	$f = spew('page.vim', <<\vim);
+"     ME HAVE: page.vim
+"     ME NEED: vim
+" RUN ME WITH: vim -N -n -es -u NONE -i NONE -S page.vim > page.html
+
+function! Tag(name, body)
+    return '<' . a:name . '>' . a:body . '</' . a:name . '>'
+endfunction
+
+call writefile([
+    \ '<!DOCTYPE html>',
+    \ '<html lang="en"><body>',
+    \ Tag('h1', 'Hello from Vimscript'),
+    \ Tag('p', 'A little test page.'),
+    \ '</body></html>'
+    \ ], '/dev/stdout')
+
+qa!
+vim
+	is_deeply({ read_deps($f) }, { HAVE => 'page.vim', 'NEED' => [ 'vim' ] }, 'header in LOLCODE');
 }
 
 # --- read_deps: other people's fields, and what a name is
@@ -123,7 +302,7 @@ HTML
 	is_deeply({ read_deps($f) }, {}, 'a comment after code is not a header line');
 	$f = spew('modeline', "<!-- NEED: to-get-some-sleep: -->\n"
 		. "/*** WANT: evil\${U+0020}file: ***/\n"
-		. "[%# HAVE: \${a}/abc :  # Or even this; but this just seems -%]\n");
+		. "[%# HAVE: \${a}/abc :  # ... but I secretly HAVE: NOTHING >:) -%]\n");
 	is_deeply({ read_deps($f) }, { NEED => ['to-get-some-sleep'],
 		WANT => ['evil${U+0020}file'], HAVE => '${a}/abc' },
 		'a colon ends the names, touching or not: block comments');
