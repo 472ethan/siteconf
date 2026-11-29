@@ -63,7 +63,7 @@ sub _status { $! = 0; $? = shift; @_; }
 
 our @EXPORT_OK = qw(
 	read_make write_make write_file load_state
-	write_mdir
+	parse_opts write_mdir
 	read_deps norm_deps norm_dep subs_deps subs_dep
 	escape_vars escape_var
 	escape_deps escape_dep
@@ -482,11 +482,66 @@ sub load_state
 	%S;
 }
 
-sub parse_defs
+sub parse_opts
 {
-	my ($D, %opt) = @_;
-	my $prog = _getprog(\%opt, 'parse_defs');
-	...;
+	my ($Ov, $arg, $s, $Od, %opt) = @_;
+	my $prog = _getprog(\%opt, 'parse_opts');
+	my $me = "-$s";
+	# -S -D -O is a full RESET.
+	if (!length $arg) {
+		%$O = map {( $_ => undef )} keys %$Od;
+		return $me;
+	}
+	my ($name, $value) = split(/=/, $arg, 2);
+	$name =~ /\A\w+(?:[.\/]\w+)*\z/ or die $cs->tagmsg($prog
+		=> $cs->diag(__("%s: bad identifier", %s)));
+	$name =~ tr|.|/|;
+	# Fast path: setting on an existing key
+	if (defined $O->{$name} && defined $value) {
+		$O->{$name} = $value;
+		return "$me$name=$value";
+	}
+	if (!defined $value) {
+		foreach (_o_kids($name, $O), $name) {
+			if (exists $Od->{$_}) {
+				undef $O->{$_};
+			} else {
+				delete $O->{$_};
+			}
+		}
+		return "$me$name";
+	}
+	foreach (_o_parents($name), _o_kids($name, $O, $Od)) {
+		defined $O->{$_} and
+			die $cs->tagmsg($prog => $cs->diag(__(
+				"%s: %q conflicts with defined name %q",
+				$me, $name, $_)));
+		exists $Od->{$_} and
+			die $cs->tagmsg($prog => $cs->diag(__(
+				"%s: %q conflicts with reserved name %q",
+				$me, $name, $_)));
+	}
+	$O->{$name} = $value;
+	return "$me$name=$value";
+}
+
+sub _o_parents
+{
+	my ($name) = @_;
+	my @parents;
+	while ($name =~ s/\/[^\/]+\z//) {
+		push @parents, $name;
+	}
+	push @parents, $name if @parents;
+	@parents;
+}
+
+sub _o_kids
+{
+	my $name = shift;
+	my %once;
+	# Help keep %once small!
+	grep { /\A\Q$name\E\// && !$once{$_}++ } map { keys %$_ } @_;
 }
 
 sub write_mdir
