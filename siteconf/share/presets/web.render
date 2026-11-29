@@ -39,7 +39,7 @@ use RdKw::I18N::CodeSets ();
 use RdKw::L10N::TextDomain ':module' => 'RdKw::WwW::SiteConf::L10N';
 
 use Getopt::Long qw( GetOptions );
-use RdKw::WwW::GenGenLib 0.0100 qw( read_deps load_state
+use RdKw::WwW::GenGenLib 0.01_00 qw( read_deps load_state
 	norm_deps subs_deps uproot );
 @USE_GENLIB@
 use Template;

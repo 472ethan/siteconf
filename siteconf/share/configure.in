@@ -48,13 +48,9 @@ BEGIN {
 	}
 }
 
-# siteconf 0.03 does not support Unicode-less
-# GenGenLib.pm, so this is a hard requirement.
-use RdKw::WwW::GenGenLib 0.0100 qw( read_make write_make );
-
-# Initialize locale and gettext.
 use RdKw::I18N::CodeSets ();
 use RdKw::L10N::TextDomain ':module' => 'RdKw::WwW::SiteConf::L10N';
+use RdKw::WwW::GenGenLib 0.01_00 qw( read_make write_make );
 
 my ($cs, $me, $offset);
 

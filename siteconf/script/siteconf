@@ -457,7 +457,7 @@ our $GENLIB_NEW = '0.0203';
 our $GENLIB_URI = '0.0300';
 # GenGenLib that is locale-aware (and has norm_deps, subs_deps and
 # uproot): what configure and render are written for, and no older
-our $GENGENLIB_MIN = '0.0100';
+our $GENGENLIB_MIN = '0.01_00';
 # Our preferred provider, if (and only if) the user requests it via -M
 our $PROVIDER = 'RdKw::WwW::GenGenLib::Template::Provider';
 
