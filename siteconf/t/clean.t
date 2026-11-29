@@ -12,6 +12,7 @@ use File::Temp qw( tempdir );
 BEGIN { $ENV{LANGUAGE} = 'C'; }
 use RdKw::WwW::GenGenLib qw( write_make );
 use RdKw::WwW::SiteConf;
+use RdKw::WwW::SiteConf::Builder ();
 use RdKw::WwW::SiteConf::Builder::Make;
 
 # A project with the goals `all' (a.css, d/b.css) and `small' (a.css).
@@ -168,9 +169,9 @@ sub makefile { $_[0]{prog} = "test"; RdKw::WwW::SiteConf::Builder::Make->_text($
 	cmp_ok(@$small, '>', @rm, '... and so more lines');
 	is(scalar(@{ $rm->(arg_max => 0) }), 1, '-Sarg_max=0: one line');
 	is(scalar(@{ $rm->(arg_max => '') }), 1, '-Sarg_max=: one line');
-	my $auto = RdKw::WwW::SiteConf::arg_max({ arg_max => 'auto' }, 131062);
+	my $auto = RdKw::WwW::SiteConf::Builder::parse_arg_max({ arg_max => 'auto' }, 131062);
 	ok($auto > 0 && $auto <= 131062, "-Sarg_max=auto: $auto, within what Linux takes of one argument");
-	is(RdKw::WwW::SiteConf::arg_max({ arg_max => '007' }), 7, '-Sarg_max=007: 7');
+	is(RdKw::WwW::SiteConf::Builder::parse_arg_max({ arg_max => '007' }), 7, '-Sarg_max=007: 7');
 	ok(!eval { $rm->(arg_max => '-1'); 1; } && $@ =~ /-Sarg_max=-1: expected a number of bytes, or auto/,
 		'-Sarg_max=-1: an error');
 }

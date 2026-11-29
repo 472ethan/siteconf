@@ -24,7 +24,7 @@ sub in_enc
 	local $ENV{SITECONF_CODESETS} = "filesys:$enc,console:ascii";
 	# This parses SITECONF_CODESETS as the script does.
 	open my $fh, '-|', $^X, '-e', "use strict; use warnings;
-		use RdKw::I18N::CodeSets; use RdKw::WwW::SiteConf;
+		use RdKw::I18N::CodeSets; use RdKw::WwW::SiteConf; use RdKw::WwW::SiteConf::Builder;
 		RdKw::I18N::CodeSets->locale->parse_from_env('SITECONF_CODESETS', prog => 't');
 		\n$code" or die "$!";
 	my $out = do { local $/; <$fh>; };
@@ -41,7 +41,7 @@ my %chr = (
 my $try = join ',', map { sprintf 'qq{\\x{%x}}', ord } @chr{qw( hyo chou wave a yen )};
 my $out = in_enc('cp932', <<"CODE");
 for my \$s ($try, 'plain/name.html') {
-	my \$b = eval { RdKw::WwW::SiteConf::fs_text(\$s, 'here') };
+	my \$b = eval { RdKw::WwW::SiteConf::Builder::fs_text(\$s, 'here') };
 	print defined \$b ? "ok\\n" : "no: \$@";
 }
 CODE
@@ -56,7 +56,7 @@ is(scalar(() = $out =~ /^ok$/mg), 2, '... and nothing else, nor ASCII, is refuse
 
 # A stateful encoding represents a character with an ESC, among others
 $out = in_enc('iso-2022-jp', <<'CODE');
-my $b = eval { RdKw::WwW::SiteConf::fs_text("\x{3042}", 'here') };
+my $b = eval { RdKw::WwW::SiteConf::Builder::fs_text("\x{3042}", 'here') };
 print defined $b ? "ok\n" : "no: $@";
 CODE
 like($out, qr/^no: .*here: U\+3042 is encoded as 0x1B .* in file system encoding \(iso-2022-jp\), which contains ASCII metacharacters$/,
@@ -71,7 +71,7 @@ my @run = (
 	[ word => "a\$b\x{30FC}", 'here' ],
 );
 binmode STDOUT;
-print RdKw::WwW::SiteConf::recipe_bytes(\@run);
+print map { @$_ } RdKw::WwW::SiteConf::Builder::recipe_to_make([ \@run ]);
 CODE
 is(hex_of($out), hex_of("'\x95\x5c'\\''\x82\xa0' 'a\$\$b\x81\x5b'"),
 	'a word is quoted by bytes, and a $ is $$') or diag hex_of($out);
@@ -90,7 +90,7 @@ is(hex_of($out), hex_of("'\x95\x5c'\\''\x82\xa0' 'a\$\$b\x81\x5b'"),
 $out = in_enc('iso-2022-jp', <<'CODE');
 binmode STDOUT;
 my $s = "\x{3042}'\x{4e9c}";
-print RdKw::WwW::SiteConf::recipe_bytes([ [ word => $s, 'here' ] ]);
+print map { @$_ } RdKw::WwW::SiteConf::Builder::recipe_to_make([ [ [ word => $s, 'here' ] ] ]);
 CODE
 {
 	(my $sh = $out) =~ s/\$\$/\$/g;
@@ -106,14 +106,14 @@ CODE
 # variable that is not quoted
 $out = in_enc('cp932', <<'CODE');
 binmode STDOUT;
-print RdKw::WwW::SiteConf::recipe_bytes([ [ text => "echo \"\x{8868}\"", 'Makefile.in line 3' ] ]);
+print map { @$_ } RdKw::WwW::SiteConf::Builder::recipe_to_make([ [ [ text => "echo \"\x{8868}\"", 'Makefile.in line 3' ] ] ]);
 CODE
 is(hex_of($out), hex_of("echo \"\x95\x5c\""), 'text is bytes as it is, whatever they are') or diag $out;
 
 # What it does for UTF-8 (every byte of a character is above ASCII)
 $out = in_enc('UTF-8', <<'CODE');
 binmode STDOUT;
-print RdKw::WwW::SiteConf::fs_text("\x{8868}\x{30FC}\x{FF5E}\x{1F600}", 'here');
+print RdKw::WwW::SiteConf::Builder::fs_text("\x{8868}\x{30FC}\x{FF5E}\x{1F600}", 'here');
 CODE
 is($out, Encode::encode('UTF-8', "\x{8868}\x{30FC}\x{FF5E}\x{1F600}"), 'UTF-8 is as it was');
 

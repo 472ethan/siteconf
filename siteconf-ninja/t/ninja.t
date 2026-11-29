@@ -4,24 +4,37 @@
 
 use strict;
 use warnings;
-use Test::More tests => 19;
+use Test::More tests => 25;
 # Pin LANGUAGE to C so gettext does not translate the messages matched below.
 BEGIN { $ENV{LANGUAGE} = 'C'; }
+use RdKw::WwW::SiteConf::Builder ();
 use RdKw::WwW::SiteConf::Builder::Ninja;
 
-sub cmd { RdKw::WwW::SiteConf::Builder::Ninja::_command($_[0]); }
+# cmd renders logical lines.  Each is a list of runs, and a string in it
+# is a text run.
+sub cmd
+{
+	my @line = map { [ map { ref $_ ? $_ : [ text => $_, 'x' ] } @$_ ] } @_;
+	RdKw::WwW::SiteConf::Builder::Ninja::_command(
+		RdKw::WwW::SiteConf::Builder::recipe_to_shell(\@line));
+}
 
-is(cmd("\tcp a b\n"), '( cp a b )', 'one line');
-is(cmd("\tcd x\n\tls\n"), '( cd x ) && ( ls )',
+is(cmd(['cp a b']), '( cp a b )', 'one line');
+is(cmd(['cd x'], ['ls']), '( cd x ) && ( ls )',
 	'lines are commands of their own: cd does not carry over');
-is(cmd("\t\@echo hi\n"), '( echo hi )', '@ is dropped');
-is(cmd("\t-rm x\n\ttrue\n"), '( ( rm x ) || true ) && ( true )',
+is(cmd(['@echo hi']), '( echo hi )', '@ is dropped');
+is(cmd(['-rm x'], ['true']), '( ( rm x ) || true ) && ( true )',
 	'- ignores failure, and only of that line');
-is(cmd("\tsed 's:a:b:' \\\n\t\ta > b\n"), "( sed 's:a:b:' \ta > b )",
-	'a backslash joins lines (make drops one tab)');
-is(cmd("\tsed 's:\$\$:x:' a\n"), q{( sed 's:$$:x:' a )}, '$$ is $ for the shell and for ninja');
-is(cmd(""), '', 'nothing');
-is(cmd("\n\t\n"), '', 'blank lines');
+is(cmd(['@- +rm x']), '( ( rm x ) || true )', 'any run of @, - and +');
+is(cmd([ [ text => '@', 'NOECHO' ], [ text => '-rm x', 'x' ] ]), '( ( rm x ) || true )',
+	'... also from a variable, as ${NOECHO} would be');
+is(cmd([ [ word => '-n', 'x' ], ' x' ]), '( -n x )', '... but never from a :Q word');
+is(cmd([ "sed 's:a:b:'", [ fold => " \\\n", 'x' ], "\ta > b" ]), "( sed 's:a:b:' \ta > b )",
+	'a fold joins lines, and keeps its blanks');
+is(cmd(["sed 's:\$\$:x:' a"]), q{( sed 's:$$:x:' a )}, '$$ is $ for the shell, and $$ for ninja');
+is(cmd([ 'echo ', [ word => 'a$b', 'x' ] ]), q{( echo 'a$$b' )}, '... and so is the $ of a word');
+is(cmd(), '', 'nothing');
+is(cmd([''], ['  ']), '', 'blank lines');
 
 my $plan = {
 	prog => 'test', D => { e => '.ok' },
@@ -30,9 +43,12 @@ my $plan = {
 	node => { x => { bpath => 'site/x', recipe => [], deps => ['in/x'] } },
 };
 ok(!eval { RdKw::WwW::SiteConf::Builder::Ninja->_text($plan); 1; }, 'no recipe, no build');
-like($@, qr/no recipe/, '... reports the error');
+like($@, qr/\bx: empty recipe/, '... reports the error');
+$plan->{node}{x}{recipe} = [ [ [ word => "a\nb", 'x' ] ] ];
+ok(!eval { RdKw::WwW::SiteConf::Builder::Ninja->_text($plan); 1; }, 'a line feed from an expansion');
+like($@, qr/\bx: vertical space in recipe/, '... is vertical space in the recipe');
 
-$plan->{node}{x}{recipe} = [ [ text => "\tcp \$< \$\@\n", 'x' ] ];
+$plan->{node}{x}{recipe} = [ [ [ text => 'cp in/x site/x', 'x' ] ] ];
 $plan->{node}{x}{deps} = [ 'in/x', 'a b', 'site/.ok' ];
 $plan->{dirs} = [ { dir => 'site', marker => 'site/.ok', deps => [] } ];
 my $text = RdKw::WwW::SiteConf::Builder::Ninja->_text($plan);
@@ -56,7 +72,7 @@ like(RdKw::WwW::SiteConf::Builder::Ninja->_text($plan),
 $plan->{opt} = { mkpath => 1 };
 $text = RdKw::WwW::SiteConf::Builder::Ninja->_text($plan);
 unlike($text, qr/mkdir_marker|\.ok/, '-Smkpath=1: no markers');
-like($text, qr/^  command = mkdir -p -- site && \( cp \$< \$\@ \)$/m, '... and the command makes its directory');
+like($text, qr/^  command = mkdir -p -- site && \( cp in\/x site\/x \)$/m, '... and the command makes its directory');
 $plan->{opt} = { mkpath => 1, cmd_mkdir_p => '@mkdir -p $v' };
 like(RdKw::WwW::SiteConf::Builder::Ninja->_text($plan), qr/^  command = \@mkdir -p \$\$v site && /m,
 	'-Scmd_mkdir_p: as it is (ninja has no prefix to read)');

@@ -5,7 +5,7 @@ README
 lib/RdKw/WwW/SiteConf.pm
 lib/RdKw/WwW/SiteConf/Configure.pod
 lib/RdKw/WwW/SiteConf/Render.pod
-lib/RdKw/WwW/SiteConf/Builder.pod
+lib/RdKw/WwW/SiteConf/Builder.pm
 lib/RdKw/WwW/SiteConf/Builder/Bmake.pm
 lib/RdKw/WwW/SiteConf/Builder/Gmake.pm
 lib/RdKw/WwW/SiteConf/Builder/Make.pm

@@ -12,7 +12,8 @@ my $plan = {
 	prog => 'test', dirs => [], order => ['x'],
 	goals => [ { name => 'all', files => ['x'] } ],
 	node => { x => { bpath => $name, deps => ['input'], recipe => [
-		[ text => "\t-false\n\tcd /\n\tcat input > " ], [ word => $name ],
+		[ [ text => '-false' ] ], [ [ text => 'cd /' ] ],
+		[ [ text => 'cat input > ' ], [ word => $name ] ],
 	] } },
 };
 my ($file) = $backend->emit($plan, 'dodo.py');

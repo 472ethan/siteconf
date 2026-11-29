@@ -4,7 +4,7 @@
 
 use strict;
 use warnings;
-use Test::More tests => 255;
+use Test::More tests => 258;
 use FindBin;
 use lib "$FindBin::Bin/lib";
 
@@ -18,10 +18,15 @@ use TestPaths qw( fs_surprise );
 use TestDiag qw( fold );
 use RdKw::WwW::GenGenLib qw( write_make escape_dep );
 use RdKw::WwW::SiteConf;
+use RdKw::WwW::SiteConf::Builder ();
 
 # A recipe (runs) as bytes, which is all of it for a UTF-8 file system and
 # nothing but ASCII
-sub rb { RdKw::WwW::SiteConf::recipe_bytes($_[0]); }
+sub rb
+{
+	join '', map { "\t" . join("\n\t", @$_) . "\n" }
+		RdKw::WwW::SiteConf::Builder::recipe_to_make(@_);
+}
 
 # A project in a directory of its own.  %f is name => contents.
 sub project {
@@ -126,6 +131,31 @@ my $manifest = "MAKE all\n\tNEED a.html\n";
 		eval { plan_of($bad); };
 		like($@, $case->[1], 'continued-rule error identifies the starting line');
 	}
+}
+
+# --- a continuation is a fold run, cut off before expansion: a blank
+# that ${U+0020} expands to is text, and not part of the fold
+{
+	my $dir = project({
+		MANIFEST => $manifest,
+		'Makefile.in' => <<"MK",
+a.html: \${A}/x
+\techo a\${U+0020}\\
+\tb \\
+\t  c \$\$HOME
+MK
+		'html/a.html' => '',
+	});
+	my $rules = RdKw::WwW::SiteConf->new(B => $dir, quiet => 1)->_read_rules;
+	my $recipe = $rules->{'a.html'}{recipe};
+	is_deeply([ map { [ map { [ @$_[0, 1] ] } @$_ ] } @$recipe ], [ [
+		[ text => 'echo a ' ], [ fold => "\\\n" ], [ text => 'b' ],
+		[ fold => " \\\n" ], [ text => '  c $$HOME' ],
+	] ], 'one logical line: the folds hold the blanks written before the backslash');
+	is(rb($recipe), "\techo a b \\\n\t  c \$\$HOME\n",
+		'recipe_to_make: a fold without blanks joins the lines, and one with blanks stays');
+	is_deeply([ RdKw::WwW::SiteConf::Builder::recipe_to_shell($recipe) ],
+		[ [ '', 'echo a b   c $HOME' ] ], 'recipe_to_shell: folds keep their blanks, and $$ is $');
 }
 
 # --- an edge to what we make: it is made, and first

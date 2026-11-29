@@ -4,8 +4,9 @@ use 5.008;
 use strict;
 use warnings;
 
-use RdKw::WwW::SiteConf ();
-our $VERSION = $RdKw::WwW::SiteConf::VERSION;
+use version;
+our $VERSION = '0.03_00';
+$VERSION = version->parse($VERSION);
 
 =head1 NAME
 

@@ -14,6 +14,7 @@ use File::Temp qw( tempdir );
 BEGIN { $ENV{LANGUAGE} = 'C'; }
 use RdKw::WwW::GenGenLib qw( write_make );
 use RdKw::WwW::SiteConf;
+use RdKw::WwW::SiteConf::Builder ();
 
 my %D = ( A => '.', B => '.', a => 'html', b => 'site', c => 'site', X => 'a.b/c.tar.gz d e.', W => 'aa ba', Z => 'a&b', Ya => 'xa$', Yb => 'xa$$', Yc => 'xa', md => '.md', html => '.html', F => 'b.md.md', G => 'c.mdx', Sp => 'my dir/sub dir', Empty => '' );
 my $sc = bless { D => \%D }, 'RdKw::WwW::SiteConf';
@@ -23,7 +24,8 @@ sub s_
 {
 	my @runs;
 	$sc->_subst($_[0], $_[1], 'test', $_[2], \@runs);
-	RdKw::WwW::SiteConf::recipe_bytes(\@runs);
+	my ($line) = RdKw::WwW::SiteConf::Builder::recipe_to_make([ \@runs ]);
+	join "\n\t", @$line;
 }
 
 my @ok = (
@@ -95,7 +97,7 @@ my @ok = (
 	['${W:S/a/X/:R}',   'Xa ba'],
 	['${W:S/a/X/:Q}',   "'Xa ba'"],
 	['${W:S/a/X\}/}',   'X}a ba'],
-	['$$ ${A:Q}/b $',   '$ b $'],
+	['$$ ${A:Q}/b $',   '$$ b $'],    # make's syntax: $$ stays
 );
 
 # dollars: `$$' is a `$', and only a lone one before the delimiter anchors
@@ -221,7 +223,11 @@ for my $c (
 }
 
 # A recipe (runs) as bytes
-sub rb { RdKw::WwW::SiteConf::recipe_bytes($_[0]); }
+sub rb
+{
+	join '', map { "\t" . join("\n\t", @$_) . "\n" }
+		RdKw::WwW::SiteConf::Builder::recipe_to_make(@_);
+}
 
 # --- a recipe is in make's words: what :Q made is the shell's, and its
 # `$' is $$; one from a variable is make's
@@ -243,10 +249,10 @@ sub rb { RdKw::WwW::SiteConf::recipe_bytes($_[0]); }
 		'what :Q made has $$, and only that (once, however deep)');
 	# A :Q is not done yet: it is a word, which the backend quotes
 	# after encoding it as bytes.
-	is_deeply([ map { [ @$_[0, 1] ] } @{ $plan->{node}{a}{recipe} } ], [
-		[ text => "\tx " ], [ word => 'd$l $(x)' ], [ text => ' d$l $(x) ' ],
-		[ word => 'd$l $(x)' ], [ text => ' ' ], [ word => 'a' ], [ text => "\n" ],
-	], 'a recipe is runs of text and words');
+	is_deeply([ map { [ map { [ @$_[0, 1] ] } @$_ ] } @{ $plan->{node}{a}{recipe} } ], [ [
+		[ text => 'x ' ], [ word => 'd$l $(x)' ], [ text => ' d$l $(x) ' ],
+		[ word => 'd$l $(x)' ], [ text => ' ' ], [ word => 'a' ],
+	] ], 'a recipe is lines of runs of text and words, without the tab or the line feed');
 }
 
 # --- recipe_target: a backend may specify ${@} and ${@:Q} (and ${.TARGET})
@@ -262,10 +268,10 @@ sub rb { RdKw::WwW::SiteConf::recipe_bytes($_[0]); }
 		[ target => 'x/y.md', 1 ], [ text => ' x/y' ],
 	], 'recipe_target: ${@} and ${@:Q} are runs of their own');
 	is($sc->{rule_now}{recipe_target}, 'x/y.md', '... and the rule records the target substitution and original path');
-	is(RdKw::WwW::SiteConf::recipe_bytes(\@runs, target => sub { "<$_[0]," . ($_[1] ? 'q' : 'u') . '>' }),
-		'x <x/y.md,u>/<x/y.md,q> x/y', '... which the backend substitutes');
+	is(rb([ \@runs ], target => sub { "<$_[0]," . ($_[1] ? 'q' : 'u') . '>' }),
+		"\tx <x/y.md,u>/<x/y.md,q> x/y\n", '... which the backend substitutes');
 	@runs = ([ target => 'a b', 'test', 1 ], [ text => ' ' ], [ target => 'c', 'test', 0 ]);
-	is(RdKw::WwW::SiteConf::recipe_bytes(\@runs), "'a b' c", '... or, if not, the name, as ${@} would be');
+	is(rb([ \@runs ]), "\t'a b' c\n", '... or, if not, the name, as ${@} would be');
 	local $sc->{rule_now} = {};
 	is(s_('${@:R} ${@:T:Q} ${@:S/y/z/} ${a}/${@:H}', 'x/y.md'),
 		"x/y y.md x/z.md html/x",

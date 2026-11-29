@@ -30,7 +30,9 @@ Recipes are written as for L<make(1)>, so this undoes make's reading
 of them: each line is a command of its own (and so is run in a
 subshell, as C<cd> would not carry over in make either), a backslash
 joins lines, a leading C<@> is dropped and a leading C<-> ignores
-failure.  For clean-up there is C<ninja -t clean>.
+failure.  For clean-up there is C<ninja -t clean>.  A command of
+F<build.ninja> is one line, so a vertical space in a recipe (from an
+expansion) is an error, and so is a recipe that is empty.
 
 Each directory has a marker whose name is C<.ok> by default and can be set
 with C<-Se>, which the rule C<mkdir_marker> makes: C<[ -d >I<dir>C< ] ||
@@ -86,13 +88,14 @@ it is defined, and I<goal> if it is.
 use RdKw::I18N::CodeSets::Functions qw( diag tagmsg );
 # Use the same gettext domain as SiteConf.pm.
 use RdKw::L10N::TextDomain ':module' => 'RdKw::WwW::SiteConf::L10N';
-use RdKw::WwW::SiteConf 0.03_00 ();
+use RdKw::WwW::SiteConf::Builder 0.03_00 ();
+our @ISA = qw( RdKw::WwW::SiteConf::Builder );
 
 sub _status { $! = 0; $? = shift; @_; }
 
 # A name with the file system encoding, or an error prefixed `E:' (see
-# RdKw::WwW::SiteConf::fs_text for what that is).
-sub _fs { RdKw::WwW::SiteConf::fs_text($_[0]); }
+# RdKw::WwW::SiteConf::Builder::fs_text for what that is).
+sub _fs { RdKw::WwW::SiteConf::Builder::fs_text($_[0]); }
 
 # Every string from the plan goes through _fs, so the result is bytes
 # throughout.  Make.pm reports the reason.
@@ -105,7 +108,7 @@ sub emit { my ($class, $plan, $file) = @_; [ $file, $class->_text($plan) ]; }
 sub build_command
 {
 	my ($class, $prog, $B, $file, $goal) = @_;
-	my $q = \&RdKw::WwW::SiteConf::shell_quote;
+	my $q = \&RdKw::WwW::SiteConf::Builder::shell_quote;
 	($prog, ($B eq '.' ? () : ('-C', $q->($B))),
 		(defined $file ? ('-f', $q->($file)) : ()),
 		(defined $goal ? $q->($goal) : ()));
@@ -122,7 +125,7 @@ sub _text
 	my $mkdir = _cmd($plan->{opt}, cmd_mkdir => q(mkdir --));
 	my $mkdir_p = _cmd($plan->{opt}, cmd_mkdir_p => q(mkdir -p --));
 
-	my $out = "#\n# build.ninja!\n" . RdKw::WwW::SiteConf::header_comment($plan) . "#\n" . <<NINJA;
+	my $out = "#\n# build.ninja!\n" . RdKw::WwW::SiteConf::Builder::header_comment($plan) . "#\n" . <<NINJA;
 ninja_required_version = 1.3
 
 pipe = |
@@ -139,28 +142,27 @@ NINJA
 		my $line = "build " . _path($dir->{marker}) . ": mkdir_marker";
 		$line .= " || " . join ' ', map { _path($_) } @{ $dir->{deps} }
 			if @{ $dir->{deps} };
-		_vertical($dir->{dir});
+		_check_vertical_space($dir->{dir});
 		$out .= "$line\n  dir = "
-			. _escape(RdKw::WwW::SiteConf::shell_quote(_fs($dir->{dir}))) . "\n";
+			. _escape(RdKw::WwW::SiteConf::Builder::shell_quote(_fs($dir->{dir}))) . "\n";
 	}
 	$out .= "\n" if @dirs;
 
 	my $n = 0;
 	foreach my $file (@{ $plan->{order} }) {
 		my $node = $plan->{node}{$file};
-		my $command = _command(RdKw::WwW::SiteConf::recipe_bytes($node->{recipe},
-			line_break => __(
-				# HEY!  the second %s is the value, which has a line break.
-				"%s: ninja cannot represent a line break in %q (it ends a command)")));
-		defined $command and length $command
-			or die _status 0, tagmsg(E => diag(__(
-				"%#q: no recipe to make it (and ninja has no"
-				. " way to make nothing)"),
-				$file));
+		my @cmd = RdKw::WwW::SiteConf::Builder::recipe_to_shell($node->{recipe});
+		@cmd or die _status 0, tagmsg(E => diag(__(
+			"%#q: empty recipe"), $file));
+		# A command of build.ninja is one line.
+		grep { $_->[1] =~ /[\n\cK\f\r]/ } @cmd
+			and die _status 0, tagmsg(E => diag(__(
+				"%#q: vertical space in recipe"), $file));
+		my $command = _command(@cmd);
 		my ($dir) = $node->{bpath} =~ m{\A(.*)/};
 		if ($mkpath and defined $dir) {
-			_vertical($dir);
-			$command = "$mkdir_p " . _escape(RdKw::WwW::SiteConf::shell_quote(_fs($dir)))
+			_check_vertical_space($dir);
+			$command = "$mkdir_p " . _escape(RdKw::WwW::SiteConf::Builder::shell_quote(_fs($dir)))
 				. " && $command";
 		}
 		my $rule = 'rule' . ++$n;
@@ -183,29 +185,42 @@ NINJA
 	}
 
 	# A goal is typed after `ninja', so it is encoded as an argument is.
-	$out .= "build " . RdKw::WwW::SiteConf::argv_text($_->{name}) . ": phony "
+	$out .= "build " . RdKw::WwW::SiteConf::Builder::argv_text($_->{name}) . ": phony "
 		. join(' ', map { _path($plan->{node}{$_}{bpath}) } @{ $_->{files} })
 		. "\n" for @goal;
-	$out .= "\ndefault " . RdKw::WwW::SiteConf::argv_text($goal[0]{name}) . "\n" if @goal;
+	$out .= "\ndefault " . RdKw::WwW::SiteConf::Builder::argv_text($goal[0]{name}) . "\n" if @goal;
 	$out;
 }
 
-# A command of -S (see RdKw::WwW::SiteConf/command), with each `$'
-# doubled to `$$', so that ninja expands no variable in it.
-sub _cmd { (my $b = RdKw::WwW::SiteConf::command(@_)) =~ s/\$/\$\$/g; $b; }
+# A command of -S (see RdKw::WwW::SiteConf::Builder/parse_cmd_option),
+# with each `$' doubled to `$$', so that ninja expands no variable in it.
+# A command of build.ninja is one line.
+sub _cmd
+{
+	my ($opt, $name, $default) = @_;
+	my $b = RdKw::WwW::SiteConf::Builder::parse_cmd_option($opt, $name, $default);
+	$b =~ /([\n\cK\f\r])/
+		and die _status 0, tagmsg(E => diag(__(
+			# HEY!  the first %s is the option (-Scmd_rm_f), the second
+			# a character (U+000A).
+			"%s: a command is one line, and this one has %s in it"),
+			"-S$name", sprintf('U+%04X', ord $1)));
+	$b =~ s/\$/\$\$/g;
+	$b;
+}
 
 # A path, as ninja wants to read it (which is never with a line
 # break, and with a `|' as ${pipe}): bytes.
 sub _path
 {
 	my ($s) = @_;
-	_vertical($s);
+	_check_vertical_space($s);
 	(my $b = _escape(_fs($s))) =~ s/\|/\${pipe}/g;
 	$b;
 }
 
 # An error if ninja cannot represent the string, whatever it escapes.
-sub _vertical
+sub _check_vertical_space
 {
 	my ($s) = @_;
 	$s =~ /([\n\cK\f\r\x{85}\x{2028}\x{2029}])/
@@ -218,14 +233,15 @@ sub _vertical
 # What ninja reads as a space, a colon or a variable in bytes, escaped.
 sub _escape { (my $b = $_[0]) =~ s/([ :\$])/\$$1/g; $b; }
 
-# make's recipe, in make's words, as one command in ninja's.  A lone
-# `$' in it is for make, and we do not have any (`$$' stays `$$': it is
-# `$' to the shell either way, and a `$' to ninja is written `$$').
-# Each command is grouped, so that `|| true' is not for what came before.
+# The commands of recipe_to_shell as one command of ninja.  Each command
+# is grouped, so that `|| true' is not for what came before.  Ninja
+# reads a `$' as its own, so each `$' for the shell is written `$$'.
 sub _command
 {
-	join ' && ', map { $_->[0] ? "( ( $_->[1] ) || true )" : "( $_->[1] )" }
-		RdKw::WwW::SiteConf::recipe_commands($_[0]);
+	(my $s = join ' && ', map {
+		($_->[0] =~ /-/) ? "( ( $_->[1] ) || true )" : "( $_->[1] )"
+	} @_) =~ s/\$/\$\$/g;
+	$s;
 }
 
 1;

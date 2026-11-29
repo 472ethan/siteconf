@@ -10,7 +10,7 @@ my @recipe = ([text => "cd -- "], [word => '.'], [text => ' && cd sub && cp '],
 	[word => 'source $'], [text => ' '], [word => '../target']);
 my $plan = { prog => 'test', dirs => [], order => ['target'],
 	goals => [{ name => 'all', files => ['target'] }],
-	node => { target => { bpath => 'target', deps => [], recipe => \@recipe } },
+	node => { target => { bpath => 'target', deps => [], recipe => [ \@recipe ] } },
 	clean => [{ name => 'sweep', files => [qw(missing sub target)] }] };
 my $cwd = getcwd();
 chdir tempdir(CLEANUP => 1) or die $!;

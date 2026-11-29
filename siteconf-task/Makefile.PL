@@ -19,7 +19,7 @@ my %WriteMakefileArgs = (
 	# The same version as siteconf: they are released together
 	PREREQ_PM => {
 		'version' => '0',
-		'RdKw::WwW::SiteConf' => '0.03_00',
+		'RdKw::WwW::SiteConf::Builder' => '0.03_00',
 		'RdKw::I18N::CodeSets' => '0',
 		'RdKw::L10N::TextDomain' => '0',
 		'Encode' => '0',

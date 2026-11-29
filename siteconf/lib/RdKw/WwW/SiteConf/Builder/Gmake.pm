@@ -4,8 +4,10 @@ use 5.008;
 use strict;
 use warnings;
 
+use version;
+our $VERSION = version->parse('0.03_00');
+
 use RdKw::WwW::SiteConf::Builder::Make ();
-our $VERSION = $RdKw::WwW::SiteConf::Builder::Make::VERSION;
 our @ISA = qw( RdKw::WwW::SiteConf::Builder::Make );
 
 =head1 NAME
@@ -14,11 +16,12 @@ RdKw::WwW::SiteConf::Builder::Gmake - GNU Makefile backend for siteconf
 
 =head1 SYNOPSIS
 
-    $siteconf->generate(q(gmake));   # siteconf -g -G gmake
+    $siteconf->generate('gmake');   # siteconf -g -G gmake
 
 =head1 DESCRIPTION
 
-The very Makefile of L<RdKw::WwW::SiteConf::Builder::Make>, but for GNU Make
+The very Makefile of L<RdKw::WwW::SiteConf::Builder::Make>, without
+C<.POSIX:>, but for GNU Make
 (4.0 or newer for a C<:>, which older versions do not unescape in
 a prerequisite), which can name more
 files: a C<$> is C<$$>; blanks, C<#> and C<:> are escaped with
@@ -74,11 +77,14 @@ use RdKw::L10N::TextDomain ':module' => 'RdKw::WwW::SiteConf::L10N';
 
 sub _status { $! = 0; $? = shift; @_; }
 
-sub options { ( $_[0]->SUPER::options, q(order) ); }
+sub options { ( $_[0]->SUPER::options, 'order' ); }
 
 # GNU make: with -Sorder=1, the directory markers are after a `|'
 # -Sorder=0, -Sorder= and -Sorder alone leave ordering disabled.
 sub _order_only { $_[1] && $_[1]{order} ? 1 : 0; }
+
+# GNU Make is not POSIX here: no .POSIX:, and it takes -C.
+sub _posix { 0; }
 
 # A name, as GNU make reads it where it is: a `target', an `order'-only
 # prerequisite, or (if neither) a prerequisite before those

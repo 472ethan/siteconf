@@ -4,8 +4,10 @@ use 5.008;
 use strict;
 use warnings;
 
+use version;
+our $VERSION = version->parse('0.03_00');
+
 use RdKw::WwW::SiteConf::Builder::Make ();
-our $VERSION = $RdKw::WwW::SiteConf::Builder::Make::VERSION;
 our @ISA = qw( RdKw::WwW::SiteConf::Builder::Make );
 
 =head1 NAME
@@ -14,7 +16,7 @@ RdKw::WwW::SiteConf::Builder::Bmake - bmake Makefile backend for siteconf
 
 =head1 SYNOPSIS
 
-    $siteconf->generate(q(bmake));   # siteconf -g -G bmake
+    $siteconf->generate('bmake');   # siteconf -g -G bmake
 
 =head1 DESCRIPTION
 
@@ -22,7 +24,8 @@ The very Makefile of L<RdKw::WwW::SiteConf::Builder::Make>, for bmake
 (the make of NetBSD, and of FreeBSD as C<make>).  Make already writes
 what bmake reads: it names files as bmake can (bmake reads a dependency
 line twice, so that not even C<$$> is a C<$>).  So this is that
-Makefile, and the printed build command uses C<bmake>.
+Makefile, without C<.POSIX:>, and the printed build command uses
+C<bmake>.
 
 =head1 METHODS
 
@@ -31,6 +34,8 @@ with siteconf too.
 
 =cut
 
+# bmake is not POSIX here: no .POSIX:, and it takes -C.
+sub _posix { 0; }
 
 1;
 

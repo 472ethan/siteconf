@@ -4,7 +4,7 @@
 
 use strict;
 use warnings;
-use Test::More tests => 88;
+use Test::More tests => 89;
 # Pin LANGUAGE to C so gettext does not translate the messages matched below.
 BEGIN { $ENV{LANGUAGE} = 'C'; }
 use RdKw::WwW::SiteConf::Builder::Redo;
@@ -26,12 +26,11 @@ my $plan = {
 	goals => [ dflt('all', ',', ['x']) ],
 	order => ['x'], dirs => [ { dir => 'site', marker => 'site/.ok', deps => [] } ],
 	node => { x => { bpath => 'site/x', deps => [ 'in/x', 'a b', '-o', 'site/.ok' ],
-		recipe => [ [ text => <<\RECIPE, 'x' ] ] } },
-	@cd .. && cp in/x site/x
-	-rm junk $$HOME
-	sed 's:a:b:' \
-		q
-RECIPE
+		recipe => [
+			[ [ text => '@cd .. && cp in/x site/x', 'x' ] ],
+			[ [ text => '-rm junk $$HOME', 'x' ] ],
+			[ [ text => "sed 's:a:b:'", 'x' ], [ fold => " \\\n", 'x' ], [ text => "\tq", 'x' ] ],
+		] } },
 };
 # $B0 finds where the .do is, from $0:
 # the build directory, if it is there.
@@ -67,10 +66,10 @@ EOF
 	ok(!grep({ !$class->recipe_target({ literal_target => $_ }); } 0, '', undef),
 		'... and =0, or no value, as without it');
 	local $plan->{node}{y} = { bpath => 'site/d/y.png', deps => [], recipe_target => 'd/y.png', recipe => [
-		[ text => "\tconvert in/y png:", 'y' ], [ target => 'd/y.png', 'y', 0 ],
-		[ text => "\n\tcp in/y site/", 'y' ], [ target => 'd/y.png', 'y', 1 ], [ text => "\n", 'y' ] ] };
+		[ [ text => 'convert in/y png:', 'y' ], [ target => 'd/y.png', 'y', 0 ] ],
+		[ [ text => 'cp in/y site/', 'y' ], [ target => 'd/y.png', 'y', 1 ] ] ] };
 	local $plan->{node}{z} = { bpath => 'site/a b/$z', deps => [], recipe_target => 'a b/$z', recipe => [
-		[ text => "\ttouch site/", 'z' ], [ target => 'a b/$z', 'z', 1 ], [ text => "\n", 'z' ] ] };
+		[ [ text => 'touch site/', 'z' ], [ target => 'a b/$z', 'z', 1 ] ] ] };
 	local $plan->{order} = [ 'x', 'y', 'z' ];
 	my $f = files($plan);
 	my $do = $f->{'site/d/y.png.do'};
@@ -156,6 +155,11 @@ EOF
 	local $plan->{node}{x}{recipe} = [];
 	eval { files($plan); 1; };
 	like($@, qr/no recipe/, 'no recipe, no .do');
+}
+{
+	local $plan->{node}{x}{recipe} = [ [ [ text => 'echo ', 'x' ], [ word => "a\nb", 'x' ] ] ];
+	like(files($plan)->{'site/x.do'}, qr/^\( echo 'a\nb' \)$/m,
+		'a line feed from an expansion stays in its command');
 }
 
 {
