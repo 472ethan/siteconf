@@ -437,15 +437,15 @@ Added in 0.0300.
 
 use version;
 
-use Data::Dumper ();
 use Cwd ();
+use Data::Dumper ();
+use Encode ();
 use File::Basename qw( basename dirname );
 use File::ShareDir ();
 use File::Spec;
 use Getopt::Long qw( GetOptionsFromArray );
 use IO::Handle ();  # for $fh->flush() prior to 5.014
 
-use Encode ();
 use RdKw::I18N::CodeSets ();
 use RdKw::L10N::TextDomain ':module' => 'RdKw::WwW::SiteConf::L10N';
 use RdKw::WwW::GenGenLib 0.01 qw( escape_dep read_manifest );
@@ -493,8 +493,8 @@ my $usage = do {
 		"-V [-V [-V]]";
 };
 
-# How wide a string is on a terminal: two columns for each character
-# that is wide (as CJK is), and one for each other
+# Good-enough display width: only recognizes
+# well-known wide-width character like CJK.
 sub _width
 {
 	my ($s) = @_;
@@ -564,15 +564,17 @@ if ($vee) {
 	# catalogs and share.  None of it goes through $cs->diag, which may not work.
 	# At -VV and above, the list below includes this information.
 	if ($vee == 1) {
-		print "$prog version $RdKw::WwW::SiteConf::VERSION\n";
+		print "$prog $RdKw::WwW::SiteConf::VERSION\n";
 		exit 0;
 	}
 
-	print "perl version $], @{[ $cs->un_fs($^X) ]}\n";
+	print "perl $], @{[ $cs->un_fs($^X) ]}\n";
 
 	# Sorted by module path (with RdKw:: not counted) by hand, not by sort;
 	# keep it so.  The version of siteconf is that of SiteConf.pm.
 	foreach my $fren (qw(
+		version
+		Encode::Locale
 		File::ShareDir
 		RdKw::I18N::CodeSets
 		RdKw::L10N::TextDomain
@@ -587,19 +589,26 @@ if ($vee) {
 	)) {
 		(my $path = "$fren.pm") =~ s!::!/!g;
 		eval { require $path; 1; } or next;
-		my $name = $fren eq 'RdKw::WwW::SiteConf' ? $prog : $fren;
+		my $name = $fren eq 'RdKw::WwW::SiteConf' ?
+			$cs->diag("%#Q", $prog) : $fren;
 		$name =~ s/^RdKw:://;
 		my $where = $vee > 2 ? " " . pq($INC{$path}) : "";
 		# Obtain version without using symbolic ref :x
 		my $ver = $fren->VERSION();
-		print "module $name$where version " . (defined $ver ? $ver : '(none)') . "\n";
+		print "$name$where " . (defined $ver ? $ver : '(none)') . "\n";
 	}
 
 	# The generators (-G) that are installed: found, not loaded, so a
 	# broken one is listed too
-	for (RdKw::WwW::SiteConf::Builder::generators()) {
-		my ($G, $file) = @$_;
-		print "generator $G" . ($vee > 2 ? " " . pq($file) : "") . "\n";
+	my @gen = RdKw::WwW::SiteConf::Builder::generators();
+	if ($vee > 2) {
+		foreach (@gen) {
+			my ($G, $file) = @$_;
+			print "generator $G " . pq($file) . "\n";
+		}
+	} else {
+		my @G = map { $_->[0] } @gen;
+		print "generator @G\n";
 	}
 
 	# (stdin, stdout, stderr are in the order of their file numbers)
