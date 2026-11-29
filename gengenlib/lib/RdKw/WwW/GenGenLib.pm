@@ -485,7 +485,7 @@ sub load_state
 sub parse_defs
 {
 	my ($D, %opt) = @_;
-	my $prog = _getprog(\%opt, 'parse_deps');
+	my $prog = _getprog(\%opt, 'parse_defs');
 	...;
 }
 
