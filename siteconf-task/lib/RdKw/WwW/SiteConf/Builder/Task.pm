@@ -14,7 +14,7 @@ RdKw::WwW::SiteConf::Builder::Task - Taskfile.yml backend for siteconf
 
 =head1 SYNOPSIS
 
-    $siteconf->generate(q(task));   # siteconf -g -G task
+    $siteconf->generate('task');   # siteconf -g -G task
 
 =head1 DESCRIPTION
 
@@ -86,8 +86,9 @@ way.
 F<Taskfile.yml> is UTF-8, and Task reads it as UTF-8.  A file name is
 encoded with the file system encoding (L<RdKw::I18N::CodeSets/filesys>),
 and a goal as an argument is (L<RdKw::I18N::CodeSets/argv>).  Either
-byte representation must be valid UTF-8, or it is an error.  A line break in
-a name in a recipe is an error, as it is to C<-G make>.
+byte representation must be valid UTF-8, or it is an error.  A line
+terminator that an expansion brings into a recipe is kept, escaped in
+the YAML string: each command runs in its own C</bin/sh -c>.
 
 =head1 OPTIONS
 
@@ -176,23 +177,24 @@ use Encode ();
 use RdKw::I18N::CodeSets::Functions qw( diag tagmsg );
 # Use the same gettext domain as SiteConf.pm.
 use RdKw::L10N::TextDomain ':module' => 'RdKw::WwW::SiteConf::L10N';
-use RdKw::WwW::SiteConf 0.03_00 ();
+use RdKw::WwW::SiteConf::Builder 0.03_00 ();
+our @ISA = qw( RdKw::WwW::SiteConf::Builder );
 
 sub _status { $! = 0; $? = shift; @_; }
 
 sub options { qw( clean purge arg_max mkpath cmd_mkdir cmd_mkdir_p cmd_rm_f cmd_touch ); }
 
-sub default_output { q(Taskfile.yml); }
+sub default_output { 'Taskfile.yml'; }
 
 sub emit { my ($class, $plan, $file) = @_; [ $file, $class->_text($plan) ]; }
 
 sub build_command
 {
 	my ($class, $prog, $B, $file, $goal) = @_;
-	my $q = \&RdKw::WwW::SiteConf::shell_quote;
+	my $q = \&RdKw::WwW::SiteConf::Builder::shell_quote;
 	($prog,
-		(defined $file ? (q(-t), $q->($B eq q(.) ? $file : "$B/$file"))
-			: $B eq q(.) ? () : (q(-d), $q->($B))),
+		(defined $file ? ('-t', $q->($B eq '.' ? $file : "$B/$file"))
+			: $B eq '.' ? () : ('-d', $q->($B))),
 		(defined $goal ? $q->(_task_name($goal, 1)) : ()));
 }
 
@@ -209,8 +211,8 @@ sub _decode_utf8
 sub _name
 {
 	my ($s, $argv) = @_;
-	my $b = $argv ? RdKw::WwW::SiteConf::argv_text($s)
-		: RdKw::WwW::SiteConf::fs_text($s);
+	my $b = $argv ? RdKw::WwW::SiteConf::Builder::argv_text($s)
+		: RdKw::WwW::SiteConf::Builder::fs_text($s);
 	my $c = _decode_utf8($b);
 	defined $c or die _status 0, tagmsg(E => diag(__(
 		"task cannot name %q: it is not UTF-8 in the encoding of this"
@@ -242,7 +244,7 @@ sub _file_task
 sub _template { (my $s = $_[0]) =~ s/\{\{/{{"{{"}}/g; $s; }
 
 # A shell word for a name
-sub _quote { RdKw::WwW::SiteConf::shell_quote($_[0]); }
+sub _quote { RdKw::WwW::SiteConf::Builder::shell_quote($_[0]); }
 
 # A shell word for a name as an operand of `[': Task's `[' reads
 # `[ ! -n -nt x ]' and `[ ! ! -nt x ]' as other tests, so a name that
@@ -263,7 +265,7 @@ sub _qq_yaml
 sub _cmd
 {
 	my ($opt, $name, $default) = @_;
-	my $c = _decode_utf8(RdKw::WwW::SiteConf::command($opt, $name, $default));
+	my $c = _decode_utf8(RdKw::WwW::SiteConf::Builder::parse_cmd_option($opt, $name, $default));
 	defined $c or die _status 0, tagmsg(E => diag(__(
 		# HEY!  %s is the option, as -Scmd_rm_f.
 		"%s: task cannot run it: it is not UTF-8 in the encoding of this"
@@ -293,7 +295,7 @@ sub _text
 		touch => _cmd($opt, cmd_touch => q(touch --)),
 	);
 
-	my $out = "#\n# Taskfile.yml!\n" . RdKw::WwW::SiteConf::header_comment($plan) . "#\n";
+	my $out = "#\n# Taskfile.yml!\n" . RdKw::WwW::SiteConf::Builder::header_comment($plan) . "#\n";
 	utf8::upgrade($out);
 	$out .= qq(version: "3"\nrun: "once"\n\ntasks:);
 	my $tasks = '';
@@ -308,7 +310,7 @@ sub _text
 		$first = 0;
 	}
 
-	my $max = RdKw::WwW::SiteConf::arg_max($opt);
+	my $max = RdKw::WwW::SiteConf::Builder::parse_arg_max($opt);
 	for my $rule (@{ $plan->{clean} }) {
 		$tasks .= "\n  " . _qq_yaml(_task_name(_name($rule->{name}, 1))) . ":\n    cmds:\n";
 		# So many files go on several lines (0: one line)
@@ -340,11 +342,9 @@ sub _text
 		my @need = grep { !$marker{$_} } @{ $node->{deps} };
 		# (a marker has only to be there: it is a dep, and never newer)
 		my @mark = grep { $marker{$_} && $made{$_} } @{ $node->{deps} };
-		my $recipe = RdKw::WwW::SiteConf::recipe_bytes($node->{recipe},
-			line_break => __(
-				# HEY!  the second %s is the value, which has a line break
-				"%s: task cannot represent a line break in %q (it ends a command)"));
-		my @cmd = RdKw::WwW::SiteConf::recipe_commands($recipe);
+		# Each command runs in /bin/sh -c, and _qq_yaml escapes a line
+		# terminator that an expansion brings into it.
+		my @cmd = RdKw::WwW::SiteConf::Builder::recipe_to_shell($node->{recipe});
 		@cmd or die _status 0, tagmsg(E => diag(__("%#q: no recipe to make it"), $file));
 
 		$tasks .= "\n  " . _qq_yaml(_file_task($target)) . ":\n";
@@ -358,9 +358,7 @@ sub _text
 		$tasks .= "      - " . _qq_yaml(_template("$cmd{mkdir_p} " . _quote($dir))) . "\n"
 			if $mkpath and defined $dir;
 		for (@cmd) {
-			my ($ignore, $line) = @$_;
-			# ($$ is the shell's $, in make's words)
-			$line =~ s/\$\$/\$/g;
+			my ($prefix, $line) = @$_;
 			my $text = _decode_utf8($line);
 			defined $text or die _status 0, tagmsg(E => diag(__(
 				"%#q: task cannot run its recipe: it is not UTF-8, and"
@@ -368,7 +366,7 @@ sub _text
 				$file));
 			# (Task's own shell does not take `cd --')
 			$text = _qq_yaml(_template("/bin/sh -c " . _quote($text)));
-			$tasks .= $ignore ? <<IGN : "      - $text\n";
+			$tasks .= ($prefix =~ /-/) ? <<IGN : "      - $text\n";
       - cmd: $text
         ignore_error: true
 IGN

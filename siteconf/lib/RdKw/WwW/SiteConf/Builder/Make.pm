@@ -4,8 +4,11 @@ use 5.008;
 use strict;
 use warnings;
 
-use RdKw::WwW::SiteConf ();
-our $VERSION = $RdKw::WwW::SiteConf::VERSION;
+use version;
+our $VERSION = version->parse('0.03_00');
+
+use RdKw::WwW::SiteConf::Builder ();
+our @ISA = qw( RdKw::WwW::SiteConf::Builder );
 
 =head1 NAME
 
@@ -13,7 +16,7 @@ RdKw::WwW::SiteConf::Builder::Make - Makefile backend for siteconf
 
 =head1 SYNOPSIS
 
-    $siteconf->generate(q(make));   # siteconf -g -G make
+    $siteconf->generate('make');   # siteconf -g -G make
 
 =head1 DESCRIPTION
 
@@ -33,6 +36,14 @@ those.
 
 Names are escaped by C<< $class->_name >>, so that a subclass need
 only implement its own escaping rules.
+
+The Makefile of C<-G make> begins, after its header comment, with
+C<.POSIX:>, which asks make to work as POSIX specifies.  The
+subclasses for bmake and GNU Make do not write it.
+
+A line feed in a recipe line ends the line for make, whatever quotes
+the shell would see around it.  So a line feed that a variable expands
+to in a recipe is an error.
 
 =head2 Options
 
@@ -77,7 +88,7 @@ eighth of C<sysconf(_SC_ARG_MAX)> on the machine that runs
 C<siteconf -g>, but no more than 131071 less the bytes of the C<rm>
 command and a space: make hands a recipe line to C<sh -c> as one
 argument, and Linux takes none longer than 128 KiB.
-See L<RdKw::WwW::SiteConf/arg_max>.
+See L<RdKw::WwW::SiteConf::Builder/parse_arg_max>.
 
 =item C<mkpath>
 
@@ -93,8 +104,10 @@ file begins with C<mkdir -p -- >I<dir>.
 The commands of the rules above, which the names follow as words of
 their own: C<mkdir --> and C<< @> >> make a directory and its marker,
 C<mkdir -p --> a directory with C<-Smkpath=1>, and C<rm -f --> removes
-the files of a cleaning rule.  L<RdKw::WwW::SiteConf/command> describes
-what a command may be.  The C<@>, C<-> and C<+> in front of one are
+the files of a cleaning rule.  L<RdKw::WwW::SiteConf::Builder/parse_cmd_option>
+describes how a command is read.  A command must be one line: a line
+feed, vertical tab, form feed or carriage return in it is an error.
+The C<@>, C<-> and C<+> in front of one are
 for make, and go in front of the line it is on:
 C<-Scmd_mkdir='@mkdir --'> writes C<@[ -d >I<dir>C< ] || mkdir -- >I<dir>.
 A C<$> in the rest is the shell's (make reads it as C<$$>), so
@@ -132,8 +145,10 @@ The Makefile, as C<[ >I<file>C<, >I<bytes>C< ]>.
 
 =item B<build_command> I<generator>, I<builddir>, I<file>, I<goal>
 
-I<generator> (C<make> or C<gmake>), with C<-C> I<builddir> unless it
-is C<.>, C<-f> I<file> if it is defined, and I<goal> if it is.
+I<generator>, with C<-f> I<file> if it is defined, and I<goal> if it
+is.  Unless I<builddir> is C<.>, this runs in I<builddir>: POSIX make
+has no C<-C>, so for C<-G make> it is C<( cd >I<builddir>C< && make ... )>.
+For bmake and GNU Make, it is C<-C> I<builddir> after I<generator>.
 
 =back
 
@@ -153,7 +168,7 @@ sub _status { $! = 0; $? = shift; @_; }
 
 # A string with the file system encoding, so that make finds the file;
 # or an error prefixed `E:'.
-sub _fs { RdKw::WwW::SiteConf::fs_text($_[1]); }
+sub _fs { RdKw::WwW::SiteConf::Builder::fs_text($_[1]); }
 
 # Every string from the plan goes through _fs.  The result is bytes
 # throughout: a byte string joined to a character string would be
@@ -167,7 +182,7 @@ sub _text
 	my $fs = sub { $class->_fs(@_) };
 	# The name of a goal or a cleaning rule is typed after `make', so it
 	# is encoded with the argument encoding.
-	my $arg = sub { RdKw::WwW::SiteConf::argv_text($_[0]) };
+	my $arg = sub { RdKw::WwW::SiteConf::Builder::argv_text($_[0]) };
 	my $D = $plan->{D};
 	my @goal = @{ $plan->{goals} };
 	# Validate every target before its prerequisite references: the goal lines name them as
@@ -180,7 +195,8 @@ sub _text
 	my @dirs = $mkpath ? () : @{ $plan->{dirs} };
 	$name->($_, 'target') foreach (map { $_->{marker} } @dirs),
 		map { $plan->{node}{$_}{bpath} } @{ $plan->{order} };
-	my $out = "#\n# Makefile!\n" . RdKw::WwW::SiteConf::header_comment($plan) . "#\n"
+	my $out = "#\n# Makefile!\n" . RdKw::WwW::SiteConf::Builder::header_comment($plan) . "#\n"
+		. ($class->_posix ? ".POSIX:\n" : '')
 		. ".PHONY: " . join(' ', map { $arg->($_->{name}) } @goal, @{ $plan->{clean} }) . "\n";
 
 	foreach my $goal (@goal) {
@@ -188,8 +204,9 @@ sub _text
 		$out .= $arg->($goal->{name}) . ": @target\n";
 	}
 	my ($rm_at, $rm) = $class->_command($plan->{opt}, cmd_rm_f => q(rm -f --));
-	my $max = RdKw::WwW::SiteConf::arg_max($plan->{opt},
-		ARG_LEN - length(RdKw::WwW::SiteConf::command($plan->{opt}, cmd_rm_f => q(rm -f --))) - 1);
+	my $max = RdKw::WwW::SiteConf::Builder::parse_arg_max($plan->{opt},
+		ARG_LEN - length(RdKw::WwW::SiteConf::Builder::parse_cmd_option(
+			$plan->{opt}, cmd_rm_f => q(rm -f --))) - 1);
 	foreach my $rule (@{ $plan->{clean} }) {
 		$out .= $arg->($rule->{name}) . ":\n";
 		# So many files go on several lines (0: one line)
@@ -227,11 +244,11 @@ sub _text
 
 	foreach my $file (@{ $plan->{order} }) {
 		my $node = $plan->{node}{$file};
-		my $recipe = RdKw::WwW::SiteConf::recipe_bytes($node->{recipe},
-			line_break => __(
-				# HEY!  the second %s is the value, which has a line break.
-				"%s: make cannot represent a line break in %q (it ends a command)"));
-		$recipe .= "\n" if length $recipe and $recipe !~ /\n\z/;
+		_check_recipe($node->{recipe});
+		# Each logical line, as its physical lines: the tab in front
+		# of each, and a line feed after each.
+		my $recipe = join '', map { "\t" . join("\n\t", @$_) . "\n" }
+			RdKw::WwW::SiteConf::Builder::recipe_to_make($node->{recipe});
 		my ($dir) = $node->{bpath} =~ m{\A(.*)/};
 		$recipe = "\t$mkdir_p_at$mkdir_p " . _quote($fs->($dir)) . "\n$recipe"
 			if $mkpath and defined $dir;
@@ -242,32 +259,64 @@ sub _text
 
 sub options { qw( clean purge arg_max mkpath cmd_mkdir cmd_mkdir_p cmd_rm_f cmd_touch ); }
 
-sub default_output { q(Makefile); }
+sub default_output { 'Makefile'; }
 
 sub emit { my ($class, $plan, $file) = @_; [ $file, $class->_text($plan) ]; }
+
+# True for -G make, which writes a POSIX Makefile.  The subclasses for
+# bmake and GNU Make are not POSIX.
+sub _posix { 1; }
 
 sub build_command
 {
 	my ($class, $prog, $B, $file, $goal) = @_;
-	my $q = \&RdKw::WwW::SiteConf::shell_quote;
-	($prog, ($B eq '.' ? () : ('-C', $q->($B))),
-		(defined $file ? ('-f', $q->($file)) : ()),
+	my $q = \&RdKw::WwW::SiteConf::Builder::shell_quote;
+	my @arg = ((defined $file ? ('-f', $q->($file)) : ()),
 		(defined $goal ? $q->($goal) : ()));
+	$B eq '.' and return ($prog, @arg);
+	$class->_posix or return ($prog, '-C', $q->($B), @arg);
+	# POSIX make has no -C.  cd in a subshell, so that the shell
+	# stays where it is.
+	('(', 'cd', ($B =~ /\A-/ ? '--' : ()), $q->($B), '&&', $prog, @arg, ')');
 }
 
-# Split a command of -S (see RdKw::WwW::SiteConf/command) into two
-# parts.  The first part is the prefix of `@', `-' and `+' that make
-# reads in front of a recipe line, with the blanks removed; the caller
-# puts it at the start of the recipe line.  The second part is the
+# Make reads a line feed as the end of a recipe line, whatever quotes
+# the shell would see around it.  Only an expansion can bring one into
+# a run, since the line feed at the end of each line is gone.
+sub _check_recipe
+{
+	my ($recipe) = @_;
+	foreach my $run (map { @$_ } @$recipe) {
+		my ($kind, $s, $where) = @$run;
+		$kind ne 'fold' && $s =~ /\n/
+			and die _status 0, tagmsg(E => diag(__(
+				# HEY!  the second %s is the value, which has a line
+				# terminator.
+				"%s: make cannot represent a line terminator in %q (it"
+				. " ends a command)"),
+				$where, $s));
+	}
+}
+
+# Split a command of -S (see RdKw::WwW::SiteConf::Builder/parse_cmd_option)
+# into two parts.  The first part is the prefix of `@', `-' and `+' that
+# make reads in front of a recipe line, with the blanks removed; the
+# caller puts it at the start of the recipe line.  The second part is the
 # command, with each `$' doubled to `$$', so that make expands no
-# variable in it.
+# variable in it.  A command must be one line.
 sub _command
 {
 	my ($class, $opt, $name, $default) = @_;
-	my ($prefix, $cmd) = RdKw::WwW::SiteConf::command($opt, $name, $default)
-		=~ /\A((?:[\@+-][ \t]*)*)(.*)\z/s;
+	my ($prefix, $cmd) = RdKw::WwW::SiteConf::Builder::parse_cmd_option(
+		$opt, $name, $default) =~ /\A((?:[\@+-][ \t]*)*)(.*)\z/s;
 	length $cmd
 		or die _status 0, tagmsg(E => diag(__("%s: no command to run"), "-S$name"));
+	$cmd =~ /([\n\cK\f\r])/
+		and die _status 0, tagmsg(E => diag(__(
+			# HEY!  the first %s is the option (-Scmd_rm_f), the second
+			# a character (U+000A).
+			"%s: a command is one line, and this one has %s in it"),
+			"-S$name", sprintf('U+%04X', ord $1)));
 	$prefix =~ s/[ \t]//g;
 	$cmd =~ s/\$/\$\$/g;
 	($prefix, $cmd);
@@ -311,7 +360,7 @@ sub _char
 sub _quote
 {
 	my ($bytes) = @_;
-	(my $s = RdKw::WwW::SiteConf::shell_quote($bytes)) =~ s/\$/\$\$/g;
+	(my $s = RdKw::WwW::SiteConf::Builder::shell_quote($bytes)) =~ s/\$/\$\$/g;
 	$s;
 }
 

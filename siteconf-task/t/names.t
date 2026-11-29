@@ -30,8 +30,8 @@ for my $src (@name) {
 	my $key = 'n' . ++$i;
 	(my $mark = $out) =~ s{[^/]*\z}{.ok};
 	$node{$key} = { bpath => $out, deps => [ $src, $mark ],
-		recipe => [ [ text => "\tcp -- ", $key ], [ word => $src, $key ], [ text => ' ', $key ],
-			[ word => $out, $key ], [ text => "\n", $key ] ] };
+		recipe => [ [ [ text => 'cp -- ', $key ], [ word => $src, $key ], [ text => ' ', $key ],
+			[ word => $out, $key ] ] ] };
 	push @order, $key;
 }
 plan tests => 9 + @name;
@@ -77,7 +77,7 @@ $plan->{opt} = {};
 $plan->{goals} = [ { name => 'all', files => ['z'] } ];
 $plan->{order} = ['z'];
 $plan->{node} = { z => { bpath => 'z', deps => ['zin'],
-	recipe => [ [ text => "\ttest ! -e fail\n\tcp -- zin z\n", 'z' ] ] } };
+	recipe => [ [ [ text => 'test ! -e fail', 'z' ] ], [ [ text => 'cp -- zin z', 'z' ] ] ] } };
 put('zin', 'old');
 put('Taskfile.yml', RdKw::WwW::SiteConf::Builder::Task->_text($plan));
 run_task();

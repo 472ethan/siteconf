@@ -5,7 +5,7 @@
 use utf8;
 use strict;
 use warnings;
-use Test::More tests => 40;
+use Test::More tests => 41;
 # Pin LANGUAGE to C so gettext does not translate the messages matched below.
 BEGIN { $ENV{LANGUAGE} = 'C'; }
 use RdKw::I18N::CodeSets;
@@ -41,10 +41,10 @@ my $plan = {
 	goals => [ { name => 'all', files => ['x'] }, { name => 'a=b', files => ['y'] } ],
 	order => ['y', 'x'], dirs => [ { dir => 'site', marker => 'site/.ok', deps => [] } ],
 	node => {
-		y => { bpath => 'y', deps => [], recipe => [ [ text => "\ttouch y\n", 'y' ] ] },
+		y => { bpath => 'y', deps => [], recipe => [ [ [ text => 'touch y', 'y' ] ] ] },
 		x => { bpath => 'site/x', deps => [ 'in/x', 'y', 'site/.ok' ],
-			recipe => [ [ text => "\t\@cp in/x ", 'x' ], [ word => 'site/x', 'x' ],
-				[ text => "\n\t-echo \$\$HOME '{{x}}'\n", 'x' ] ] },
+			recipe => [ [ [ text => '@cp in/x ', 'x' ], [ word => 'site/x', 'x' ] ],
+				[ [ text => q{-echo $$HOME '{{x}}'}, 'x' ] ] ] },
 	},
 	clean => [ { name => 'clean', files => [ 'site/x', 'y' ] } ],
 	opt => {},
@@ -97,7 +97,10 @@ is(join(' ', $class->build_command('task', 'build', undef, undef)), 'task -d bui
 $plan->{node}{x}{recipe} = [];
 ok(!eval { $class->_text($plan); 1; }, 'no recipe, no task');
 like($@, qr/no recipe/, '... reports the error');
+$plan->{node}{x}{recipe} = [ [ [ text => 'echo ', 'x' ], [ word => "a\nb", 'x' ] ] ];
+like($class->_text($plan), qr/^      - "\/bin\/sh -c 'echo '\\\\''a\\u000Ab'\\\\'''"$/m,
+	'a line feed from an expansion is escaped in the YAML string');
 codesets('filesys:ISO-8859-1,argv:UTF-8');
-$plan->{node}{x}{recipe} = [ [ text => "\ttouch ", 'x' ], [ word => "caf\x{e9}", 'x' ] ];
+$plan->{node}{x}{recipe} = [ [ [ text => 'touch ', 'x' ], [ word => "caf\x{e9}", 'x' ] ] ];
 $plan->{node}{y}{bpath} = "caf\x{e9}";
 like(eval { $class->_text($plan) } || $@, qr/is not UTF-8/, 'a name the file system encodes in Latin-1 is an error');

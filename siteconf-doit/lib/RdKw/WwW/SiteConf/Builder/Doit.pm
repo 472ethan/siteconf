@@ -82,7 +82,8 @@ Return the shell words for running doit in the build directory.
 use RdKw::I18N::CodeSets::Functions qw( diag tagmsg );
 # Use the same gettext domain as SiteConf.pm.
 use RdKw::L10N::TextDomain ':module' => 'RdKw::WwW::SiteConf::L10N';
-use RdKw::WwW::SiteConf 0.03_00 ();
+use RdKw::WwW::SiteConf::Builder 0.03_00 ();
+our @ISA = qw( RdKw::WwW::SiteConf::Builder );
 
 sub _status { $! = 0; $? = shift; @_; }
 
@@ -123,12 +124,12 @@ sub _goal
 # Parse only literal shell words. Leave expansions, redirects, pipelines,
 # assignments and shell builtins to sh. A :Q run is one literal fragment,
 # including when a suffix follows it in the same shell word.
-my $literal_word = qr/(?:\0\d+\0|[a-zA-Z0-9_.,:%+\/@=\x{80}-\x{10ffff}-]|'[^'\0]*'|"[^"\\\x24\x60\0]*")+/;
+my $literal_word = qr/(?:\0[0-9]+\0|[a-zA-Z0-9_.,:%+\/@=\x{80}-\x{10ffff}-]|'[^'\0]*'|"[^"\\\x24\x60\0]*")+/;
 
 sub _word_value
 {
 	my ($token, $words) = @_;
-	$token =~ s/\0(\d+)\0|'([^']*)'|"([^"]*)"/defined $1 ? $words->[$1] : defined $2 ? $2 : $3/ge;
+	$token =~ s/\0([0-9]+)\0|'([^']*)'|"([^"]*)"/defined $1 ? $words->[$1] : defined $2 ? $2 : $3/ge;
 	$token;
 }
 
@@ -176,7 +177,7 @@ sub _action
 		my @args;
 		if ($mode eq 'cmdline') {
 			$prefix = '' if _exec($line, $word);
-			$line =~ s/\0(\d+)\0/
+			$line =~ s/\0([0-9]+)\0/
 				push(@args, $word->[$1]);
 				'"$' . '{' . $prefix . scalar(@args) . '}"'
 			/ge;
@@ -185,7 +186,7 @@ sub _action
 				$line = join('; ', @save, 'shift ' . scalar(@args), $line);
 			}
 		} else {
-			$line =~ s/\0(\d+)\0/RdKw::WwW::SiteConf::shell_quote($word->[$1])/ge;
+			$line =~ s/\0([0-9]+)\0/RdKw::WwW::SiteConf::Builder::shell_quote($word->[$1])/ge;
 		}
 		$argv = ['/bin/sh', '-c', $line, 'sh', @args];
 	}
@@ -195,27 +196,21 @@ sub _action
 
 sub _commands
 {
-	my ($runs, $mode, $prefix, $no_chdir) = @_;
-	my ($text, @word) = ('');
-	for (@$runs) {
-		my ($kind, $s, $where) = @$_;
-		die _status 0, tagmsg(E => diag(__("%s: NUL in shell command"), $where)) if $s =~ /\0/;
-		if ($kind eq 'word') {
-			# Keep quoted substitutions intact across make line splitting
-			# and dollar unescaping, including a newline inside a name.
-			$text .= "\0" . scalar(@word) . "\0";
-			push @word, $s;
-		} else {
-			$text .= $s;
-		}
-	}
-	my @cmd;
-	for (RdKw::WwW::SiteConf::recipe_commands($text)) {
-		my ($ignore, $line) = @$_;
-		$line =~ s/\$\$/\$/g;
-		push @cmd, _action($ignore, $line, \@word, $mode, $prefix, $no_chdir);
-	}
-	@cmd;
+	my ($recipe, $mode, $prefix, $no_chdir) = @_;
+	my @word;
+	# The text stays characters: the module is ASCII, with escapes.
+	my $text = sub {
+		my ($s, $where) = @_;
+		$s =~ /\0/ and die _status 0, tagmsg(E => diag(__(
+			"%s: NUL in shell command"), $where));
+		$s;
+	};
+	# A :Q word is a placeholder, \0N\0, which _action replaces, so
+	# that a word is never read as anything but a word.
+	my @cmd = RdKw::WwW::SiteConf::Builder::recipe_to_shell($recipe,
+		encode => $text,
+		word => sub { push @word, $text->(@_); "\0$#word\0"; });
+	map { _action(($_->[0] =~ /-/) ? 1 : 0, $_->[1], \@word, $mode, $prefix, $no_chdir) } @cmd;
 }
 
 sub emit
@@ -225,7 +220,7 @@ sub emit
 		"%q: doit needs an output name of the form name.py"),
 		$file))
 		if defined $file && $file !~ /\A[^.]+\.py\z/;
-	my $out = "# -*- coding: utf-8 -*-\n# doit dodo.py!\n" . RdKw::WwW::SiteConf::header_comment($plan);
+	my $out = "# -*- coding: utf-8 -*-\n# doit dodo.py!\n" . RdKw::WwW::SiteConf::Builder::header_comment($plan);
 	my $opt = $plan->{opt} || {};
 	my $mode = exists $opt->{mode} ? ($opt->{mode} || '') : 'shell';
 	die _status 0, tagmsg(E => diag(__("unknown recipe mode %q"), $mode))
@@ -319,7 +314,7 @@ PY
 		next unless exists $opt->{$key};
 		my $arg = "-S$key";
 		$arg .= "=$value{$key}" if defined $value{$key};
-		push @options, RdKw::WwW::SiteConf::shell_quote($arg);
+		push @options, RdKw::WwW::SiteConf::Builder::shell_quote($arg);
 	}
 	$out .= "\noptions = " . _literal(join ' ', @options) . "\n" if @options;
 	[ $file, $out ];
@@ -328,7 +323,7 @@ PY
 sub build_command
 {
 	my ($class, $prog, $B, $file, $goal) = @_;
-	my $q = \&RdKw::WwW::SiteConf::shell_quote;
+	my $q = \&RdKw::WwW::SiteConf::Builder::shell_quote;
 	my @cmd = ($prog, 'run', (defined $file ? ('-f', $q->($file)) : ()),
 		(defined $goal ? $q->(_goal($goal)) : ()));
 	$B eq '.' ? @cmd : ('(', 'cd', $q->($B), '&&', @cmd, ')');

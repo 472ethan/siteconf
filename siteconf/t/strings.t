@@ -55,9 +55,9 @@ sub failure
 	eval { plan_of($dir, @goal); 1; } ? '' : $@;
 }
 # the runs of the recipe that makes `file'
-sub recipe { [ map { [ @$_[0, 1] ] } @{ $_[0]{node}{$_[1]}{recipe} } ]; }
+sub recipe { [ map { [ @$_[0, 1] ] } map { @$_ } @{ $_[0]{node}{$_[1]}{recipe} } ]; }
 # its :Q words
-sub words { [ map { $_->[1] } grep { $_->[0] eq 'word' } @{ $_[0]{node}{$_[1]}{recipe} } ]; }
+sub words { [ map { $_->[1] } grep { $_->[0] eq 'word' } map { @$_ } @{ $_[0]{node}{$_[1]}{recipe} } ]; }
 
 my $mk = "# comment\n";
 
@@ -120,8 +120,8 @@ for my $tool (qw( Gmake )) {
 	my $dir = project('Makefile.in' => "x: \${a}/x\n\techo \${\"a\\nb\":Q}\n");
 	my $p = plan_of($dir);
 	$p->{prog} = 'test';
-	ok(!eval { $class->_text($p); 1; }, "$tool: a line break cannot be represented");
-	like($@, qr/Makefile\.in line 2: \w+ cannot represent a line break in `a\\nb'|line break/, '... it reports the error');
+	ok(!eval { $class->_text($p); 1; }, "$tool: a line terminator cannot be represented");
+	like($@, qr/Makefile\.in line 2: \w+ cannot represent a line terminator in "a\\nb"/, '... it reports the error');
 	$dir = project('Makefile.in' => "x: \${a}/x\n\techo \${\"Icon\\r\":Q}\n");
 	$p = plan_of($dir);
 	$p->{prog} = 'test';

@@ -4,7 +4,7 @@
 
 use strict;
 use warnings;
-use Test::More tests => 45;
+use Test::More tests => 51;
 
 use File::Path qw( make_path );
 use File::Temp qw( tempdir );
@@ -14,8 +14,10 @@ use TestPaths qw( script_path perl5lib );
 BEGIN { $ENV{LANGUAGE} = 'C'; }
 use RdKw::WwW::GenGenLib qw( write_make );
 use RdKw::WwW::SiteConf;
+use RdKw::WwW::SiteConf::Builder ();
 use RdKw::WwW::SiteConf::Builder::Make;
 use RdKw::WwW::SiteConf::Builder::Gmake;
+use RdKw::WwW::SiteConf::Builder::Bmake;
 
 my $script = script_path();
 
@@ -42,6 +44,17 @@ for my $off ([ order => 0 ], [ order => '' ], [ order => undef ]) {
 my $gmake = emit('RdKw::WwW::SiteConf::Builder::Gmake', order => 1);
 like($gmake, qr!^site/x/y: html/y \| site/x/\.ok$!m, 'gmake -Sorder=1: a marker is after the bar');
 like($gmake, qr!^site/x/\.ok: \| site/\.ok$!m, '... so is the marker of a parent');
+
+# --- -G make is POSIX: .POSIX: after the header, and no -C to build
+like(emit('RdKw::WwW::SiteConf::Builder::Make'), qr/^#\n\.POSIX:\n\.PHONY: /m, 'make: .POSIX: after the header');
+unlike(emit('RdKw::WwW::SiteConf::Builder::Gmake'), qr/\.POSIX/, '... but not gmake');
+unlike(emit('RdKw::WwW::SiteConf::Builder::Bmake'), qr/\.POSIX/, '... nor bmake');
+is_deeply([ RdKw::WwW::SiteConf::Builder::Make->build_command('make', 'build', undef, 'all') ],
+	[ qw[ ( cd build && make all ) ] ], 'make: cd to the build directory, as POSIX make has no -C');
+is_deeply([ RdKw::WwW::SiteConf::Builder::Gmake->build_command('gmake', 'build', undef, 'all') ],
+	[ qw( gmake -C build all ) ], '... but gmake has -C');
+is_deeply([ RdKw::WwW::SiteConf::Builder::Make->build_command('make', '.', 'M', undef) ],
+	[ qw( make -f M ) ], '... and in the build directory, neither');
 
 # --- what a generator knows
 is_deeply([ RdKw::WwW::SiteConf::Builder::Make->options ],
@@ -135,7 +148,7 @@ like(gen_error('foo-2x'), qr/invalid generator name: `foo-2x'/, 'a part of a nam
 like(gen_error('nope'), qr/unknown generator: `nope' \(is RdKw::WwW::SiteConf::Builder::Nope installed\?\)/,
 	'a generator that is not installed');
 # (others may be installed: ninja, redo, or one in the works)
-my @gen = RdKw::WwW::SiteConf::generators();
+my @gen = RdKw::WwW::SiteConf::Builder::generators();
 is(join(' ', grep { /\A(?:bmake|broken|gmake|make|many|odd_one)\z/ } map { $_->[0] } @gen),
 	'bmake broken gmake make many', 'the generators are those installed that -G can name');
 is_deeply([ map { $_->[0] } @gen ], [ sort map { $_->[0] } @gen ], '... in order');

@@ -127,7 +127,7 @@ How many bytes of file names a C<rm> line of a cleaning rule may
 have, as with L<RdKw::WwW::SiteConf::Builder::Make/Options>.  The F<.do>
 runs C<rm> with each name an argument of its own, so
 C<-Sarg_max=auto> is an eighth of C<sysconf(_SC_ARG_MAX)>, with no other
-limit.  See L<RdKw::WwW::SiteConf/arg_max>.
+limit.  See L<RdKw::WwW::SiteConf::Builder/parse_arg_max>.
 
 =item C<cmd_rm_f>
 
@@ -139,7 +139,7 @@ by default), for a recipe that writes the target (one that does not
 reference C<${@}>, or with L</literal_target>).  The commands are
 are directly interpolated so you may include arbitrary shell code.
 
-The value is validated as described in L<RdKw::WwW::SiteConf/command>;
+The value is validated as described in L<RdKw::WwW::SiteConf::Builder/parse_cmd_option>;
 namely, it may not span multiple lines.
 
 =item C<literal_target>
@@ -248,7 +248,8 @@ use Config ();
 use RdKw::I18N::CodeSets::Functions qw( diag tagmsg );
 # Use the same gettext domain as SiteConf.pm.
 use RdKw::L10N::TextDomain ':module' => 'RdKw::WwW::SiteConf::L10N';
-use RdKw::WwW::SiteConf 0.03_00 ();
+use RdKw::WwW::SiteConf::Builder 0.03_00 ();
+our @ISA = qw( RdKw::WwW::SiteConf::Builder );
 
 sub _status { $! = 0; $? = shift; @_; }
 
@@ -264,11 +265,11 @@ sub recipe_target
 
 # The expansion of ${@}, or of ${@:Q} if `quoted' is true: $O, which
 # _preamble sets to the target's directory and the last part of $3.
-# recipe_bytes requires make's syntax, so a `$' for the shell is $$.
+# recipe_to_shell takes it in the syntax of the shell.
 sub _target
 {
 	my ($v, $name, $quoted) = @_;
-	$quoted ? qq("\$\$$v->{O}") : "\$\$$v->{O}";
+	$quoted ? qq("\$$v->{O}") : "\$$v->{O}";
 }
 
 sub default_output { 'all.do'; }
@@ -286,7 +287,7 @@ sub emit
 	my $sh = _sh($plan->{opt});
 	my $head = sub {
 		my ($all, @goal) = @_;
-		"#!$sh\n#\n# redo!\n" . RdKw::WwW::SiteConf::header_comment(
+		"#!$sh\n#\n# redo!\n" . RdKw::WwW::SiteConf::Builder::header_comment(
 			{ %$plan, args => [ grep { $all || !/$clean_opt/ }
 				_with_goals($plan->{args} || [], @goal) ] }) . "#\n";
 	};
@@ -294,8 +295,8 @@ sub emit
 	my $v = _vars($plan->{opt});
 	my $marker = qr{(?:\A|/)\Q$plan->{D}{e}\E\z};
 	# The commands of -S go in as they are: a .do is a shell script.
-	my $mv = RdKw::WwW::SiteConf::command($plan->{opt}, cmd_mv_f => q(mv -f --));
-	my $rm = RdKw::WwW::SiteConf::command($plan->{opt}, cmd_rm_f => q(rm -f --));
+	my $mv = _cmd($plan->{opt}, cmd_mv_f => q(mv -f --));
+	my $rm = _cmd($plan->{opt}, cmd_rm_f => q(rm -f --));
 	my @file;
 
 	# Check for illegal goal names: a file, which redo would take for
@@ -310,17 +311,10 @@ sub emit
 	foreach my $file (@{ $plan->{order} }) {
 		my $node = $plan->{node}{$file};
 		my $target = $node->{bpath};
-		my @cmd = RdKw::WwW::SiteConf::recipe_commands(
-			RdKw::WwW::SiteConf::recipe_bytes($node->{recipe},
-				target => sub { _target($v, @_) },
-				# recipe_commands splits the recipe at every line
-				# break, even one inside a word that shell_quote
-				# quoted.  A .do file is a shell script and could
-				# keep that line break inside quotes, but the split
-				# cuts the command in two first.  So the limit is
-				# ours; redo itself does not impose it.
-				line_break => __(
-					"%s: redo cannot represent a line break in %q (it ends a command)")));
+		# A .do file is a shell script, so a line terminator that an
+		# expansion brings into a command stays in its subshell.
+		my @cmd = RdKw::WwW::SiteConf::Builder::recipe_to_shell(
+			$node->{recipe}, target => sub { _target($v, @_) });
 		@cmd or die _status 0, tagmsg(E => diag(__(
 			"%#q: no recipe to make it (and redo has no way to make"
 			. " nothing)"),
@@ -338,10 +332,8 @@ sub emit
 		# The recipe runs from the build directory.
 		$text .= _cd($v);
 		foreach (@cmd) {
-			my ($ignore, $line) = @$_;
-			# (make's `$$' is the shell's `$')
-			$line =~ s/\$\$/\$/g;
-			$text .= $ignore ? "( $line ) || true\n" : "( $line )\n";
+			my ($prefix, $line) = @$_;
+			$text .= ($prefix =~ /-/) ? "( $line ) || true\n" : "( $line )\n";
 		}
 		# A recipe using ${@} wrote $3; other recipes wrote the target.
 		$text .= "$mv " . _word($target) . " \"\$$v->{o}\"\n"
@@ -402,7 +394,7 @@ sub emit
 	# A cleaning rule (-Sclean, -Spurge) is name.do, which removes the
 	# files of the rule from the build directory.  Its name has the same
 	# restrictions as a goal's.
-	my $max = RdKw::WwW::SiteConf::arg_max($plan->{opt});
+	my $max = RdKw::WwW::SiteConf::Builder::parse_arg_max($plan->{opt});
 	foreach my $rule (@{ $plan->{clean} || [] }) {
 		my $name = $rule->{name};
 		defined $alias && $name eq $alias
@@ -454,7 +446,7 @@ sub emit
 sub build_command
 {
 	my ($class, $prog, $B, $file, $goal, $plan) = @_;
-	my $q = \&RdKw::WwW::SiteConf::shell_quote;
+	my $q = \&RdKw::WwW::SiteConf::Builder::shell_quote;
 	# The default goal, by its alias (all, unless -o overrides it), or
 	# else the first goal of its own
 	my ($first) = $plan ? @{ $plan->{goals} } : ();
@@ -466,6 +458,21 @@ sub build_command
 	# cd in a subshell, so that the shell stays where it is.
 	$B eq '.' ? @redo : ('(', 'cd', ($B =~ /\A-/ ? '--' : ()),
 		$q->($B), '&&', @redo, ')');
+}
+
+# A command of -S (see RdKw::WwW::SiteConf::Builder/parse_cmd_option).
+# It must be one line, as the .do runs it as one command.
+sub _cmd
+{
+	my ($opt, $name, $default) = @_;
+	my $b = RdKw::WwW::SiteConf::Builder::parse_cmd_option($opt, $name, $default);
+	$b =~ /([\n\cK\f\r])/
+		and die _status 0, tagmsg(E => diag(__(
+			# HEY!  the first %s is the option (-Scmd_rm_f), the second
+			# a character (U+000A).
+			"%s: a command is one line, and this one has %s in it"),
+			"-S$name", sprintf('U+%04X', ord $1)));
+	$b;
 }
 
 # The interpreter of a .do (after its #!), as set by -Ssh: /bin/sh by
@@ -491,7 +498,7 @@ sub _sh
 			# HEY!  %s is the option, as -Ssh; #! is the first line of a script.
 			"%s: the line of #! cannot contain a line terminator"),
 			"-Ssh"));
-	RdKw::WwW::SiteConf::fs_text($s, "-Ssh");
+	RdKw::WwW::SiteConf::Builder::fs_text($s, "-Ssh");
 }
 
 # The arguments of the command line, with each -t and its value
@@ -555,8 +562,8 @@ sub _preamble
 	if (defined $at) {
 		my ($dir) = $at =~ m!\A(.*/)!s;
 		$text .= "$O="
-			. (defined $dir ? RdKw::WwW::SiteConf::shell_quote(
-				RdKw::WwW::SiteConf::fs_text($dir)) : '')
+			. (defined $dir ? RdKw::WwW::SiteConf::Builder::shell_quote(
+				RdKw::WwW::SiteConf::Builder::fs_text($dir)) : '')
 			. "\${3##*/}\n";
 	} elsif ($out) {
 		# The recipe runs after a cd to the build directory,
@@ -644,7 +651,7 @@ sub _word
 {
 	my ($s) = @_;
 	$s = "./$s" if $s =~ /\A-/;
-	RdKw::WwW::SiteConf::shell_quote(RdKw::WwW::SiteConf::fs_text($s));
+	RdKw::WwW::SiteConf::Builder::shell_quote(RdKw::WwW::SiteConf::Builder::fs_text($s));
 }
 
 # argv-fs congruence check (see _preamble.)
@@ -655,8 +662,8 @@ sub _word
 sub _argv_is_fs
 {
 	my ($name) = @_;
-	my $fs = RdKw::WwW::SiteConf::fs_text($name);
-	my $argv = eval { RdKw::WwW::SiteConf::argv_text($name) };
+	my $fs = RdKw::WwW::SiteConf::Builder::fs_text($name);
+	my $argv = eval { RdKw::WwW::SiteConf::Builder::argv_text($name) };
 	defined $argv
 		or die _status 0, tagmsg(E => diag(__(
 			# HEY!  %s is a target name.

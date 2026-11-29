@@ -450,6 +450,7 @@ use RdKw::I18N::CodeSets ();
 use RdKw::L10N::TextDomain ':module' => 'RdKw::WwW::SiteConf::L10N';
 use RdKw::WwW::GenGenLib 0.01 qw( escape_dep read_manifest );
 use RdKw::WwW::SiteConf;
+use RdKw::WwW::SiteConf::Builder ();
 
 # GenLib with non-broken varargs locate
 our $GENLIB_NEW = '0.0203';
@@ -596,7 +597,7 @@ if ($vee) {
 
 	# The generators (-G) that are installed: found, not loaded, so a
 	# broken one is listed too
-	for (RdKw::WwW::SiteConf::generators()) {
+	for (RdKw::WwW::SiteConf::Builder::generators()) {
 		my ($G, $file) = @$_;
 		print "generator $G" . ($vee > 2 ? " " . pq($file) : "") . "\n";
 	}
@@ -869,7 +870,7 @@ sub args_comment
 {
 	my ($args) = @_;
 	return '' unless @$args;
-	my $line = join ' ', map { RdKw::WwW::SiteConf::shell_quote($_) } @$args;
+	my $line = join ' ', map { RdKw::WwW::SiteConf::Builder::shell_quote($_) } @$args;
 	$line =~ s/\n/\n# /g;
 	"# options: $line\n#\n";
 }
@@ -1111,7 +1112,7 @@ sub render_text
 		$path = 'render';
 		$name = 'render';
 	}
-	$path_q = RdKw::WwW::SiteConf::shell_quote($path);
+	$path_q = RdKw::WwW::SiteConf::Builder::shell_quote($path);
 	my $text = slurp($render);
 	my $can_valoc = version_ge($opt->{genlib_min}, $GENLIB_NEW);
 	my $can_uri = version_ge($opt->{genlib_min}, $GENLIB_URI);
