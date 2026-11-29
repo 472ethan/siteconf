@@ -30,9 +30,8 @@ it made.  A value is one name, whatever blanks it has (see
 L<RdKw::WwW::SiteConf>), so every modifier works on all of it:
 C<${@:T}> of F<blog x/my page.html> is F<my page.html>.
 
-!!! L<bmake(1)> differs here: it takes a value for a list of words, and
-works on each of them.  That is for a make that expands lists; names
-are not lists here.
+Despite of the BSD make lineage, all modifiers operate in scalar mode.
+(That is, treated as one whole word, possibly with spaces between.)
 
 =over
 
@@ -62,20 +61,23 @@ is the text C<a$>, C<a$$$/> is that text at the end of a word (as is
 C<a\$$/>), and C<a$$$$/> is C<a$$>.  A C<$> that is left over with
 nothing after it is an error.
 
-!!! L<bmake(1)> differs here: any run of C<$> before the delimiter
+Unlike BSD make, any run of C<$> before the delimiter
 only anchors, and a literal C<$> must be C<\$>.  That works here too,
 but C<$$> is a C<$> as well.
 
 The flag C<g> replaces every occurrence.  C<1> and C<W>, which are
 bmake's (stop after the first word that matched; the value is a single
-word), are accepted and mean nothing, since a value is always one word.
+word), are accepted and mean nothing, since variables are always
+processed as one word.
 
 =item C<:Q>
 
-Marks the value as one word for the shell of a recipe.  It must be the
-last modifier, and is invalid anywhere but a recipe: in a prerequisite,
-a variable assignment, or an argument of another modifier.  The backend
-quotes it, by bytes, and writes a C<$> in it as C<$$>.
+Marks the value as a word for the shell of a recipe.  It must be the
+last modifier, and is invalid anywhere except in a recipe (e.g., not
+in a prerequisite, a variable assignment, nor an argument of another
+modifier).  This is done at the level of decoded bytes, specifically
+to address peculiar encodings which re-use ASCII such as Shift-JIS
+and GBK.
 
 =back
 
@@ -125,7 +127,8 @@ sub _expr_end
 					last if $d eq '"';
 					$j++;
 				}
-				$j < $len or die _status 0, diag(__("unterminated %q"), substr($str, $pos)) . "\n";
+				$j < $len or die _status 0, diag(__(
+					"unterminated %q"), substr($str, $pos)) . "\n";
 				$i = $j;
 			}
 		} elsif ($c eq '}') {
@@ -156,11 +159,15 @@ sub _part
 			if ($n eq $delim or $n =~ /\A[\\^\$&}]\z/ and length $n) {
 				$lit .= $n;
 				$pos += 2;
-			} elsif (substr($str, $pos) =~ /\A(\\(?:[abtnvfres]|x\{[0-9A-Fa-f]{1,8}\}))/) {
+			} elsif (substr($str, $pos) =~
+				/\A(\\(?:[abtnvfres]|x\{[0-9A-Fa-f]{1,8}\}))/)
+			{
 				# the escapes of a string literal (see scan_string)
 				my $esc = $1;
-				my ($ch) = eval { RdKw::WwW::GenGenLib::scan_string(qq{"$esc"}, prog => undef) };
-				defined $ch or die _status 0, diag(__("bad escape %q in :S"), $esc) . "\n";
+				my ($ch) = eval { RdKw::WwW::GenGenLib::scan_string(
+					qq{"$esc"}, prog => undef) };
+				defined $ch or die _status 0, diag(__(
+					"bad escape %q in :S"), $esc) . "\n";
 				$lit .= $ch;
 				$pos += length $esc;
 			} elsif ($n =~ /\A[A-Za-z0-9]\z/) {
@@ -201,7 +208,7 @@ sub _replace
 	my ($word, $old, $new, $bol, $eol, $global) = @_;
 	my $sub = join '', map { defined $_ ? $_ : $old } @$new;
 	my $olen = length $old;
-	if ($bol or $eol) {
+	if ($bol || $eol) {
 		my $wlen = length $word;
 		return undef if $olen > $wlen;
 		return undef if $bol && substr($word, 0, $olen) ne $old;
@@ -254,14 +261,16 @@ sub _apply
 		} elsif ($c eq 'S') {
 			$pos < $len or die _status 0, __("unterminated :S modifier") . "\n";
 			my $delim = substr($mods, $pos++, 1);
-			$delim =~ /\A[\\\$:]\z/ and die _status 0, diag(__("bad delimiter %q for :S"), $delim) . "\n";
+			$delim =~ /\A[\\\$:]\z/ and die _status 0, diag(__(
+				"bad delimiter %q for :S"), $delim) . "\n";
 			my ($old, $bol, $eol, @new);
 			($pos, $old, $bol, $eol) = _part($mods, $pos, $delim, 0, $o{expand});
 			($pos, @new) = _part($mods, $pos, $delim, 1, $o{expand});
 			my %flag;
 			while ($pos < $len && substr($mods, $pos, 1) ne ':') {
 				my $f = substr($mods, $pos++, 1);
-				$f =~ /\A[1gW]\z/ or die _status 0, diag(__("unknown flag %q for :S"), $f) . "\n";
+				$f =~ /\A[1gW]\z/ or die _status 0, diag(__(
+					"unknown flag %q for :S"), $f) . "\n";
 				$flag{$f} = 1;
 			}
 			my $r = _replace($val, $old, \@new, $bol, $eol, $flag{g});

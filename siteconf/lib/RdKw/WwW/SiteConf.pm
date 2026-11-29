@@ -2515,26 +2515,24 @@ sub manifest_text
 
 Writes F<MY/MANIFEST> (the goals, resolved), and the build files of
 I<generator> in the build directory.  I<generator> is C<make> (the
-default), C<bmake> or C<gmake>, which come with siteconf. C<ninja>,
-C<doit>, C<redo> and C<task> are distributions of their own (WwW-SiteConf-Ninja,
-WwW-SiteConf-Doit, WwW-SiteConf-Redo and WwW-SiteConf-Task) and may not be installed.  I<file>, if given,
-is the name of the build file (else F<Makefile>, F<build.ninja>, F<dodo.py> or F<Taskfile.yml>);
-to C<redo>, which writes a file for each target and goal, it is the
-name of the default goal's (else F<all.do>).  I<file> F</dev/null> is
-no file: it is not written.  The files that would not change are left
-alone, mtime and all.
+default), C<bmake> or C<gmake>, which come with siteconf.  I<file>,
+if given, is the name of the build file (else F<Makefile>, or a
+different name at the choice of the backend (or, in the case of
+redo, the names of many files)).  The F</dev/null>
+I<file> suppresses writing.  The files that would not change are
+left intact, inode and mtime.
 
-The options of the generator are those supplied in C<S> to L</new>.  Each
-generator knows some (see its own page); one that it does not know is
-reported as unused, if it has a value.
+The options of the generator are those supplied in C<S> to L</new>.
+Each generator knows some (see its own page); one that it does not
+know is reported as unused, if it has a value.
 
 A generator I<name> is lowercase ASCII letters and digits, in parts
 joined by C<->, each beginning with a letter.  It is the module
-C<RdKw::WwW::SiteConf::Builder::>I<Name>: each part capitalized, and
-the C<-> dropped.  So C<gmake> is C<Gmake>, and C<g-make> would be
-C<GMake>.  The module has these class methods.  They are for the
-generators that come with siteconf or are released with it, and change
-with it: they are not a stable interface.
+C<RdKw::WwW::SiteConf::Builder::>I<Name> with each part capitalized,
+and the joining C<-> dropped.  So C<gmake> would be C<Gmake>, and
+C<g-make> would be C<GMake>.  The module has these class methods.
+They are for the generators that come with siteconf or are released
+with it, and change with it: they are not a stable interface.
 
 =over
 
@@ -2566,14 +2564,15 @@ C<[ NAME, BYTES, EXEC ]>, each I<NAME> relative to the build directory.
 A true I<EXEC> makes the file executable (as C<chmod +x> would, under
 the umask), for a build tool that runs it as a program.  I<plan> is
 what L</plan> returns, with C<opt>, C<prog> and C<args>; I<file> is
-the name of the file that L</default_output> names, or C<undef> for F</dev/null>.  A file
-whose I<NAME> is C<undef> is not written.
+the name of the file that L</default_output> names, or C<undef> for
+F</dev/null>.  A file whose I<NAME> is C<undef> is not written.
 
 =item C<build_command> I<generator>, I<builddir>, I<file>, I<goal>, I<plan>
 
 The words of what to type to build I<goal> (or the default, if
-C<undef>), quoted for the shell.  I<file> is C<undef> unless supplied explicitly.  I<plan> is that of C<emit>, with C<output>: the I<file> that
-C<emit> was given.
+C<undef>), quoted for the shell.  I<file> is C<undef> unless
+supplied explicitly.  I<plan> is that of C<emit>, with C<output>:
+the I<file> that C<emit> was given.
 
 =back
 
@@ -2581,35 +2580,37 @@ C<emit> was given.
 
 Not a method.  The generators that are installed (that have a module
 in C<@INC>), sorted by name: a list of C<[ NAME, FILE ]>, where
-I<FILE> is the module that C<require> would load.  It reads every
-directory of C<@INC>, so only C<siteconf -VV> asks for it; C<-G>
-loads the one module it names.
+I<FILE> is the module that C<require> would load.
 
 =cut
 
 
-# A generator is the module Builder::Name: each part of its name
-# capitalized, without the `-' between them
+# A generator is the module Builder::Name: each part of
+# its name in Pascal case, without the `-' between them.
 my $BACKEND_NAME = qr/\A[a-z][a-z0-9]*(?:-[a-z][a-z0-9]*)*\z/;
 
 sub _backend_module
 {
 	my ($name) = @_;
-	q(RdKw::WwW::SiteConf::Builder::) . join q(), map { ucfirst } split /-/, $name;
+	'RdKw::WwW::SiteConf::Builder::' . join q(), map { ucfirst } split /-/, $name;
 }
 
+# NOTE: DO NOT call this in error messages!
+# siteconf -VV should be the ONLY consumer.
 sub generators
 {
 	my %found;
-	for my $dir (grep { !ref } @INC) {
+	foreach my $dir (grep { !ref } @INC) {
 		my $sub = "$dir/RdKw/WwW/SiteConf/Builder";
 		opendir my $dh, $sub or next;
-		for my $file (sort readdir $dh) {
-			my ($leaf) = $file =~ /\A((?:[A-Z][a-z0-9]*)+)\.pm\z/ or next;
-			# (a capital begins a part: Gmake is gmake, GMake g-make;
-			# and the first in @INC is the one that is loaded)
-			$found{ join q(-), map { lc } $leaf =~ /([A-Z][a-z0-9]*)/g } ||= "$sub/$file";
+		while (readdir $dh) {
+			my ($leaf) = /\A((?:[A-Z][a-z0-9]*)+)\.pm\z/ or next;
+			# Translate file names back into -G names:
+			# so Gmake => gmake, Plan9Mk => plan9-mk...
+			my $name = join '-', map { lc } ($leaf =~ /([A-Z][a-z0-9]*)/g);
+			$found{$name} ||= "$sub/$_";
 		}
+		closedir $dh;
 	}
 	map { [ $_, $found{$_} ] } sort keys %found;
 }
@@ -2623,12 +2624,13 @@ sub generate
 	my $module = _backend_module($G);
 	(my $pm = "$module.pm") =~ s!::!/!g;
 	unless (eval { require $pm; 1; }) {
-		# (a backend that is there but broken reports its load error)
-		$@ =~ /\ACan't locate \Q$pm\E in \@INC/ or die $@;
+		# Re-throw the error *only* if it isn't
+		# "Can't locate Builder::XXX in @INC".
+		$@ =~ /\@INC/ or die $@;
 		die _status 0, tagmsg(E => diag(__(
-			# HEY!  %q is the generator (ninja), and
-			# %s is the module that implements it
-			"unknown generator: %q (%s is not installed)"),
+			# HEY!  %q is the name of the non-core generator
+			# (like redo), and %s is its module identifier.
+			"unknown generator: %q (is %s installed?)"),
 			$G, $module));
 	}
 	my $outfile = $module->default_output;
@@ -2638,8 +2640,8 @@ sub generate
 	if ($has_output_path) {
 		defined $outfile
 			or die _status 0, tagmsg(E => diag(__(
-				# HEY!  the first %s is the generator, and the
-				# second the name it was asked to write (with -o)
+				# HEY!  The first %s is the generator, and the
+				# second the name it was asked to write (with -o).
 				"generator %s writes a file for each target, and cannot"
 				. " name them %q"), $G, $out));
 	}
@@ -2688,34 +2690,35 @@ sub generate
 		# The goals as selected: the default first, as -t ,goal or -t ,;
 		# then each other once, NEED: as no prefix; none if none was.
 		@{ $self->{select_args} || [] },
-		( map { defined $S_all->{$_} ? "-S$_=$S_all->{$_}" : "-S$_" } sort keys %$S_all ),
+		( map { defined $S_all->{$_} ? "-S$_=$S_all->{$_}"
+			: "-S$_" } sort keys %$S_all ),
 	];
 	# Bytes.  The backends encode names using the file system encoding.
 	# A file with no name is not written: -o /dev/null.
 	$plan->{output} = $outfile;
 	my @file = grep { defined $_->[0] } $module->emit($plan, $outfile);
-	for my $file (@file) {
+	foreach my $file (@file) {
 		my ($name, $text, $exec) = @$file;
 		my $path = "$self->{B}/$name";
-		_make_dir(dirname($path));
+		# XXX: can we check that ${B} is never created implicitly?
+		_mkpath(dirname($path));
 		$self->_report($name, write_file($path, $text, raw => 1,
 			($exec ? (mode => 0777) : ())));
 	}
 
-	# What to type next (the backend constructs it from the first goal of the
-	# manifest)
-	my @cmd = $module->build_command($G, $self->{B}, $has_output_path ? $outfile : undef,
+	# Hint to build the default goal or the first goal.
+	my @cmd = $module->build_command($G, $self->{B},
+		$has_output_path ? $outfile : undef,
 		@{ $plan->{goals} } ? $plan->{goals}[0]{name} : undef, $plan);
 	unless ($self->failed()) {
 		$self->_warn(__("Done!") . "\n");
-		# HEY!  %s is a command line, as the shell would read it
+		# HEY!  %s is a command line in Bourne shell syntax.
 		$self->_warn(diag(__("To build, run: %s"), "@cmd") . "\n") if @file;
 	}
 	$plan;
 }
 
-# A directory, and those above it, unless it is there
-sub _make_dir
+sub _mkpath
 {
 	my ($dir) = @_;
 	my $fs = _to_fs($dir);

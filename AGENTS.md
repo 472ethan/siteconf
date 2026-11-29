@@ -23,18 +23,86 @@ catalogs are tested.
 
 ## Style
 
-Ban parenthetical fragments unless they fit grammatically into the surrounding
-sentence. A parenthetical that stands on its own must be a complete sentence;
-its final period is optional. For example, `# (The catalog is optional)` is
-allowed; `# (which is optional)` on its own is not. Avoid incoherent, indirect,
-or unclear relative clauses. Do not inherit these parenthetical fragments or
+Standard prologue:
+
+```
+use utf8;      # use sparingly; ONLY for non-ASCIIs string literals.
+use 5.008;     # optional
+use strict;    # REQUIRED
+use warnings;  # REQUIRED
+
+use version;
+our $VERSION = version->parse('0.03_00');
+
+# When inheriting version of another package:
+# (ONLY do this in the same dist.)
+use Parent ();
+our $VERSION = $Parent::VERSION;
+our @ISA = qw( Parent );
+
+# Inheritance (e.g., Exporter)
+use Exporter ();
+our @ISA = qw( Exporter );
+
+# If POD itself has Unicode...
+
+=encoding UTF-8
+
+=head1 NAME
+
+WwW::Example - short description
+
+=for comment *** Omit the RdKw:: prefix, so that Makefile.PL
+             *** can use this as the abstract directly.
+
+=head1 SYNOPSIS
+
+    # Use 4 spaces! (unlike the rest of the source)
+
+    # Libraries
+    use RdKw::WwW::Example;
+    # ...
+
+    # Scripts (we only have one, but eh.)
+    example [-fvq] [-s SHORTOPT] [--see LONGOPT] [--this|--that]
+            [--] <arg1> <arg2>
+
+=head1 DESCRIPTION
+
+... Nothing specific here; just whatever is applicable.
+
+=cut
+
+# Other imports (may be glued if this is short.)
+# Sort by names as if RdKw:: was invisible
+# (so RdKw::I18N::* < Template.)
+use Cwd qw( getcwd );
+use Encode ();
+use File::Basename qw( dirname basename );
+use File::Spec;
+use POSIX ();
+use RdKw::WwW::GenGenLib 0.01_00 qw( read_deps );
+
+# I18N
+use RdKw::I18N::CodeSets qw( MAX_RUNE ); # only if needed
+use RdKw::I18N::CodeSets::Functions qw( diag tagmsg );
+# Use the same gettext domain as SiteConf.pm.
+use RdKw::L10N::TextDomain ':module' => 'RdKw::WwW::SiteConf::L10N';
+
+our @EXPORT_OK = qw(
+	peach pitbull princess
+    hitchhiker galaxy guide);
+```
+
+NO parenthetical fragments unless they fit grammatically into the surrounding
+sentence.  A parenthetical that stands on its own must be a complete sentence;
+its final period is optional.  For example, `# (The catalog is optional)` is
+allowed; `# (which is optional)` on its own is not.  Avoid incoherent, indirect,
+or unclear relative clauses.  Do not inherit these parenthetical fragments or
 relative clauses from surrounding code.
 
-Prefer high-level comments that explain intent or constraints. Omit comments
-that only restate the code.
-
-Do not assume `version.pm` is already loaded. Load it explicitly before
-using its API.
+Prefer high-level comments that explain intent or constraints.
+Omit comments that only restate the code.
 
 End statements inside Perl blocks with semicolons, including the final
 statement. The following blocks may omit the final semicolon only when
@@ -61,3 +129,59 @@ returns a true value on success.
     eval { $mod->VERSION(0.01); 1 }   # no!
     map { $_->name } @items           # good (single-statement exception)
     $pid = eval { open2(...) }        # likewise
+
+e.g. (*exempli gratia*, "for example") should always be followed by comma.
+i.e. (*id est*, "that is") should probably followed by comma most of the time.
+For the sake of simplicity, these rules can be forgiven
+if they are followed by code and not a natural sentence.
+
+Regex match operator (`=~`) should be parentheticalized unless
+(0) it acts on `$_` (i.e., the `=~` is omitted entirely), (1)
+they are already parenthesized (in `if (THIS =~ /.../)`, or in an
+argument list), (2) they belong in a statement modifier or a
+boolean expression (so `THIS if THAT =~ /.../` is fine, though
+consider `THAT !~ /.../ or THIS` or `THAT =~ /.../ or THIS`.
+Also covers `(THIS) =~ /(...)/g or ...`).  But NO ternary operator
+(always write `(THIS =~ /.../) ? A : B`, and NO assignment (always
+write `BOOL = (THIS =~ /.../)`).
+
+Terminate sentences in HEY! a period, please.  Write
+*complete* sentences (like "HEY!  %s is a goofball.") or
+algebraic symbols (like "HEY!  %s = goofball"), NOT
+any form of morbid amalgamation with nothing but a mere semblance of a
+sentence (like "HEY!  a path, and how a header would name it (${a}/x)").
+
+Avoid `q(...)` and `qq(...)` unless you expect literal
+quotes chars inside.  (I am allowing `q(...)` for shell
+array-ish strings like `q(mv -f --)`; but in most other
+cases it is too much noise.)
+
+Prefer heredocs for multiline strings (`<<EOF`
+for qq-context heredocs, `<<\EOF` for q-context).
+We avoid heredoc for translatable strings since
+xgettext(1) does not understand.
+
+AVOID ok in tests.  If you must, use a VERY DESCRIPTIVE test
+name or follow up with a `or diag <useful stuff like $@>`.
+Always PLAN and plan as soon as `skip_all` tests are over.
+
+In error messages, state the desireable state with
+"should", "must be".
+
+  * `` "a prefix is a letter followed by letters, digits, or `_'" ``
+    is a prescriptive statement about the current state of an
+    unspecified prefix.  A *valid* prefix is better, but not
+    good enough.
+  * `` "a prefix should be a letter followed by letters, digits, or `_'" ``
+    is a normative statement about the desireable state of any
+    given prefix, which correctly implies that the current specific
+    prefix does not comform.
+
+Prescriptive statements are distracting and should be avoided.
+
+Spell `foreach` out unless you are using the C-style
+`for (init; step; cond)` (including the infinite loop
+`for (;;)`) or variable aliasing (ilke `for (ME) { chomp; s/RE/PL/; }`.).
+
+Continue arguments following a translatable string on
+a new line if the line itself is already pretty long.

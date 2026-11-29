@@ -149,6 +149,9 @@ is($f->{'all.do'} =~ /\n(set -e\ncase .*\nexec >&2\nredo-ifchange .*\n)\z/ && $1
 	ok(eval { files($plan); 1; }, q(UTF-8 for both: as it is)) or diag $@;
 	$RdKw::I18N::CodeSets::LOCALE =
 		RdKw::I18N::CodeSets->locale->new(filesys => q(UTF-8), argv => q(ISO-8859-1));
+	# XXX: please rewrite these test to use like().  also stop
+	# XXX: using q(...) since it offers no syntactic benefit over
+	# XXX: '' and is actually less readable.
 	ok(!eval { files($plan); 1; } && $@ =~ /redo cannot name .*: argument and file name encodings represent it differently/,
 		q(UTF-8 file names, Latin-1 arguments: an error)) or diag $@;
 	$RdKw::I18N::CodeSets::LOCALE =
