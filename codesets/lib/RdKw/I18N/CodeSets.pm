@@ -1012,29 +1012,32 @@ sub diag
 	sprintf $out . _perlqq($enc, substr($format, pos $format)), @out;
 }
 
-=item I<cs>->B<tagmsg>( I<prog>, I<mesg> )
+=item I<cs>->B<tagmsg>( I<prog>, I<mesg>[, I<fmt> => "%#q: "] )
 
 Prepend each line of the message with C<< diag("%#q: ", I<prog>) >>,
 and end it with a newline (just one: a newline already at the end of
 I<mesg> is not another line).  This seems common enough to warrant a
-special method; I<mesg> is typically the result of L</diag>.
+special method.
 
-If I<prog> is missing or empty, return the message itself (ended by
-a newline).
+If I<prog> is missing or empty, return the message itself
+(terminated by a newline).  The format may be overridden
+by supplying a custom I<fmt>.
 
-Since I<mesg> is chomped, calls can be chained:
-C<< tagmsg(E => tagmsg(prog => ...)) >>.
+Since I<mesg> is chomped, consecutive calls to B<tagmsg> can be
+chained to prepend more messages.
 
 =cut
 
 sub tagmsg
 {
-	my ($self, $prog, $mesg) = @_;
+	local $/ = "\n";
+	my ($self, $prog, $mesg, %opt) = @_;
+	my $fmt = defined $opt{fmt} ? $opt{fmt} : "%#q: ";
 	chomp $mesg;
-	return "$mesg\n" unless defined $prog && length $prog;
-	my $tag = $self->diag("%#q: ", $prog);
+	return "$mesg$/" unless defined $prog && length $prog;
+	my $tag = $self->diag($fmt, $prog);
 	$mesg =~ s/^/$tag/gm;
-	"$mesg\n";
+	"$mesg$/";
 }
 
 # $! of `errno', as characters: in the language of the locale, as perl
