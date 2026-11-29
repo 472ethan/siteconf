@@ -147,7 +147,6 @@ for my $order ("NEED x\n\tNEED y\n", "NEED y\n\tNEED x\n") {
 		'tool' => "# NEED: \${B}/\${b}/y\n",
 	);
 	is(failure($dir), <<MSG, 'every plain edge to what we make, after the rest; then what to do');
-E: 5 problems; no Makefile for you.
 E: cannot NEED/WANT a file we make:
 E:  `site/y' (NEEDed in $dir/Makefile.in line 3)
 E:   (made by $dir/Makefile.in line 1),
@@ -160,6 +159,7 @@ E:   (made by $dir/Makefile.in line 1),
 E:  `site/y' (NEEDed in header of `tool' line 1)
 E:   (made by $dir/Makefile.in line 1).
 E: Please use JUST-NEED or JUST-WANT instead.
+E: 5 problems; no Makefile for you.
 MSG
 
 	$dir = project(
@@ -167,7 +167,7 @@ MSG
 		'Makefile.in' => "y gone: \n$cp" . "page: \${B}/\${b}/y\n$cp",
 		'html/y' => "y\n", 'html/page' => '',
 	);
-	like(failure($dir), qr/\AE: goal `all' NEEDs `gone'.*\nE: 2 problems; no Makefile for you\.\nE: cannot NEED\/WANT a file we make:\n.*\nE:   \(made by .* line 1\)\.\nE: Please use JUST-NEED or JUST-WANT instead\.\n\z/s,
+	like(failure($dir), qr/\AE: goal `all' NEEDs `gone'.*\nE: cannot NEED\/WANT a file we make:\n.*\nE:   \(made by .* line 1\)\.\nE: Please use JUST-NEED or JUST-WANT instead\.\nE: 2 problems; no Makefile for you\.\n\z/s,
 		'... and what cannot be made comes first');
 
 	$dir = project(
