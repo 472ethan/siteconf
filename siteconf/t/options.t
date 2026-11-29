@@ -4,7 +4,7 @@
 
 use strict;
 use warnings;
-use Test::More tests => 45;
+use Test::More tests => 51;
 
 use File::Path qw( make_path );
 use File::Temp qw( tempdir );
@@ -141,12 +141,20 @@ PM
 backend(Odd_one => "1;\n");
 # one that is there, but lacks a module of its own
 backend(NeedsDep => "package RdKw::WwW::SiteConf::Builder::NeedsDep; use RdKw::Nope::Dep; 1;\n");
-unshift @INC, $lib;
+local @INC = ($lib, @INC);
 
 like(gen_error('Make'), qr/invalid generator name: `Make'$/, 'a name -G cannot have');
 like(gen_error('foo-2x'), qr/invalid generator name: `foo-2x'/, 'a part of a name begins with a letter');
 like(gen_error('nope'), qr/unknown generator: `nope' \(is RdKw::WwW::SiteConf::Builder::Nope installed\?\)/,
 	'a generator that is not installed');
+my @gen = do {
+	local @INC = ($lib);
+	RdKw::WwW::SiteConf::Builder::generators();
+};
+is(join(' ', map { $_->[0] } @gen),
+	'broken many needs-dep', 'the generators are those installed that -G can name');
+is_deeply([ map { $_->[0] } @gen ], [ sort map { $_->[0] } @gen ], '... in order');
+is((map { $_->[1] } grep { $_->[0] eq 'many' } @gen)[0], "$lib/RdKw/WwW/SiteConf/Builder/Many.pm", '... with the file of each');
 like(gen_error('broken'), qr/broken here/, 'a broken generator is not misreported as missing');
 like(gen_error('needs-dep'), qr/\ACan't locate RdKw\/Nope\/Dep\.pm in \@INC/, '... nor is one that lacks a module of its own');
 like(generate_stderr('many'), qr/Writing d\/e\/one\.do\n.*Writing two\.do\n.*To build, run: many$/s, 'many files, and what to run');
@@ -165,3 +173,31 @@ sub build_command { ('tmp') }
 PM
 is(gen_error("tmp") . join('', map { open my $fh, '<', "$dir/d/$_" or die; <$fh>; } qw( tmp-x.do x.do )),
 	"1\n2\n", 'x.do and tmp-x.do are each written');
+
+# --- siteconf -VV lists the generators and the codesets; -VVV where
+# each generator is
+{
+	local $ENV{PERL5LIB} = join ':', $lib, perl5lib();
+	# Keep module loading available, but restrict discovery to the fixtures.
+	mkdir "$lib/Local" and open my $fh, '>', "$lib/Local/Patch.pm" or die;
+	print $fh <<\PM;
+package Local::Patch;
+use RdKw::WwW::SiteConf::Builder ();
+sub import
+{
+	my ($class, $lib) = @_;
+	my $present = \&RdKw::WwW::SiteConf::Builder::generators;
+	*RdKw::WwW::SiteConf::Builder::generators = sub {
+		local @INC = ($lib);
+		$present->();
+	};
+}
+1;
+PM
+	close $fh or die;
+	my $vv = `"$^X" "-MLocal::Patch=$lib" "$script" -VV 2>&1`;
+	like($vv, qr/^generator broken many needs-dep tmp$/m, '-VV: the generators');
+	like($vv, qr/^argv:\S* env:\S* filesys:/m, '... and the codesets');
+	like(`"$^X" "-MLocal::Patch=$lib" "$script" -VVV 2>&1`, qr/^generator many "\Q$lib\E\/RdKw\/WwW\/SiteConf\/Builder\/Many\.pm"$/m,
+		'-VVV: where each generator is');
+}
