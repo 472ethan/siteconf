@@ -244,6 +244,7 @@ behavior).
 
 =cut
 
+use Config ();
 use RdKw::I18N::CodeSets::Functions qw( diag tagmsg );
 # Use the same gettext domain as SiteConf.pm.
 use RdKw::L10N::TextDomain ':module' => 'RdKw::WwW::SiteConf::L10N';
@@ -474,7 +475,11 @@ sub _sh
 {
 	my ($opt) = @_;
 	my $v = $opt ? $opt->{sh} : undef;
-	defined $v or return '/bin/sh';
+	unless (defined $v) {
+		# If this Perl has a better idea of where
+		# sh(1) lives, we steal that instead.
+		return $Config::Config{sh} || '/bin/sh';
+	}
 	(my $s = $v) =~ s/\A[\t\n\cK\f\r ]+//;
 	$s =~ s/[\t\n\cK\f\r ]+\z//;
 	length $s
