@@ -65,7 +65,7 @@ ok(!exists $G->{'proj/j'} && !exists $G->{'proj/jw'}, '... and are not in the gr
 ok(exists $G->{'proj/a'} && exists $G->{'proj/w'}, '... but a NEED and a WANT are');
 
 my $mandatory_graph = {};
-is_deeply(walk('proj/root', { mandatory => 1, graph => $mandatory_graph }),
+is_deeply(walk('proj/root', { essential => 1, graph => $mandatory_graph }),
 	[ qw( proj/root proj/a proj/leaf proj/j ) ],
 	'mandatory => 1: skip WANT and JUST-WANT');
 ok(!exists $mandatory_graph->{'proj/w'} && !exists $mandatory_graph->{'proj/jw'},
@@ -73,7 +73,7 @@ ok(!exists $mandatory_graph->{'proj/w'} && !exists $mandatory_graph->{'proj/jw'}
 is_deeply(walk('proj/root', { terminal => 1 }),
 	[ qw( proj/leaf proj/j proj/wleaf proj/jw ) ],
 	'terminal => 1: what has none of its own');
-is_deeply(walk('proj/root', { terminal => 1, mandatory => 1, graph => $G }),
+is_deeply(walk('proj/root', { terminal => 1, essential => 1, graph => $G }),
 	[ qw( proj/leaf proj/j ) ],
 	'terminal and mandatory: only required leaves, even with a cached graph');
 

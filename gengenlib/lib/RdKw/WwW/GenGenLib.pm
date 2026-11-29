@@ -165,12 +165,13 @@ sub write_make
 {
 	my ($file, $H, %opt) = @_;
 	my $prog = _getprog(\%opt, 'write_make');
-	# quoting with $cs->diag in case $prog contains
+	# Quote with $cs->diag in case $prog contains
 	# a newline, and breaks the whole file for us.
 	my $text = "";
 	foreach my $k (sort { length($a) <=> length($b) || $a cmp $b } keys %$H) {
 		$k =~ /\A[^\s=#]+\z/ or die _status 0, tagmsg(
-			# HEY!  The variable name contains whitespace or a make metacharacter.
+			# HEY!  The variable name is name because it
+			# contains whitespace or a make metacharacter.
 			$prog => diag(__("bad name: %q"), $k));
 		my $s = defined $H->{$k} ? escape_vars($H->{$k}) : '${.UNDEF}';
 		$text .= "$k=\t" . $s . "\n";  # no $opt
@@ -377,10 +378,11 @@ sub write_file
 	defined $opt{encoding} or $opt{encoding} = "UTF-8";
 	my $mode = defined $opt{mode} ? $opt{mode} : 0666;
 	my $layer = $opt{raw} ? ':raw' : ":encoding($opt{encoding})";
-	# The temporary file is in the same directory, so that the rename
-	# is atomic.  File::Temp gives it a name that no file has (a redo
-	# file, for example, which a fixed name like tmp-looking.do could conflict
-	# with), and creates it with O_EXCL.
+	# The temporary file is in the same directory, so that we are
+	# not crossing file systems, thus rename remains atomic.  Also,
+	# since we deal now with redo *.do files (whose file names are
+	# beyond our control), we generate a unique file name with
+	# File::Temp::tempfile since a fixed prefix does not suffice.
 	my $dir = dirname($file);
 	my $file_fs = to_fs($file, { prog => $prog });
 	my $dir_fs = to_fs($dir, { prog => $prog });
@@ -429,14 +431,14 @@ sub write_file
 		&& _file_mode($tmp_fs) == _file_mode($file_fs))
 	{
 		unlink $tmp_fs;
-		return 0;  # make it numeric so `>' isn't upset
+		return 0;  # numeric falsehood, so `>' isn't upset
 	}
 	rename $tmp_fs, $file_fs
 		or $fail->(__("cannot rename %q to %q: %m"), $tmp, $file);
 	$exists ? 1 : 2;
 }
 
-# The permission bits of a file, or -1 if stat fails
+# The permission bits of a file, or -1 if stat fails.
 sub _file_mode
 {
 	my @st = stat $_[0];
@@ -532,8 +534,8 @@ B<JUST-NEED> and B<JUST-WANT> are the same two, but what they name
 is only a name: its own header is not read, and what it declares
 is not followed.  They are for files that are not text (for example,
 a serialized binary file), or whose header is none of our business.
-Added in 0.0100.  B<JUST> is B<JUST-NEED>: it is returned as
-C<JUST-NEED>, and there is no C<JUST> key.
+B<JUST> is an alias for B<JUST-NEED>.
+Added in 0.0100.
 
 =item *
 
@@ -1055,7 +1057,7 @@ sub _bad_subs
 {
 	my ($prog) = @_;
 	sub {
-		# HEY!  A substitution is invalid if its variable is undefined,
+		# HEY!  A substitution is ``bad'' if its variable is undefined,
 		# or if only escapes are allowed and it references a variable.
 		die _status 0, tagmsg($prog, diag(__("bad substitution: %s"), "\${$_[0]}"));
 	};
@@ -1116,8 +1118,10 @@ SSS:		while ($spec =~ /\G([^\$]*)\$\{([^}]+)\}/gc) {
 				$value = $fb ? $fb->($name) : '';
 			}
 			if ($seg && $spec =~ /\G\//gc) {
-				# A directory substitution includes its trailing slash.
-				# The current directory expands to an empty prefix.
+				# Perform naive directory concatenation.
+				# The unary version of enroot(ROOT)
+				# vanishes on current directories and
+				# appends a trailing slash otherwise.
 				$out .= enroot($value);
 				next SSS;
 			}
@@ -1223,7 +1227,7 @@ sub split_dep
 	($root, $rest);
 }
 
-=item B<walk_deps> \%D, I<spec>... { graph => \%G, follow => \&ok, mandatory => 0, terminal => 0 }
+=item B<walk_deps> \%D, I<spec>... { graph => \%G, follow => \&ok, essential => 0, terminal => 0 }
 
 An optional C<prog> names the program in file and header diagnostics.
 
@@ -1250,7 +1254,7 @@ symbolically by the C<${B}> prefix.
 A C<JUST-NEED> or C<JUST-WANT> lists the file without
 opening it or adding it to C<\%G>.  An ordinary dependency
 on the same file can still expand it.
-With C<< mandatory => 1 >>, C<WANT> and C<JUST-WANT>
+With C<< essential => 1 >>, C<WANT> and C<JUST-WANT>
 lines are dropped.  With C<< terminal => 1 >>, only
 leaf nodes are returned.  These are nodes with no outgoing
 edges in the walk, including files reached only through
@@ -1280,12 +1284,12 @@ was never read (see L</follow_ok>).
 
 =back
 
-C<exists> records only that the walk reached this path; whether
-it was read is whether the value is defined.  A graph
-passed to another walk is taken as it is, and what it
-holds is not read or followed again.
+C<exists> records only that the walk reached this path;
+whether it was read is whether the value is defined.
+A graph passed to another walk is taken as it is, and
+what it holds is not read or followed again.
 
-Added in 0.0002.  The options C<mandatory> and C<terminal>
+Added in 0.0002.  The options C<essential> and C<terminal>
 were added in 0.0100.
 
 =item B<follow_ok> \%D, I<spec>
@@ -1328,7 +1332,7 @@ sub walk_deps
 	# And non-JUST before JUST, since they are
 	# typically non-derivative / binary assets.
 	my @fields = reverse qw( NEED JUST-NEED ),
-		($kwds->{mandatory} ? () : qw( WANT JUST-WANT ));
+		($kwds->{essential} ? () : qw( WANT JUST-WANT ));
 
 	# Everything is kept in normalized form, so that $a/x and ${a}/x
 	# are one and the same node, regardless of the path used in a header.
