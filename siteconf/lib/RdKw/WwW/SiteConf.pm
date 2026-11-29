@@ -2020,21 +2020,26 @@ sub _finish
 	my @made = @{ $self->{made} || [] };
 	if (@err || @made) {
 		my $count = @err + @made;
+		if (@made) {
+			# I'm guessing these messages would have
+			# sorted last topologically anyways? idk..
+			push @err, tagmsg(E => __(
+				"cannot NEED/WANT a file we make:"));
+			push @err, tagmsg(E => join(",\n",
+				map { (my $l = $_) =~ s/^/ /mg; $l; } @made) . ".");
+			push @err, tagmsg(E => __(
+				"Please use JUST-NEED or JUST-WANT instead."));
+		}
 		# Weirdly enough, the same message is used even
-		# if the user selected the ninja generator....
-		# but eh, I guess we will roll with it. :v
-		die _status 0, @err, tagmsg(E => diag(__n(
+		# if the user selected a non-Make generator....
+		# But eh, I guess we will roll with it. :v
+		push @err, tagmsg(E => diag(__n(
 			# HEY!  "no soup for you!" (Seinfeld) but with Makefile
 			# Claude contributed this wording.
 			"%d problem; no Makefile for you.",
 			"%d problems; no Makefile for you.",
-			$count), $count)),
-		# (what we make, and NEED or WANT plainly, comes last, and
-		# then what to do about it, which is last of all)
-		@made ? (tagmsg(E => __("cannot NEED/WANT a file we make:") . "\n"
-				. join(",\n", map { (my $l = $_) =~ s/^/ /mg; $l; } @made) . "."),
-			tagmsg(E => __("Please use JUST-NEED or JUST-WANT instead.")))
-		: ();
+			$count), $count));
+		die _status 0, @err;
 	}
 
 	# Every file hangs off the marker of its parent directory (and
