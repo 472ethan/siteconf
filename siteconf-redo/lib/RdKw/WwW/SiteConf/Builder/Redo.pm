@@ -49,10 +49,10 @@ and then the last part of the name of C<$3>, which is in that
 directory.  Its name is dependent on your specific redo implementation,
 which namely may not preserve the target's file extension, so a program
 that infers output file type from the file extension may fail; and as
-such it is advised that you explicitly specify the output file type
-The use of other modifier, as C<${@:R}> or C<${@:T}>, C<${@}>, preserves
-the target's original name, as specified in the prerequisites.  (So if
-you need the original name, C<${@:S///}> is one way preserve it.)
+such it is advised that you explicitly specify the output file type.
+The use of any other modifier (such as C<${@:R}> and C<${@:T}>) resets
+C<${@}> to the target's original name, as specified in the prerequisites.
+So if you need the original name, C<${@:S///}> is one way to preserve it.
 
 A recipe that uses no plain C<${@}> or C<${@:Q}> (or C<${.TARGET}>)
 must write the target at its own path in the build directory.  The
@@ -129,15 +129,18 @@ runs C<rm> with each name an argument of its own, so
 C<-Sarg_max=auto> is an eighth of C<sysconf(_SC_ARG_MAX)>, with no other
 limit.  See L<RdKw::WwW::SiteConf/arg_max>.
 
-=item C<cmd_rm_f>, C<cmd_mv_f>
+=item C<cmd_rm_f>
+
+=item C<cmd_mv_f>
 
 The command that removes the files of a cleaning rule (C<rm -f -->
 by default), and the one that moves the target to C<$3> (C<mv -f -->
 by default), for a recipe that writes the target (one that does not
-reference C<${@}>, or with L</literal_target>).  The names follow it
-are directly interpolated.
-It goes in the F<.do> as it is: C<-Scmd_rm_f='rm -fv --'>.
-L<RdKw::WwW::SiteConf/command> describes what it may be.
+reference C<${@}>, or with L</literal_target>).  The commands are
+are directly interpolated so you may include arbitrary shell code.
+
+The value is validated as described in L<RdKw::WwW::SiteConf/command>;
+namely, it may not span multiple lines.
 
 =item C<literal_target>
 
@@ -523,8 +526,9 @@ sub _with_goals
 # is kept in $o (if `out'), as an absolute name, for the mv(1) after the
 # recipe's `cd'.
 #
-# When `at' is enabled, $O is the expansion of ${@}: its directory,
-# then the last part of $3 (see _target).   is unused, $o is absent.
+# When `at' is enabled, $O is set to exactly the spoofed ${@}:
+# its directory, and the basename of $3 included (see _target).
+# mv is unused in this branch.
 sub _preamble
 {
 	my ($v, $name, $out, $at) = @_;
