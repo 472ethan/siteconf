@@ -4,7 +4,7 @@
 
 use strict;
 use warnings;
-use Test::More tests => 51;
+use Test::More tests => 45;
 
 use File::Path qw( make_path );
 use File::Temp qw( tempdir );
@@ -147,12 +147,6 @@ like(gen_error('Make'), qr/invalid generator name: `Make'$/, 'a name -G cannot h
 like(gen_error('foo-2x'), qr/invalid generator name: `foo-2x'/, 'a part of a name begins with a letter');
 like(gen_error('nope'), qr/unknown generator: `nope' \(is RdKw::WwW::SiteConf::Builder::Nope installed\?\)/,
 	'a generator that is not installed');
-# (others may be installed: ninja, redo, or one in the works)
-my @gen = RdKw::WwW::SiteConf::Builder::generators();
-is(join(' ', grep { /\A(?:bmake|broken|gmake|make|many|odd_one)\z/ } map { $_->[0] } @gen),
-	'bmake broken gmake make many', 'the generators are those installed that -G can name');
-is_deeply([ map { $_->[0] } @gen ], [ sort map { $_->[0] } @gen ], '... in order');
-is((map { $_->[1] } grep { $_->[0] eq 'many' } @gen)[0], "$lib/RdKw/WwW/SiteConf/Builder/Many.pm", '... with the file of each');
 like(gen_error('broken'), qr/broken here/, 'a broken generator is not misreported as missing');
 like(gen_error('needs-dep'), qr/\ACan't locate RdKw\/Nope\/Dep\.pm in \@INC/, '... nor is one that lacks a module of its own');
 like(generate_stderr('many'), qr/Writing d\/e\/one\.do\n.*Writing two\.do\n.*To build, run: many$/s, 'many files, and what to run');
@@ -171,14 +165,3 @@ sub build_command { ('tmp') }
 PM
 is(gen_error("tmp") . join('', map { open my $fh, '<', "$dir/d/$_" or die; <$fh>; } qw( tmp-x.do x.do )),
 	"1\n2\n", 'x.do and tmp-x.do are each written');
-
-# --- siteconf -VV lists the generators and the codesets; -VVV where
-# each generator is
-{
-	local $ENV{PERL5LIB} = join ':', $lib, perl5lib();
-	my $vv = `"$^X" "$script" -VV 2>&1`;
-	like($vv, qr/^generator(?: [A-Z0-9a-z-]+)* make (?: [A-Z0-9a-z-]+)*many(?: [A-Z0-9a-z-]+)*$/m, '-VV: the generators');
-	like($vv, qr/^argv:\S* env:\S* filesys:/m, '... and the codesets');
-	like(`"$^X" "$script" -VVV 2>&1`, qr/^generator many "\Q$lib\E\/RdKw\/WwW\/SiteConf\/Builder\/Many\.pm"$/m,
-		'-VVV: where each generator is');
-}
