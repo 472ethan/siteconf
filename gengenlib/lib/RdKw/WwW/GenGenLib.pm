@@ -136,8 +136,10 @@ sub read_make
 	while (<$fh>) {
 		next if /^\s*#/ or /^\s*$/;
 		my ($k, $v) = split /=/, $_, 2;
+		# The first call to __ may read a file and change $.
+		my $lineno = $.;
 		defined $v or die _status 0, tagmsg($prog => diag(__(
-			"%#q line %d: missing `='"), $file, $.));
+			"%#q line %d: missing `='"), $file, $lineno));
 		$k =~ s/^[$SP]+|[$SP]+$//g;
 		$v =~ s/^[$SP]+|[$SP]+$//g;
 		my $text = unescape_vars($v);  # no $kwds
@@ -492,7 +494,7 @@ sub write_mdir
 	...;
 }
 
-=item B<read_deps> I<file>[, forgive_missing => 0, prog => 'read_deps', lines => \%lines]
+=item B<read_deps> I<file>[, forgive_missing => 0, prog => 'read_deps', lines => \%lines, sniff => 31]
 
 This is an ambitious one.  Essentially, we're trying
 to propose a framework for a lean, but robust build
@@ -597,7 +599,7 @@ becomes
 But you may use L</norm_deps> and L</subs_deps> to
 interpret those.
 
-The scan for header goes on for a while (about 32 lines)
+The scan for header goes on for a while (see I<sniff> below)
 but stops at the first line that is malformed UTF-8.
 This means that B<read_deps> is safe to call on binary
 files.  (Prior to 0.0001, B<read_deps> would choke on
@@ -618,8 +620,14 @@ names, the line of each.  For example, a C<NEED> of two names on
 line 3 and one on line 4 gives C<< NEED => [3, 3, 4] >>.  What it
 held before is gone.
 
+I<sniff> is the number of lines that may come before a header.
+A header that begins on line I<sniff> + 1 or earlier is read; after
+that, the scan gives up.  A header that has begun is read to its end,
+however long.  Defaults to 31, so a header may begin as late as line
+32.  A I<sniff> of 0 has no limit.
+
 The I<forgive_missing> option was added in 0.0002.
-The I<prog> and I<lines> options were added in 0.0100.
+The I<prog>, I<lines>, and I<sniff> options were added in 0.0100.
 
 =cut
 
@@ -744,9 +752,11 @@ sub read_deps
 			# JUST is short for JUST-NEED, as it is in Makefile.in.
 			$type = 'JUST-NEED' if $type eq 'JUST';
 
+			# The first call to __ may read a file and change $.
+			my $lineno = $.;
 			if ($type eq 'PATH') {
 				die _status 0, tagmsg($prog => diag(__(
-					"%#q line %d: more than one PATH"), $file, $.))
+					"%#q line %d: more than one PATH"), $file, $lineno))
 					if @list > 1 or exists $I{$type};
 				$I{PATH} = $list[0];
 				$L->{PATH} = $.;
@@ -758,7 +768,7 @@ sub read_deps
 					# in... "you HAVE too many.  The hell are
 					# you tryin' to be, the whole universe?"
 					# Like that.
-					"%#q line %d: You HAVE too many."), $file, $.))
+					"%#q line %d: You HAVE too many."), $file, $lineno))
 					if @list > 1 or exists $I{$type};
 				$I{HAVE} = $list[0];
 				$L->{HAVE} = $.;

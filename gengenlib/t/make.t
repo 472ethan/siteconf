@@ -6,7 +6,7 @@ use utf8;
 use 5.006;
 use strict;
 use warnings;
-use Test::More tests => 15 + 21 + 6;
+use Test::More tests => 17 + 21 + 6;
 use FindBin;
 use lib "$FindBin::Bin/lib";
 use TestConsole;
@@ -93,6 +93,12 @@ my $dir = tempdir(CLEANUP => 1);
 	print $fh "a=\tx\${u+20}y\${U+00000041}\${\$}\n";
 	close $fh;
 	is_deeply({ read_make($f) }, { a => 'x yA$' }, 'read_make: u+, and leading zeros');
+
+	open $fh, '>:encoding(UTF-8)', $f or die;
+	print $fh "a=\tx\nb\n";
+	close $fh;
+	ok(!eval { read_make($f); 1; }, 'read_make: no `=');
+	like($@, qr/ line 2: missing/, '... and its line');
 
 	open $fh, '>:encoding(UTF-8)', $f or die;
 	print $fh "a=\tx\${U+110000}\n";
