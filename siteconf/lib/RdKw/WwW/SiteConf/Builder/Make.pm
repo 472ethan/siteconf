@@ -178,19 +178,19 @@ sub _text
 	# markers to make)
 	my $mkpath = $plan->{opt} && $plan->{opt}{mkpath} ? 1 : 0;
 	my @dirs = $mkpath ? () : @{ $plan->{dirs} };
-	$name->($_, 'target') for (map { $_->{marker} } @dirs),
+	$name->($_, 'target') foreach (map { $_->{marker} } @dirs),
 		map { $plan->{node}{$_}{bpath} } @{ $plan->{order} };
 	my $out = "#\n# Makefile!\n" . RdKw::WwW::SiteConf::header_comment($plan) . "#\n"
 		. ".PHONY: " . join(' ', map { $arg->($_->{name}) } @goal, @{ $plan->{clean} }) . "\n";
 
-	for my $goal (@goal) {
+	foreach my $goal (@goal) {
 		my @target = map { $name->($plan->{node}{$_}{bpath}) } @{ $goal->{files} };
 		$out .= $arg->($goal->{name}) . ": @target\n";
 	}
 	my ($rm_at, $rm) = $class->_command($plan->{opt}, cmd_rm_f => q(rm -f --));
 	my $max = RdKw::WwW::SiteConf::arg_max($plan->{opt},
 		ARG_LEN - length(RdKw::WwW::SiteConf::command($plan->{opt}, cmd_rm_f => q(rm -f --))) - 1);
-	for my $rule (@{ $plan->{clean} }) {
+	foreach my $rule (@{ $plan->{clean} }) {
 		$out .= $arg->($rule->{name}) . ":\n";
 		# So many files go on several lines (0: one line)
 		my @file = map { _quote($fs->($_)) } @{ $rule->{files} };
@@ -218,14 +218,14 @@ sub _text
 	my ($mkdir_at, $mkdir) = $class->_command($plan->{opt}, cmd_mkdir => q(mkdir --));
 	my ($touch_at, $touch) = $class->_command($plan->{opt}, cmd_touch => q(@>));
 	my ($mkdir_p_at, $mkdir_p) = $class->_command($plan->{opt}, cmd_mkdir_p => q(mkdir -p --));
-	for my $dir (@dirs) {
+	foreach my $dir (@dirs) {
 		my $d = _quote($fs->($dir->{dir}));
 		$out .= $name->($dir->{marker}, 'target') . ": " . $deps->(@{ $dir->{deps} }) . "\n";
 		$out .= "\t$mkdir_at\[ -d $d ] || $mkdir $d\n";
 		$out .= "\t$touch_at$touch " . _quote($fs->($dir->{marker})) . "\n";
 	}
 
-	for my $file (@{ $plan->{order} }) {
+	foreach my $file (@{ $plan->{order} }) {
 		my $node = $plan->{node}{$file};
 		my $recipe = RdKw::WwW::SiteConf::recipe_bytes($node->{recipe},
 			line_break => __(
@@ -250,8 +250,8 @@ sub build_command
 {
 	my ($class, $prog, $B, $file, $goal) = @_;
 	my $q = \&RdKw::WwW::SiteConf::shell_quote;
-	($prog, ($B eq q(.) ? () : (q(-C), $q->($B))),
-		(defined $file ? (q(-f), $q->($file)) : ()),
+	($prog, ($B eq '.' ? () : ('-C', $q->($B))),
+		(defined $file ? ('-f', $q->($file)) : ()),
 		(defined $goal ? $q->($goal) : ()));
 }
 
