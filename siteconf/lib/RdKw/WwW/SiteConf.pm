@@ -432,7 +432,7 @@ use RdKw::I18N::CodeSets qw( MAX_RUNE );
 use RdKw::I18N::CodeSets::Functions qw( diag to_fs un_fs to_argv tagmsg qq_ascii );
 use RdKw::L10N::TextDomain ':module' => 'RdKw::WwW::SiteConf::L10N';
 
-use RdKw::WwW::GenGenLib 0.0100 qw(
+use RdKw::WwW::GenGenLib 0.01_00 qw(
 	read_make read_deps write_file escape_dep
 	norm_dep uproot );
 use RdKw::WwW::SiteConf::Modifiers;
