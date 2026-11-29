@@ -5,8 +5,6 @@ use strict;
 use warnings;
 
 use version;
-use RdKw::WwW::SiteConf 0.03_00 ();
-
 our $VERSION = '0.03_00';
 $VERSION = version->parse( $VERSION );
 
@@ -16,7 +14,7 @@ RdKw::WwW::SiteConf::Builder::Redo - redo backend for siteconf
 
 =head1 SYNOPSIS
 
-    $siteconf->generate(q(redo));   # siteconf -g -G redo
+    $siteconf->generate('redo');   # siteconf -g -G redo
 
 =head1 DESCRIPTION
 
@@ -29,17 +27,15 @@ F<demo/index.do> for C<demo/index>).  The default goal (C<-t ,>, C<-t
 alone makes it, and is I<goal>F<.do> too only if it is a goal of its own as
 well; so if there is a default goal, no goal of its own may be called
 C<all>.  C<-o> I<name>F<.do> names that file instead (and then a goal may be
-called C<all>), and C<-o /dev/null> writes none. A file of any of those
+called C<all>), and C<-o /dev/null> writes none.  A file of any of those
 names that is already there is overwritten.  So the output tree holds the
 F<.do> files too.
 
 The header of a F<.do> file records how C<siteconf -g> was run, but for
-the goals: a goal's header records only how it was selected (C<-t goal>, or
-C<-t WANT:goal>; F<all.do>, C<-t ,goal> or C<-t ,>), and a target's no
-goal at all.
-  So a F<.do> file is
-the same whatever other goals are asked for, and is left unchanged when
-its contents have not changed.
+the goals: a goal's header records only how it was selected (C<-t goal>,
+or C<-t WANT:goal>; F<all.do>, C<-t ,goal> or C<-t ,>), and a target's no
+goal at all.  So a F<.do> file is the same whatever other goals are asked
+for, and is left unchanged when its contents have not changed.
 
 A goal's F<.do> file runs C<redo-ifchange> on the files of the goal.
 A target's F<.do> file goes to the build directory (a F<.do> file runs
@@ -50,12 +46,17 @@ itself: it writes C<$3>, and redo makes the target of that.  So in the
 recipe, C<${@}> and C<${@:Q}> (and C<${.TARGET}>) name C<$3>: they are
 C<$O> and C<"$O">, which is the target's directory, as represented by C<${@}>,
 and then the last part of the name of C<$3>, which is in that
-directory.  Its name
-is redo's, and need not end as the target's does: a program that
-looks at the end of a name for the format to write (as ImageMagick
-does) should be told the format (C<png:${b}/${@}>).  With any other
-modifier, as C<${@:R}> or C<${@:T}>, C<${@}> is the target's own name,
-as it is in the prerequisites.  A recipe that does not reference C<${@}>
+directory.  Its name is dependent on your specific redo implementation,
+which namely may not preserve the target's file extension, so a program
+that infers output file type from the file extension may fail; and as
+such it is advised that you explicitly specify the output file type
+The use of other modifier, as C<${@:R}> or C<${@:T}>, C<${@}>, preserves
+the target's original name, as specified in the prerequisites.  (So if
+you need the original name, C<${@:S///}> is one way preserve it.)
+
+=for comment WTF does this mean??? i can't rewrite this bro
+
+A recipe that does not reference C<${@}>
 that way writes the target, which is then moved to C<$3>.
 C<-Sliteral_target=1> substitutes the target's own name everywhere, and moves
 the target (see L</Options>).  What the recipe writes to the standard
@@ -93,18 +94,16 @@ Each target or goal name is used both in a file path and as an argument
 to C<redo> or C<redo-ifchange>.  Its encodings under
 L<RdKw::I18N::CodeSets/argv> and L<RdKw::I18N::CodeSets/filesys> must
 produce identical bytes.  The encodings themselves may differ: ASCII
-names work with UTF-8 file names and ASCII arguments.  It is an error, too, if a goal or
-a cleaning rule has the name of a file that a target makes or needs
-(redo would take the goal for that file, and not make it), if a F<.do>
-file would have the name of such a file, and if a target, a goal or a
-cleaning rule is out of the build directory (where its F<.do> file could
-not find the build directory again: for example, a C<..> in its name).  The name
-of a directory is all right.  Any other name is quoted for the shell, a
-line break included.
+names work with UTF-8 file names and ASCII arguments.  It is an error,
+too, if a goal or a cleaning rule has the name of a file that a target
+makes or needs (redo would take the goal for that file, and not make it),
+if a F<.do> file would have the name of such a file, and if a target,
+a goal or a cleaning rule is out of the build directory (where its
+F<.do> file could not find the build directory again: for example, a
+C<..> in its name).  The name of a directory is all right.  Any other
+name is quoted for the shell, a line break included.
 
-Tested with apenwarr's redo, 0.42d.
-
-=head2 Options
+=head1 OPTIONS
 
 Those of C<-S> of C<siteconf -g>:
 
@@ -114,9 +113,9 @@ Those of C<-S> of C<siteconf -g>:
 
 The prefix of the shell variables of a F<.do> file: C<-Sarg_prefix=sc_>
 names them C<$sc_d>, C<$sc_O> and C<$sc_o>.  The default is no prefix
-(C<$d>, C<$O> and C<$o>), and so is C<-Sarg_prefix> with no value, or an empty one.  A
-prefix is a letter or C<_>, and then letters, digits and C<_>.  Choose
-one that the recipes do not use.
+(C<$d>, C<$O> and C<$o>), and so is C<-Sarg_prefix> with no value, or
+an empty one.  A prefix is a letter or C<_>, and then letters, digits
+and C<_>.  Choose one that the recipes do not use.
 
 =item C<clean>, C<purge>
 
@@ -136,8 +135,8 @@ limit.  See L<RdKw::WwW::SiteConf/arg_max>.
 The command that removes the files of a cleaning rule (C<rm -f -->
 by default), and the one that moves the target to C<$3> (C<mv -f -->
 by default), for a recipe that writes the target (one that does not
-reference C<${@}>, or with L</literal_target>).  The names follow it as words
-of their own.
+reference C<${@}>, or with L</literal_target>).  The names follow it
+are directly interpolated.
 It goes in the F<.do> as it is: C<-Scmd_rm_f='rm -fv --'>.
 L<RdKw::WwW::SiteConf/command> describes what it may be.
 
@@ -146,10 +145,12 @@ L<RdKw::WwW::SiteConf/command> describes what it may be.
 Without it, or with C<-Sliteral_target=0> or no value, C<${@}> in a
 recipe names C<$3> (see L</DESCRIPTION>).  With
 C<-Sliteral_target=1>, C<${@}> in a recipe is the target's own name,
-which the recipe writes, and which is then moved to C<$3>.  The target
-is then gone while the F<.do> runs, which not every redo allows: when what is made is the same
-as before, goredo keeps the old target in place of C<$3>, and fails,
-as it is not there.
+which the recipe writes, and which is then moved to C<$3>.
+
+This mode should be used only as a last resort when C<Makefile.in>
+(and its constituent recipe commands) cannot be rewritten to adapt
+to the special meaning of C<${@}>, as is known to be incompatible
+with at least one redo implementation; see L</COMPATIBILITY>.
 
 =item C<sh>
 
@@ -165,7 +166,7 @@ encode it.
 
 =back
 
-=head2 Methods
+=head1 METHODS
 
 These are what L<RdKw::WwW::SiteConf/generate> asks of a generator.
 They change with siteconf: they are not a stable interface.
@@ -201,12 +202,50 @@ the first goal of its own; or there is no I<name>.
 
 =back
 
+=head1 COMPATIBILITY
+
+This module has been tested (loosely by building a handful
+of my sites which have been migrated to siteconf) against:
+
+=over
+
+=item *
+
+L<apenwarr's redo|https://github.com/apenwarr/redo>;
+
+=item *
+
+L<JdeBP's redo|https://jdebp.uk/Softwares/redo/index.html>);
+
+=item *
+
+L<Leah Neukirchen's redo-c|https://github.com/leahneukirchen/redo-c>;
+
+=item *
+
+L<Stargrave's goredo|http://www.goredo.stargrave.org/>;
+
+=back
+
+The original behavior (which can be restored with
+C<-Sliteral_target=1>) is known to break goredo:
+for recipes that build to the same file by content
+hash, goredo tries to chmod the original file,
+which is removed by C< -f>.  There is no mitigation
+known to me without modifying the original recipe,
+since redo implementations are stateful and are
+sensitive to inode changes, so the practical way
+out is to discipline our recipes by accepting that
+C<${@}> may be different (as in the current default
+behavior).
+
+
 =cut
 
-
 use RdKw::I18N::CodeSets::Functions qw( diag tagmsg );
-# This is the same gettext setup as SiteConf.pm.
+# Use the same gettext domain as SiteConf.pm.
 use RdKw::L10N::TextDomain ':module' => 'RdKw::WwW::SiteConf::L10N';
+use RdKw::WwW::SiteConf 0.03_00 ();
 
 sub _status { $! = 0; $? = shift; @_; }
 
@@ -228,17 +267,17 @@ sub _target
 	$quoted ? qq("\$\$$v->{O}") : "\$\$$v->{O}";
 }
 
-sub default_output { q(all.do); }
+sub default_output { 'all.do'; }
 
 sub emit
 {
 	my ($class, $plan, $default) = @_;
-	# A goal's .do header records how that goal was asked for (-t goal, or -t
-	# WANT:goal), and no other; a target's header records no goal.  So a .do is the
-	# same file whatever else is asked for, and is then left alone.
-	# The #! comes first: a redo may run a .do as a program, by execve.
-	# The options of the cleaning rules are recorded only in their own .do
-	# (a redo makes a target again if its .do changes)
+	# A goal's .do header records how that goal was asked for (-t goal,
+	# or -t WANT:goal), and no other; a target's header records no goal.
+	# So a .do is the same file whatever else is asked for, and is then
+	# left alone.  The #! comes first: a redo may run a .do as a program,
+	# by execve(2).  The options of the cleaning rules are recorded only
+	# in their own .do (a redo makes a target again if its .do changes)
 	my $clean_opt = qr/\A-S(?:clean|purge|arg_max|cmd_rm_f)(?:=|\z)/;
 	my $sh = _sh($plan->{opt});
 	my $head = sub {
@@ -255,23 +294,23 @@ sub emit
 	my $rm = RdKw::WwW::SiteConf::command($plan->{opt}, cmd_rm_f => q(rm -f --));
 	my @file;
 
-	# What a goal may not be called: a file, which redo would take for
+	# Check for illegal goal names: a file, which redo would take for
 	# that file (a target, as the same .do file; or a source, which redo
 	# does not make).  A directory is all right.
 	my %taken;
-	for my $file (@{ $plan->{order} }) {
+	foreach my $file (@{ $plan->{order} }) {
 		my $node = $plan->{node}{$file};
 		$taken{$_} = 1 for $node->{bpath}, grep { !/$marker/ } @{ $node->{deps} };
 	}
 
-	for my $file (@{ $plan->{order} }) {
+	foreach my $file (@{ $plan->{order} }) {
 		my $node = $plan->{node}{$file};
 		my $target = $node->{bpath};
 		my @cmd = RdKw::WwW::SiteConf::recipe_commands(
 			RdKw::WwW::SiteConf::recipe_bytes($node->{recipe},
 				target => sub { _target($v, @_) },
+				# XXX: I doubt so.
 				line_break => __(
-					# HEY!  the second %s is the value, which has a line break
 					"%s: redo cannot represent a line break in %q (it ends a command)")));
 		@cmd or die _status 0, tagmsg(E => diag(__(
 			"%#q: no recipe to make it (and redo has no way to make"
@@ -279,12 +318,16 @@ sub emit
 		my $text = $target_head . _preamble($v, $target, 'out', $node->{recipe_target});
 		my @need = grep { !/$marker/ } @{ $node->{deps} };
 		$text .= _ifchange($v, @need);
-		# (a redo may have made $3 already, as redo-c does, for us to
-		# write into, with a mode of its own: the recipe makes its own)
+		# redo-c creates $3 with mkstemp(3), which has the
+		# side-effect of also creating the file with mode 0600
+		# (irrespective of our umask).  Remove it so we can
+		# ensure that recipes that rely on the implicit file
+		# mode of the output behaves consistently cross other
+		# redo implementations that do not create $3.
 		$text .= "rm -f -- \"\$3\"\n" if defined $node->{recipe_target};
 		# The recipe runs from the build directory.
 		$text .= _cd($v);
-		for (@cmd) {
+		foreach (@cmd) {
 			my ($ignore, $line) = @$_;
 			# (make's `$$' is the shell's `$')
 			$line =~ s/\$\$/\$/g;
@@ -298,8 +341,8 @@ sub emit
 
 	# The default goal's .do (all.do, which a bare redo makes, unless -o
 	# selects another path; none for -o /dev/null): a name that redo looks for,
-	# and of no file, and of no other goal
-	# Create the alias only for a default goal; -t goal selects no default.
+	# and of no file, and of no other goal.
+	# Alias only works for a default goal; -t goal selects no default.
 	undef $default unless grep { defined $_->{default} } @{ $plan->{goals} };
 	my $alias;
 	if (defined $default) {
@@ -310,32 +353,35 @@ sub emit
 				$default));
 		length $alias && !$taken{$alias}
 			or die _status 0, tagmsg(E => diag(__(
-				# HEY!  %s is the name given with -o (as default.do)
+				# HEY!  %s is the name given with -o (e.g., default.do)
 				"redo cannot name the default goal %q: a file has that name"),
 				$default));
 	}
 
-	# A goal of its own (-t goal) is goal.do; the default goal (-t , or
-	# -t ,goal) is the alias, and is not goal.do unless it is a goal of
-	# its own too (-t ,goal,goal)
-	for my $goal (@{ $plan->{goals} }) {
+	# A goal of its own (-t goal) is goal.do; the default goal
+	# (-t , or -t ,goal) is the alias, and is not goal.do unless
+	# it is a goal of its own too (-t ,goal,goal)
+	foreach my $goal (@{ $plan->{goals} }) {
 		my $name = $goal->{name};
 		my @files = map { $plan->{node}{$_}{bpath} } @{ $goal->{files} };
 		my @do;
 		if (defined $goal->{select}) {
 			defined $alias && $name eq $alias
 				and die _status 0, tagmsg(E => diag(__(
-					# HEY!  the second %s is the .do file of the default goal
+					# HEY!  the second %s is the .do file of the default goal.
 					"redo cannot name goal %q: %s is the default goal's"),
 					$name, "$alias.do"));
 			$taken{$name}
 				and die _status 0, tagmsg(E => diag(__(
-					# HEY!  %s is the name of a goal, which a .do file takes its name from
-					"redo cannot name goal %q: a file has that name"), $name));
+					# HEY!  %s is the name of a goal, which a .do file
+					# takes its name from.
+					"redo cannot name goal %q: a file has that name"),
+					$name));
 			push @do, [ $name, $goal->{select} ];
 		}
-		push @do, [ $alias, $goal->{default} ] if defined $goal->{default} && defined $alias;
-		for (@do) {
+		push @do, [ $alias, $goal->{default} ]
+			if defined $goal->{default} && defined $alias;
+		foreach (@do) {
 			my ($do, $how) = @$_;
 			my $text = $head->(0, $how) . _preamble($v, $do);
 			$text .= _ifchange($v, @files);
@@ -346,7 +392,7 @@ sub emit
 	# A cleaning rule (-Sclean, -Spurge) is name.do, with the same name restrictions as goals,
 	# which removes its files from the build directory
 	my $max = RdKw::WwW::SiteConf::arg_max($plan->{opt});
-	for my $rule (@{ $plan->{clean} || [] }) {
+	foreach my $rule (@{ $plan->{clean} || [] }) {
 		my $name = $rule->{name};
 		defined $alias && $name eq $alias
 			and die _status 0, tagmsg(E => diag(__(
@@ -355,9 +401,10 @@ sub emit
 				$name, "$alias.do"));
 		$taken{$name}
 			and die _status 0, tagmsg(E => diag(__(
-				# HEY!  %s is the name of a cleaning rule (-Sclean), which a
-				# .do file takes its name from
-				"redo cannot name cleaning rule %q: a file has that name"), $name));
+				# HEY!  %s is the name of a cleaning rule (-Sclean),
+				# which a .do file takes its name from
+				"redo cannot name cleaning rule %q: a file has that name"),
+				$name));
 		# redo would run default.do or default.EXT.do for other names,
 		# in that directory and below.
 		$name =~ m{(?:\A|/)default(?:\.[^/]*)?\z}
@@ -371,7 +418,8 @@ sub emit
 		while (@word) {
 			my $line = shift @word;
 			$line .= ' ' . shift @word
-				while @word and (!$max || length($line) + 1 + length($word[0]) <= $max);
+				while @word and (!$max ||
+					length($line) + 1 + length($word[0]) <= $max);
 			$text .= "$rm $line\n";
 		}
 		push @file, [ "$name.do", $text, 1 ];
@@ -380,12 +428,13 @@ sub emit
 	# No .do may be written over a file that a target makes or needs, or
 	# over another .do (goal `x' and target `x.do' would both be x.do)
 	my %seen;
-	for (@file) {
+	foreach (@file) {
 		my $do = $_->[0];
 		$taken{$do} || $seen{$do}++
 			and die _status 0, tagmsg(E => diag(__(
 				# HEY!  %s is the name of a .do file to be written
-				"redo cannot write %q: another file has that name"), $do));
+				"redo cannot write %q: another file has that name"),
+				$do));
 	}
 	@file;
 }
@@ -398,11 +447,13 @@ sub build_command
 	# else the first goal of its own
 	my ($first) = $plan ? @{ $plan->{goals} } : ();
 	my $name = !$first ? $goal
-		: defined $first->{default} && defined $plan->{output} ? ($plan->{output} =~ /\A(.*)\.do\z/s)[0]
+		: defined $first->{default} && defined $plan->{output}
+		? ($plan->{output} =~ /\A(.*)\.do\z/s)[0]
 		: (map { $_->{name} } grep { defined $_->{select} } @{ $plan->{goals} })[0];
 	my @redo = ($prog, defined $name ? $q->($name) : ());
 	# cd in a subshell, so that the shell stays where it is.
-	$B eq q(.) ? @redo : (q[(], q(cd), ($B =~ /\A-/ ? q(--) : ()), $q->($B), q(&&), @redo, q[)]);
+	$B eq '.' ? @redo : ('(', 'cd', ($B =~ /\A-/ ? '--' : ()),
+		$q->($B), '&&', @redo, ')');
 }
 
 # The interpreter of a .do (after its #!), as set by -Ssh: /bin/sh by
@@ -412,7 +463,7 @@ sub _sh
 {
 	my ($opt) = @_;
 	my $v = $opt ? $opt->{sh} : undef;
-	defined $v or return q(/bin/sh);
+	defined $v or return '/bin/sh';
 	(my $s = $v) =~ s/\A[\t\n\cK\f\r ]+//;
 	$s =~ s/[\t\n\cK\f\r ]+\z//;
 	length $s
@@ -422,7 +473,8 @@ sub _sh
 	$s =~ /\n/
 		and die _status 0, tagmsg(E => diag(__(
 			# HEY!  %s is the option, as -Ssh; #! is the first line of a script
-			"%s: the line of #! cannot have a line break"), "-Ssh"));
+			"%s: the line of #! cannot contain a line terminator"),
+			"-Ssh"));
 	RdKw::WwW::SiteConf::fs_text($s, "-Ssh");
 }
 
@@ -432,12 +484,16 @@ sub _with_goals
 {
 	my ($args, @goal) = @_;
 	my @arg = @$args;
-	my @t = map { (q(-t), $_) } grep { defined } @goal;
+	my @t = map { ('-t', $_) } grep { defined } @goal;
 	my @keep;
 	# (-t is followed by its value; -S has its own glued on, as -Sname=value)
 	while (@arg) {
 		my $opt = shift @arg;
-		if ($opt eq '-t') { shift @arg; push @keep, splice(@t); next; }
+		if ($opt eq '-t') {
+			shift @arg;
+			push @keep, splice(@t);
+			next;
+		}
 		push @keep, splice(@t) if $opt =~ /\A-S/;
 		push @keep, $opt;
 	}
@@ -455,40 +511,69 @@ sub _with_goals
 # from where redo was run; so the .do stays where it was run, and names
 # what it needs by way of $d (`d' of _vars): the build directory, seen
 # from there (empty, or ending in a `/'; not beginning with a `-').  $3
-# is kept in $o (if `out'), as an absolute name, for the mv after the
-# recipe's `cd'; or, given `at' (the target's name in its tree, as ${@}),
-# $O is the expansion of ${@}: its directory, then the last part of $3 (see
-# _target), and there is no mv, nor $o.
+# is kept in $o (if `out'), as an absolute name, for the mv(1) after the
+# recipe's `cd'.
+#
+# When `at' is enabled, $O is the expansion of ${@}: its directory,
+# then the last part of $3 (see _target).   is unused, $o is absent.
 sub _preamble
 {
 	my ($v, $name, $out, $at) = @_;
 	my ($d, $o, $O) = @$v{qw( d o O )};
+	# For sanity, require that arguments and file names
+	# are congruent, down to their byte representation.
+	# It is common for redo implementations to pass the
+	# raw bytes received from argv directly to syscalls;
+	# ensure that this ``dumb'' path works.
 	_argv_is_fs($name);
 	my @up = split m!/!, $name, -1;
 	pop @up;
 	grep { $_ eq '..' || $_ eq '.' || $_ eq '' } @up
 		and die _status 0, tagmsg(E => diag(__(
-			# HEY!  %s is the name of a target, or a goal
-			"redo cannot name %q: it is not in the build directory"), $name));
+			# HEY!  %s is the name of a target, or a goal.
+			"redo cannot name %q: it is not in the build directory"),
+			$name));
 	my $text = "set -e\n";
 	if (defined $at) {
 		my ($dir) = $at =~ m!\A(.*/)!s;
-		$text .= "$O=" . (defined $dir ? RdKw::WwW::SiteConf::shell_quote(
-			RdKw::WwW::SiteConf::fs_text($dir)) : '') . "\${3##*/}\n";
+		$text .= "$O="
+			. (defined $dir ? RdKw::WwW::SiteConf::shell_quote(
+				RdKw::WwW::SiteConf::fs_text($dir)) : '')
+			. "\${3##*/}\n";
 	} elsif ($out) {
-		$text .= "case \$3 in /*) $o=\$3 ;; *) $o=\${PWD}/\$3 ;; esac\n";
+		# XXX: Explain this; with respect to redo
+		# backends that chdir and those that don't
+		$text .= "case \$3 in "
+			. "/*) "
+				. "$o=\$3 "
+				. ";; "
+			. "*) "
+				. "$o=\${PWD}/\$3 "
+				. ";; "
+			. "esac\n";
 	}
-	$text .= "case \$0 in -*/*) $d=./\${0%/*}/ ;; */*) $d=\${0%/*}/ ;; *) $d= ;; esac\n";
+	# XXX: this too.
+	$text .= "case \$0 in "
+		. "-*/*) "
+			. "$d=./\${0%/*}/ "
+			. ";; "
+		. "*/*) "
+			. "$d=\${0%/*}/ "
+			. ";; "
+		. "*) "
+			. "$d= "
+			. ";; "
+		. "esac\n";
 	$text .= "$d=\$$d" . ('../' x @up) . "\n" if @up;
 	# Certain redo implementations redirect standard
 	# output to $3 for writing, which is inconsistent
 	# with an ordinary Make backend.  So we'll merge
-	# standard output into standard error (which is normally
-	# the terminal in an interactive shell).
+	# standard output into standard error (which is
+	# normally the terminal in an interactive shell).
 	$text . "exec >&2\n";
 }
 
-# What a .do needs, each from the build directory (see _preamble)
+# Dependencies, each relative to the build directory (see _preamble.)
 sub _ifchange
 {
 	my ($v, @need) = @_;
@@ -496,11 +581,11 @@ sub _ifchange
 	"redo-ifchange " . join(' ', map { qq("\$$v->{d}") . _word($_) } @need) . "\n";
 }
 
-# To the build directory (see _preamble)
+# Change to the build directory (see _preamble.)
 sub _cd { "cd -- \"\${$_[0]{d}:-.}\"\n"; }
 
 # The names of the shell variables (see _preamble): `d' and `o', after
-# -Sarg_prefix (none by default; -Sarg_prefix alone, or empty, is none)
+# -Sarg_prefix (none by default; -Sarg_prefix alone, or empty, is none).
 sub _vars
 {
 	my ($opt) = @_;
@@ -509,13 +594,14 @@ sub _vars
 	$p =~ /\A(?:[A-Za-z_][A-Za-z0-9_]*)?\z/
 		or die _status 0, tagmsg(E => diag(__(
 			# HEY!  %s is the option, as -Sarg_prefix=1x
-			"%s: a prefix is a letter or `_', then letters, digits and `_'"),
+			"%s: a prefix should a letter or `_' "
+			. "followed by letters, digits, or `_'"),
 			"-Sarg_prefix=$p"));
 	+{ d => "${p}d", o => "${p}o", O => "${p}O" };
 }
 
-# A name, as one word of the shell, with the file system encoding (and
-# not as an option: `./-x')
+# A name, as one word of the shell, with the file system encoding
+# (and not as an option: `./-x')
 sub _word
 {
 	my ($s) = @_;
@@ -523,27 +609,28 @@ sub _word
 	RdKw::WwW::SiteConf::shell_quote(RdKw::WwW::SiteConf::fs_text($s));
 }
 
-# A name is typed (as an argument) and a .do file is found by it (as a
-# file name): those must be the same bytes
+# argv-fs congruence check (see _preamble.)
+#
+# Note that we don't necessarily expect that argv-
+# encoding to *equal* to fs-encoding; one may be a
+# subset of the other.
 sub _argv_is_fs
 {
 	my ($name) = @_;
 	my $fs = RdKw::WwW::SiteConf::fs_text($name);
-	# Compare the bytes: an ASCII file name is the same in ASCII and
-	# UTF-8, and so is any file name in the same encoding.
 	my $argv = eval { RdKw::WwW::SiteConf::argv_text($name) };
 	defined $argv
 		or die _status 0, tagmsg(E => diag(__(
-			# HEY!  %s is a target name.  The encoding of arguments has no bytes
-			# for it.  Arguments are what is typed after redo.
-			"redo cannot name %q: argument encoding cannot represent it"), $name));
+			# HEY!  %s is a target name.
+			"redo cannot encode %q: argument encoding cannot "
+			. "represent it"), $name));
 	$fs eq $argv
 		or die _status 0, tagmsg(E => diag(__(
-			# HEY!  %s is a target name.  The encoding of arguments and the
-			# encoding of file names give it different bytes.
+			# HEY!  %s is a target name.  The encoding of arguments
+			# and the encoding of file names give it different bytes.
 			# Arguments are what is typed after redo.
-			"redo cannot name %q: argument and file name encodings represent it"
-			. " differently"), $name));
+			"redo cannot encode %q: argument and file name "
+			. "encodings disagree on representation"), $name));
 	1;
 }
 

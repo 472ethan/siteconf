@@ -5,9 +5,6 @@ use strict;
 use warnings;
 
 use version;
-use Encode ();
-use RdKw::WwW::SiteConf 0.03_00 ();
-
 our $VERSION = '0.03_00';
 $VERSION = version->parse( $VERSION );
 
@@ -92,7 +89,9 @@ and a goal as an argument is (L<RdKw::I18N::CodeSets/argv>).  Either
 byte representation must be valid UTF-8, or it is an error.  A line break in
 a name in a recipe is an error, as it is to C<-G make>.
 
-=head2 Options
+=head1 OPTIONS
+
+=for comment XXX use item *; for EACH switch!
 
 C<clean>, C<purge>, C<arg_max>, C<mkpath>, C<cmd_mkdir>, C<cmd_mkdir_p>,
 C<cmd_rm_f> and C<cmd_touch>, as for
@@ -107,7 +106,7 @@ with C<touch --> by default.  A C<{{> in a command is escaped, as in
 a recipe.  A command must be UTF-8 with the file system encoding, as
 a name must.
 
-=head2 Methods
+=head1 METHODS
 
 These are what L<RdKw::WwW::SiteConf/generate> asks of a generator.
 They change with siteconf: they are not a stable interface.
@@ -135,10 +134,11 @@ else C<-d> I<builddir> unless it is C<.>), and I<goal> if it is.
 
 =cut
 
-
+use Encode ();
 use RdKw::I18N::CodeSets::Functions qw( diag tagmsg );
 # Use the same gettext domain as SiteConf.pm.
 use RdKw::L10N::TextDomain ':module' => 'RdKw::WwW::SiteConf::L10N';
+use RdKw::WwW::SiteConf 0.03_00 ();
 
 sub _status { $! = 0; $? = shift; @_; }
 
@@ -159,7 +159,7 @@ sub build_command
 }
 
 # Bytes as characters, if they are UTF-8; else undef
-sub _utf8
+sub _decode_utf8
 {
 	my ($bytes) = @_;
 	my $s = eval { Encode::decode('UTF-8', $bytes, Encode::FB_CROAK) };
@@ -173,7 +173,7 @@ sub _name
 	my ($s, $argv) = @_;
 	my $b = $argv ? RdKw::WwW::SiteConf::argv_text($s)
 		: RdKw::WwW::SiteConf::fs_text($s);
-	my $c = _utf8($b);
+	my $c = _decode_utf8($b);
 	defined $c or die _status 0, tagmsg(E => diag(__(
 		"task cannot name %q: it is not UTF-8 in the encoding of this"
 		. " locale, and Taskfile.yml is UTF-8"), $s));
@@ -212,7 +212,7 @@ sub _operand { _quote($_[0] =~ m{\A[^A-Za-z0-9_./]} ? "./$_[0]" : $_[0]); }
 
 # A YAML scalar: always double-quoted, so that none of it reads as
 # anything but a string (a plain NULL is null to Task, and crashes it)
-sub _yaml
+sub _qq_yaml
 {
 	my ($s) = @_;
 	$s =~ s/([\\"])/\\$1/g;
@@ -220,11 +220,11 @@ sub _yaml
 	qq("$s");
 }
 
-# A command of -S (see RdKw::WwW::SiteConf/command), as characters
+# Receive -S backend arguments.
 sub _cmd
 {
 	my ($opt, $name, $default) = @_;
-	my $c = _utf8(RdKw::WwW::SiteConf::command($opt, $name, $default));
+	my $c = _decode_utf8(RdKw::WwW::SiteConf::command($opt, $name, $default));
 	defined $c or die _status 0, tagmsg(E => diag(__(
 		# HEY!  %s is the option, as -Scmd_rm_f
 		"%s: task cannot run it: it is not UTF-8 in the encoding of this"
@@ -232,7 +232,7 @@ sub _cmd
 	$c;
 }
 
-sub _list { '[' . join(', ', map { _yaml($_) } @_) . ']'; }
+sub _list { '[' . join(', ', map { _qq_yaml($_) } @_) . ']'; }
 
 sub _text
 {
@@ -261,7 +261,7 @@ sub _text
 	my $first = 1;
 	for my $goal (@goal) {
 		my $name = _name($goal->{name}, 1);
-		$tasks .= "\n  " . _yaml(_task_name($name, $first)) . ":\n";
+		$tasks .= "\n  " . _qq_yaml(_task_name($name, $first)) . ":\n";
 		$tasks .= qq(    aliases: ["default"]\n) if $first && $name ne 'default';
 		$tasks .= "    deps: " . _list(map { _file_task(_name($plan->{node}{$_}{bpath})) }
 			@{ $goal->{files} }) . "\n";
@@ -270,14 +270,14 @@ sub _text
 
 	my $max = RdKw::WwW::SiteConf::arg_max($opt);
 	for my $rule (@{ $plan->{clean} }) {
-		$tasks .= "\n  " . _yaml(_task_name(_name($rule->{name}, 1))) . ":\n    cmds:\n";
+		$tasks .= "\n  " . _qq_yaml(_task_name(_name($rule->{name}, 1))) . ":\n    cmds:\n";
 		# So many files go on several lines (0: one line)
 		my @file = map { _quote(_name($_)) } @{ $rule->{files} };
 		while (@file) {
 			my $line = shift @file;
 			$line .= ' ' . shift @file
 				while @file and (!$max || length($line) + 1 + length($file[0]) <= $max);
-			$tasks .= "      - " . _yaml(_template("$cmd{rm} $line")) . "\n";
+			$tasks .= "      - " . _qq_yaml(_template("$cmd{rm} $line")) . "\n";
 		}
 	}
 
@@ -285,11 +285,11 @@ sub _text
 	for my $dir (@dirs) {
 		my $m = _name($dir->{marker});
 		my $d = _quote(_name($dir->{dir}));
-		$tasks .= "\n  " . _yaml(_file_task($m)) . ":\n";
+		$tasks .= "\n  " . _qq_yaml(_file_task($m)) . ":\n";
 		$tasks .= "    deps: " . _list(map { _file_task(_name($_)) } @{ $dir->{deps} }) . "\n"
 			if @{ $dir->{deps} };
 		$tasks .= "    status: " . _list(_template("[ -e " . _operand($m) . " ]")) . "\n    cmds:\n";
-		$tasks .= "      - " . _yaml(_template($_)) . "\n"
+		$tasks .= "      - " . _qq_yaml(_template($_)) . "\n"
 			for "[ -d $d ] || $cmd{mkdir} $d", "$cmd{touch} " . _quote($m);
 	}
 
@@ -306,7 +306,7 @@ sub _text
 		my @cmd = RdKw::WwW::SiteConf::recipe_commands($recipe);
 		@cmd or die _status 0, tagmsg(E => diag(__("%#q: no recipe to make it"), $file));
 
-		$tasks .= "\n  " . _yaml(_file_task($target)) . ":\n";
+		$tasks .= "\n  " . _qq_yaml(_file_task($target)) . ":\n";
 		my @dep = map { _file_task(_name($_)) } grep { $made{$_} } @need, @mark;
 		$tasks .= "    deps: " . _list(@dep) . "\n" if @dep;
 		# Up to date if it is there, and nothing it needs is newer
@@ -314,20 +314,22 @@ sub _text
 		$tasks .= "    status: " . _list(map { _template($_) } "[ -e $t ]",
 			map { "[ ! " . _operand(_name($_)) . " -nt $t ]" } @need) . "\n    cmds:\n";
 		my ($dir) = $target =~ m{\A(.*)/};
-		$tasks .= "      - " . _yaml(_template("$cmd{mkdir_p} " . _quote($dir))) . "\n"
+		$tasks .= "      - " . _qq_yaml(_template("$cmd{mkdir_p} " . _quote($dir))) . "\n"
 			if $mkpath and defined $dir;
 		for (@cmd) {
 			my ($ignore, $line) = @$_;
 			# ($$ is the shell's $, in make's words)
 			$line =~ s/\$\$/\$/g;
-			my $text = _utf8($line);
+			my $text = _decode_utf8($line);
 			defined $text or die _status 0, tagmsg(E => diag(__(
 				"%#q: task cannot run its recipe: it is not UTF-8, and"
 				. " Taskfile.yml is UTF-8"), $file));
 			# (Task's own shell does not take `cd --')
-			$text = _yaml(_template("/bin/sh -c " . _quote($text)));
-			$tasks .= $ignore ? "      - cmd: $text\n        ignore_error: true\n"
-				: "      - $text\n";
+			$text = _qq_yaml(_template("/bin/sh -c " . _quote($text)));
+			$tasks .= $ignore ? <<IGN : "      - $text\n";
+      - cmd: $text
+	ignore_error: true
+IGN
 		}
 	}
 	$out .= length $tasks ? "$tasks" : " {}\n";

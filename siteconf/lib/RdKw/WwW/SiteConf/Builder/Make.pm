@@ -139,7 +139,6 @@ is C<.>, C<-f> I<file> if it is defined, and I<goal> if it is.
 
 =cut
 
-
 use RdKw::I18N::CodeSets::Functions qw( diag tagmsg );
 # Use the same gettext domain as SiteConf.pm.
 use RdKw::L10N::TextDomain ':module' => 'RdKw::WwW::SiteConf::L10N';

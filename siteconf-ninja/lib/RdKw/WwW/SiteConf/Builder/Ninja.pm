@@ -5,8 +5,6 @@ use strict;
 use warnings;
 
 use version;
-use RdKw::WwW::SiteConf 0.03_00 ();
-
 our $VERSION = '0.03_00';
 $VERSION = version->parse( $VERSION );
 
@@ -16,7 +14,7 @@ RdKw::WwW::SiteConf::Builder::Ninja - build.ninja backend for siteconf
 
 =head1 SYNOPSIS
 
-    $siteconf->generate(q(ninja));   # siteconf -g -G ninja
+    $siteconf->generate('ninja');   # siteconf -g -G ninja
 
 =head1 DESCRIPTION
 
@@ -52,7 +50,7 @@ bytes, so every name and every recipe is encoded with the file system
 encoding: L<RdKw::I18N::CodeSets/filesys>. A name the file system encoding
 cannot represent is an error.
 
-=head2 Methods
+=head1 METHODS
 
 These are what L<RdKw::WwW::SiteConf/generate> asks of a generator.
 They change with siteconf: they are not a stable interface.
@@ -88,6 +86,7 @@ it is defined, and I<goal> if it is.
 use RdKw::I18N::CodeSets::Functions qw( diag tagmsg );
 # Use the same gettext domain as SiteConf.pm.
 use RdKw::L10N::TextDomain ':module' => 'RdKw::WwW::SiteConf::L10N';
+use RdKw::WwW::SiteConf 0.03_00 ();
 
 sub _status { $! = 0; $? = shift; @_; }
 
@@ -99,7 +98,7 @@ sub _fs { RdKw::WwW::SiteConf::fs_text($_[0]); }
 # throughout.  Make.pm reports the reason.
 sub options { qw( mkpath cmd_mkdir cmd_mkdir_p ); }
 
-sub default_output { q(build.ninja); }
+sub default_output { 'build.ninja'; }
 
 sub emit { my ($class, $plan, $file) = @_; [ $file, $class->_text($plan) ]; }
 
@@ -107,8 +106,8 @@ sub build_command
 {
 	my ($class, $prog, $B, $file, $goal) = @_;
 	my $q = \&RdKw::WwW::SiteConf::shell_quote;
-	($prog, ($B eq q(.) ? () : (q(-C), $q->($B))),
-		(defined $file ? (q(-f), $q->($file)) : ()),
+	($prog, ($B eq '.' ? () : ('-C', $q->($B))),
+		(defined $file ? ('-f', $q->($file)) : ()),
 		(defined $goal ? $q->($goal) : ()));
 }
 
@@ -126,7 +125,6 @@ sub _text
 	my $out = "#\n# build.ninja!\n" . RdKw::WwW::SiteConf::header_comment($plan) . "#\n" . <<NINJA;
 ninja_required_version = 1.3
 
-# (a `|' in a path would end it; \${pipe} does not)
 pipe = |
 
 NINJA
@@ -137,7 +135,7 @@ rule mkdir_marker
 
 NINJA
 
-	for my $dir (@dirs) {
+	foreach my $dir (@dirs) {
 		my $line = "build " . _path($dir->{marker}) . ": mkdir_marker";
 		$line .= " || " . join ' ', map { _path($_) } @{ $dir->{deps} }
 			if @{ $dir->{deps} };
@@ -148,7 +146,7 @@ NINJA
 	$out .= "\n" if @dirs;
 
 	my $n = 0;
-	for my $file (@{ $plan->{order} }) {
+	foreach my $file (@{ $plan->{order} }) {
 		my $node = $plan->{node}{$file};
 		my $command = _command(RdKw::WwW::SiteConf::recipe_bytes($node->{recipe},
 			line_break => __(
@@ -205,18 +203,18 @@ sub _path
 	$b;
 }
 
-# An error if ninja cannot name the string, whatever it escapes
+# An error if ninja cannot represent the string, whatever it escapes.
 sub _vertical
 {
 	my ($s) = @_;
 	$s =~ /([\n\cK\f\r\x{85}\x{2028}\x{2029}])/
 		and die _status 0, tagmsg(E => diag(__(
-			# HEY!  the %s is a character, as U+000A
-			"ninja cannot name %q (with inescapable %s)"),
+			# HEY!  %s is a Unicode character (e.g., U+000A)
+			"ninja cannot represent %q (with inescapable %s)"),
 			$s, sprintf('U+%04X', ord $1)));
 }
 
-# What ninja reads as a space, a colon or a variable in bytes, escaped
+# What ninja reads as a space, a colon or a variable in bytes, escaped.
 sub _escape { (my $b = $_[0]) =~ s/([ :\$])/\$$1/g; $b; }
 
 # make's recipe, in make's words, as one command in ninja's.  A lone
@@ -225,7 +223,7 @@ sub _escape { (my $b = $_[0]) =~ s/([ :\$])/\$$1/g; $b; }
 # Each command is grouped, so that `|| true' is not for what came before.
 sub _command
 {
-	join q( && ), map { $_->[0] ? "( ( $_->[1] ) || true )" : "( $_->[1] )" }
+	join ' && ', map { $_->[0] ? "( ( $_->[1] ) || true )" : "( $_->[1] )" }
 		RdKw::WwW::SiteConf::recipe_commands($_[0]);
 }
 

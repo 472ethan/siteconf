@@ -3,11 +3,8 @@ package RdKw::WwW::SiteConf::Builder::Doit;
 use 5.008;
 use strict;
 use warnings;
-use version;
-use RdKw::I18N::CodeSets::Functions qw( diag tagmsg );
-use RdKw::L10N::TextDomain ':module' => 'RdKw::WwW::SiteConf::L10N';
-use RdKw::WwW::SiteConf 0.03_00 ();
 
+use version;
 our $VERSION = '0.03_00';
 $VERSION = version->parse($VERSION);
 
@@ -31,7 +28,7 @@ with an C<options> string containing their normalized C<-S> arguments.
 Python uses its filesystem encoding for file names
 and for the arguments to F</bin/sh>. By default each recipe line runs in a fresh shell.
 
-=head2 Methods
+=head1 METHODS
 
 =over
 
@@ -82,6 +79,10 @@ Return the shell words for running doit in the build directory.
 
 =cut
 
+use RdKw::I18N::CodeSets::Functions qw( diag tagmsg );
+# Use the same gettext domain as SiteConf.pm.
+use RdKw::L10N::TextDomain ':module' => 'RdKw::WwW::SiteConf::L10N';
+use RdKw::WwW::SiteConf 0.03_00 ();
 
 sub _status { $! = 0; $? = shift; @_; }
 

@@ -24,7 +24,7 @@ what bmake reads: it names files as bmake can (bmake reads a dependency
 line twice, so that not even C<$$> is a C<$>).  So this is that
 Makefile, and the printed build command uses C<bmake>.
 
-=head2 Methods
+=head1 METHODS
 
 Those of L<RdKw::WwW::SiteConf::Builder::Make/Methods>, which change
 with siteconf too.

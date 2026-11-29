@@ -130,7 +130,7 @@ unshift @INC, $lib;
 
 like(gen_error('Make'), qr/invalid generator name: `Make'$/, 'a name -G cannot have');
 like(gen_error('foo-2x'), qr/invalid generator name: `foo-2x'/, 'a part of a name begins with a letter');
-like(gen_error('nope'), qr/unknown generator: `nope' \(RdKw::WwW::SiteConf::Builder::Nope is not installed/,
+like(gen_error('nope'), qr/unknown generator: `nope' \(is RdKw::WwW::SiteConf::Builder::Nope installed\?\)/,
 	'a generator that is not installed');
 # (others may be installed: ninja, redo, or one in the works)
 my @gen = RdKw::WwW::SiteConf::generators();
