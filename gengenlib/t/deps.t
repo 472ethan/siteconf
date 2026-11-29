@@ -6,7 +6,7 @@ use utf8;
 use 5.006;
 use strict;
 use warnings;
-use Test::More tests => 156;
+use Test::More tests => 162;
 use FindBin;
 use lib "$FindBin::Bin/lib";
 use TestConsole;
@@ -60,7 +60,7 @@ HTML
 
 	$f = spew('d', "# HAVE: a\n# HAVE: b\n");
 	ok(!eval { read_deps($f); 1; }, 'two HAVEs');
-	like($@, qr/HAVE too many/, '... too many');
+	like($@, qr/ line 2: You HAVE too many/, '... too many, and on which line');
 }
 
 # --- read_deps: JUST is JUST-NEED; PATH is one name, as HAVE is
@@ -382,6 +382,23 @@ COBOL
 	is_deeply({ read_deps($f) }, {}, 'a blank is still necessary');
 	$f = spew('far', ("# x: y\n" x 40) . "# HAVE: a\n");
 	is_deeply({ read_deps($f) }, {}, 'no peeking far down past fields either');
+}
+
+# --- read_deps: sniff
+{
+	my $f = spew('sniff32', ("x\n" x 31) . "# HAVE: a\n");
+	is_deeply({ read_deps($f) }, { HAVE => 'a' }, 'sniff: a header may begin on line 32');
+	$f = spew('sniff33', ("x\n" x 32) . "# HAVE: a\n");
+	is_deeply({ read_deps($f) }, {}, '... but not on line 33');
+	$f = spew('sniff4', ("x\n" x 3) . "# HAVE: a\n");
+	is_deeply({ read_deps($f, sniff => 3) }, { HAVE => 'a' }, 'sniff => 3: line 4');
+	$f = spew('sniff5', ("x\n" x 4) . "# HAVE: a\n");
+	is_deeply({ read_deps($f, sniff => 3) }, {}, '... but not line 5');
+	$f = spew('sniff0', ("x\n" x 100) . "# HAVE: a\n");
+	is_deeply({ read_deps($f, sniff => 0) }, { HAVE => 'a' }, 'sniff => 0: no limit');
+	$f = spew('sniff-long', ("x\n" x 3) . "# HAVE: a\n" . ("# NEED: b\n" x 10));
+	is_deeply({ read_deps($f, sniff => 3) }, { HAVE => 'a', NEED => [('b') x 10] },
+		'a header that has begun is read to its end');
 }
 
 # --- read_deps: strings
