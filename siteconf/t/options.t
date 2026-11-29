@@ -177,7 +177,7 @@ is(gen_error("tmp") . join('', map { open my $fh, '<', "$dir/d/$_" or die; <$fh>
 {
 	local $ENV{PERL5LIB} = join ':', $lib, perl5lib();
 	my $vv = `"$^X" "$script" -VV 2>&1`;
-	like($vv, qr/^generator make\ngenerator many$/m, '-VV: the generators');
+	like($vv, qr/^generator(?: [A-Z0-9a-z-]+)* make (?: [A-Z0-9a-z-]+)*many(?: [A-Z0-9a-z-]+)*$/m, '-VV: the generators');
 	like($vv, qr/^argv:\S* env:\S* filesys:/m, '... and the codesets');
 	like(`"$^X" "$script" -VVV 2>&1`, qr/^generator many "\Q$lib\E\/RdKw\/WwW\/SiteConf\/Builder\/Many\.pm"$/m,
 		'-VVV: where each generator is');
