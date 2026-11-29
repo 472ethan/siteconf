@@ -547,7 +547,8 @@ sub new
 		# HEY!  Keep a winky face in the translation ;)
 		# Match load_state so an unconfigured project gets the same diagnostic.
 		"You have not configured!  (no %q)\n"
-		. "You should ./configure first. ;)"), $conf));
+		. "You should ./configure first. ;)"),
+		$conf));
 	my %D = read_make($conf, prog => $self->{prog});
 	# F and R (the manifest and the rules) are external to the project:
 	# paths from where we are, not from the project root.  The header does
@@ -2542,8 +2543,8 @@ The names of the options (C<-S>) that it knows.
 
 =item C<default_output>
 
-The name of the file that I<file> names, by default, or C<undef> if
-there is none (and so there is no I<file>).
+The default I<file>, or C<undef> if the generator writes a file for
+each target and so takes no I<file>.
 
 =item C<recipe_target> I<options>
 
@@ -2626,7 +2627,9 @@ sub generate
 	unless (eval { require $pm; 1; }) {
 		# Re-throw the error *only* if it isn't
 		# "Can't locate Builder::XXX in @INC".
-		$@ =~ /\@INC/ or die $@;
+		# Check the first line only: a backend that lacks a module
+		# of its own fails with the name of that module there.
+		$@ =~ /\ACan't locate \Q$pm\E in \@INC/ or die $@;
 		die _status 0, tagmsg(E => diag(__(
 			# HEY!  %q is the name of the non-core generator
 			# (like redo), and %s is its module identifier.
@@ -2643,7 +2646,8 @@ sub generate
 				# HEY!  The first %s is the generator, and the
 				# second the name it was asked to write (with -o).
 				"generator %s writes a file for each target, and cannot"
-				. " name them %q"), $G, $out));
+				. " name them %q"),
+				$G, $out));
 	}
 	if ($discard) {
 		$outfile = undef;
@@ -2665,42 +2669,51 @@ sub generate
 		$known{$k} and next;
 		delete $S{$k};
 		defined $self->{S}{$k} or next;
-		# HEY!  the first %s is an option, as -Sclean=x, and the second
-		# the generator (make, gmake, ninja)
+		# HEY!  The first %s is an option (e.g., -Sclean=x), and the
+		# second %s is the generator (e.g., ninja).
 		$self->_warn(tagmsg(W => diag(__("%s: unused by generator %s"),
 			"-S$k=$self->{S}{$k}", $G)));
 	}
 	local $self->{S} = \%S;
-	# What the backend has the recipes write in place of the target:
+	# Ask the backend whether ${@} and ${@:Q} in a recipe become
+	# `target' runs (see recipe_target above).
 	local $self->{recipe_target} = $module->can('recipe_target')
 		? $module->recipe_target(\%S) : undef;
 	my $plan = $self->plan;
 	$plan->{opt} = \%S;
 	my $My = "$self->{B}/MY";
-	# Write one file, so that no goal is a file name; -l -F lists them.
+	# Write all the resolved goals to the one file MY/MANIFEST, so that
+	# a goal name never has to be a file name.  `siteconf -l -F
+	# MY/MANIFEST -t goal' lists the files of a goal.
 	$self->_report('MY/MANIFEST', write_file("$My/MANIFEST",
 		join("\n", map { $self->manifest_text($_) } @{ $plan->{goals} })));
 
-	# What made it, for the header (see header_comment): the program with
-	# its generator, then the options.  Not -o: the file may be moved, and
-	# is the same file by any name.
+	# Record the command line for the header (see header_comment): the
+	# program and generator in `prog', and the options in `args'.  The
+	# header leaves out -o, because the output is the same file whatever
+	# its name, and the file may be moved.
 	$plan->{prog} = "$self->{prog} -g -G $G";
 	$plan->{args} = [
 		($self->{strict} ? '-A' : ()),
-		# The goals as selected: the default first, as -t ,goal or -t ,;
-		# then each other once, NEED: as no prefix; none if none was.
+		# The -t options as plan recorded them: the default goal first
+		# (-t ,goal, -t , or -t WANT:), then each other goal once (-t goal
+		# or -t WANT:goal).  A NEED goal has no prefix.  The list is empty
+		# if no -t was given.
 		@{ $self->{select_args} || [] },
 		( map { defined $S_all->{$_} ? "-S$_=$S_all->{$_}"
 			: "-S$_" } sort keys %$S_all ),
 	];
-	# Bytes.  The backends encode names using the file system encoding.
-	# A file with no name is not written: -o /dev/null.
+	# emit returns bytes: the backends encode names using the file
+	# system encoding.  A file with an undefined name, as for
+	# -o /dev/null, is not written.
 	$plan->{output} = $outfile;
 	my @file = grep { defined $_->[0] } $module->emit($plan, $outfile);
 	foreach my $file (@file) {
 		my ($name, $text, $exec) = @$file;
 		my $path = "$self->{B}/$name";
-		# XXX: can we check that ${B} is never created implicitly?
+		# _mkpath never creates ${B} itself: new dies unless
+		# ${B}/MY/config.mk exists.  It creates only directories
+		# under ${B}, such as site/ for site/x.do of redo.
 		_mkpath(dirname($path));
 		$self->_report($name, write_file($path, $text, raw => 1,
 			($exec ? (mode => 0777) : ())));
@@ -2728,7 +2741,7 @@ sub _mkpath
 	for (@$err) {
 		my (undef, $why) = %$_;
 		die _status 0, tagmsg(E => diag(__(
-			# HEY!  %s is the system error message
+			# HEY!  %s is the system error message.
 			"cannot create directory %q: %s"), $dir, $why));
 	}
 }

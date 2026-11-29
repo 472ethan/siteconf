@@ -91,14 +91,52 @@ a name in a recipe is an error, as it is to C<-G make>.
 
 =head1 OPTIONS
 
-=for comment XXX use item *; for EACH switch!
+Those of C<-S> of C<siteconf -g>.  Each is as for
+L<RdKw::WwW::SiteConf::Builder::Make/Options>, except as described
+here.
 
-C<clean>, C<purge>, C<arg_max>, C<mkpath>, C<cmd_mkdir>, C<cmd_mkdir_p>,
-C<cmd_rm_f> and C<cmd_touch>, as for
-L<RdKw::WwW::SiteConf::Builder::Make/Options>.  A cleaning rule is a task
-that runs C<rm -f --> on the files.  C<-Sarg_max> limits the bytes of
-file names on one C<rm>, with no cap for C<-Sarg_max=auto>: Task runs
-C<rm> with the names as separate arguments.
+=over
+
+=item C<clean>
+
+A cleaning rule is a task that runs C<rm -f --> on the files.
+
+=item C<purge>
+
+As C<clean>, for the rules of C<-Spurge>.
+
+=item C<arg_max>
+
+Limits the bytes of file names on one C<rm>, with no cap for
+C<-Sarg_max=auto>: Task runs C<rm> with the names as separate
+arguments.
+
+=item C<mkpath>
+
+With C<-Smkpath=1>, there are no marker tasks, and the C<cmds> of
+a file begin with C<mkdir -p --> I<dir> (see L</DESCRIPTION>).
+
+=item C<cmd_mkdir>
+
+The command that makes a directory, in the task of the directory's
+marker: C<mkdir --> by default.
+
+=item C<cmd_mkdir_p>
+
+The command that begins the C<cmds> of a file with C<-Smkpath=1>:
+C<mkdir -p --> by default.
+
+=item C<cmd_rm_f>
+
+The command that removes the files of a cleaning rule: C<rm -f -->
+by default.
+
+=item C<cmd_touch>
+
+The command that makes a directory marker, in the task of the marker:
+C<touch --> by default.
+
+=back
 
 A command (C<-Scmd_>I<name>) is run by Task's own shell, as it is: a
 C<@>, C<-> or C<+> in front of it is not for Task.  The marker is made
@@ -176,7 +214,8 @@ sub _name
 	my $c = _decode_utf8($b);
 	defined $c or die _status 0, tagmsg(E => diag(__(
 		"task cannot name %q: it is not UTF-8 in the encoding of this"
-		. " locale, and Taskfile.yml is UTF-8"), $s));
+		. " locale, and Taskfile.yml is UTF-8"),
+		$s));
 	$c;
 }
 
@@ -226,9 +265,10 @@ sub _cmd
 	my ($opt, $name, $default) = @_;
 	my $c = _decode_utf8(RdKw::WwW::SiteConf::command($opt, $name, $default));
 	defined $c or die _status 0, tagmsg(E => diag(__(
-		# HEY!  %s is the option, as -Scmd_rm_f
+		# HEY!  %s is the option, as -Scmd_rm_f.
 		"%s: task cannot run it: it is not UTF-8 in the encoding of this"
-		. " locale, and Taskfile.yml is UTF-8"), "-S$name"));
+		. " locale, and Taskfile.yml is UTF-8"),
+		"-S$name"));
 	$c;
 }
 
@@ -281,7 +321,8 @@ sub _text
 		}
 	}
 
-	# A marker is there once its directory is
+	# A task for each directory marker.  Its status is `[ -e marker ]',
+	# and its commands create the directory and then the marker.
 	for my $dir (@dirs) {
 		my $m = _name($dir->{marker});
 		my $d = _quote(_name($dir->{dir}));
@@ -323,12 +364,13 @@ sub _text
 			my $text = _decode_utf8($line);
 			defined $text or die _status 0, tagmsg(E => diag(__(
 				"%#q: task cannot run its recipe: it is not UTF-8, and"
-				. " Taskfile.yml is UTF-8"), $file));
+				. " Taskfile.yml is UTF-8"),
+				$file));
 			# (Task's own shell does not take `cd --')
 			$text = _qq_yaml(_template("/bin/sh -c " . _quote($text)));
 			$tasks .= $ignore ? <<IGN : "      - $text\n";
       - cmd: $text
-	ignore_error: true
+        ignore_error: true
 IGN
 		}
 	}

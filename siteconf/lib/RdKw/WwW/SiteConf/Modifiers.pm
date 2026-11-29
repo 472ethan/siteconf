@@ -117,8 +117,8 @@ sub _expr_end
 			$i++;
 		} elsif ($c eq '{') {
 			$depth++;
-			# ${"...": a string, which may hold braces and is closed
-			# by its own quote
+			# ${"...": a string literal.  It may contain braces, and
+			# only its own closing quote ends it.
 			if ($i == $pos + 1 && substr($str, $i + 1, 1) eq '"') {
 				my $j = $i + 2;
 				while ($j < $len) {
@@ -162,7 +162,7 @@ sub _part
 			} elsif (substr($str, $pos) =~
 				/\A(\\(?:[abtnvfres]|x\{[0-9A-Fa-f]{1,8}\}))/)
 			{
-				# the escapes of a string literal (see scan_string)
+				# Decode the escapes of a string literal (see scan_string).
 				my $esc = $1;
 				my ($ch) = eval { RdKw::WwW::GenGenLib::scan_string(
 					qq{"$esc"}, prog => undef) };
@@ -179,7 +179,8 @@ sub _part
 		} elsif ($c eq '$') {
 			my $n = $pos + 1 < $len ? substr($str, $pos + 1, 1) : '';
 			if ($n eq $delim or $pos + 1 >= $len) {
-				# An anchor in old, but only a dollar in new
+				# A `$' before the delimiter or at the end anchors
+				# old at the end of the word.  In new it is a `$'.
 				if ($is_new) { $lit .= $c; } else { $eol = 1; }
 				$pos++;
 			} else {

@@ -150,12 +150,13 @@ NINJA
 		my $node = $plan->{node}{$file};
 		my $command = _command(RdKw::WwW::SiteConf::recipe_bytes($node->{recipe},
 			line_break => __(
-				# HEY!  the second %s is the value, which has a line break
+				# HEY!  the second %s is the value, which has a line break.
 				"%s: ninja cannot represent a line break in %q (it ends a command)")));
 		defined $command and length $command
 			or die _status 0, tagmsg(E => diag(__(
 				"%#q: no recipe to make it (and ninja has no"
-				. " way to make nothing)"), $file));
+				. " way to make nothing)"),
+				$file));
 		my ($dir) = $node->{bpath} =~ m{\A(.*)/};
 		if ($mkpath and defined $dir) {
 			_vertical($dir);
@@ -189,8 +190,8 @@ NINJA
 	$out;
 }
 
-# A command of -S (see RdKw::WwW::SiteConf/command), with a `$' as
-# `$$' (ninja expands nothing in it)
+# A command of -S (see RdKw::WwW::SiteConf/command), with each `$'
+# doubled to `$$', so that ninja expands no variable in it.
 sub _cmd { (my $b = RdKw::WwW::SiteConf::command(@_)) =~ s/\$/\$\$/g; $b; }
 
 # A path, as ninja wants to read it (which is never with a line
