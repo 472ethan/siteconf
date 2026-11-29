@@ -165,8 +165,8 @@ sub _text
 	# an `order'-only prerequisite, or another prerequisite.
 	my $name = sub { $class->_name(@_) };
 	my $fs = sub { $class->_fs(@_) };
-	# What is typed after `make' (the name of a goal, or of a rule): as an
-	# argument is encoded
+	# The name of a goal or a cleaning rule is typed after `make', so it
+	# is encoded with the argument encoding.
 	my $arg = sub { RdKw::WwW::SiteConf::argv_text($_[0]) };
 	my $D = $plan->{D};
 	my @goal = @{ $plan->{goals} };
@@ -229,7 +229,7 @@ sub _text
 		my $node = $plan->{node}{$file};
 		my $recipe = RdKw::WwW::SiteConf::recipe_bytes($node->{recipe},
 			line_break => __(
-				# HEY!  the second %s is the value, which has a line break
+				# HEY!  the second %s is the value, which has a line break.
 				"%s: make cannot represent a line break in %q (it ends a command)"));
 		$recipe .= "\n" if length $recipe and $recipe !~ /\n\z/;
 		my ($dir) = $node->{bpath} =~ m{\A(.*)/};
@@ -255,10 +255,12 @@ sub build_command
 		(defined $goal ? $q->($goal) : ()));
 }
 
-# A command of -S (see RdKw::WwW::SiteConf/command), as make reads it:
-# the prefix that make reads in front of a recipe line (`@', `-', `+'),
-# which goes in front of the line it is in, and the command after it,
-# with a `$' as `$$' (make expands nothing in it)
+# Split a command of -S (see RdKw::WwW::SiteConf/command) into two
+# parts.  The first part is the prefix of `@', `-' and `+' that make
+# reads in front of a recipe line, with the blanks removed; the caller
+# puts it at the start of the recipe line.  The second part is the
+# command, with each `$' doubled to `$$', so that make expands no
+# variable in it.
 sub _command
 {
 	my ($class, $opt, $name, $default) = @_;
@@ -274,7 +276,9 @@ sub _command
 # Whether a directory marker is an order-only prerequisite (after a `|')
 sub _order_only { 0; }
 
-# A name, as any make reads it: as it is, or not at all
+# A name, encoded with the file system encoding, if every make reads
+# it as it is.  Otherwise this is an error, which says if GNU Make can
+# read the name.
 sub _name
 {
 	my ($class, $s, $where) = @_;

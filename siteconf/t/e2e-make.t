@@ -20,7 +20,7 @@ use File::Temp qw( tempdir );
 my $script = E2E::setup();
 my $make = E2E::make();
 
-plan tests => 66;
+plan tests => 68;
 
 run('siteconf -i', $^X, $script, qw( -i -P web -Osite_url=https://example.test -SB=build
 	-MRdKw::WwW::GenLib=0 ));
@@ -42,6 +42,17 @@ is($again, $text, 'configure is generated deterministically');
 	my $out = `$^X ./configure 2>&1`;
 	isnt($?, 0, 'configure without Template fails');
 	like($out, qr/E: failed to load Template: not here.*\nE: 1 module missing/, '... and reports the error');
+}
+# a Template that lacks a module of its own is not reported as missing
+{
+	my $stub = tempdir(CLEANUP => 1);
+	open my $fh, '>', "$stub/Template.pm" or die;
+	print $fh "use RdKw::Nope::Dep;\n1;\n";
+	close $fh;
+	local $ENV{PERL5LIB} = "$stub:$ENV{PERL5LIB}";
+	my $out = `$^X ./configure 2>&1`;
+	isnt($?, 0, 'configure with a broken Template fails');
+	like($out, qr/E: failed to load Template: Can't locate RdKw\/Nope\/Dep\.pm in \@INC/, '... and reports the module that Template lacks');
 }
 
 mkdir 'build' or die "mkdir: $!";

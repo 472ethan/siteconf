@@ -21,7 +21,7 @@ my %yaml = (
 	"a\tb" => '"a\u0009b"', 'say "hi"' => '"say \"hi\""', 'a\\b' => '"a\\\\b"',
 	"\x{2028}" => '"\u2028"', "\x{85}" => '"\u0085"', "é" => "\"é\"",
 );
-is(RdKw::WwW::SiteConf::Builder::Task::_yaml($_), $yaml{$_}, "YAML: " . join(' ', map { sprintf 'U+%04X', ord } split //, $_))
+is(RdKw::WwW::SiteConf::Builder::Task::_qq_yaml($_), $yaml{$_}, "YAML: " . join(' ', map { sprintf 'U+%04X', ord } split //, $_))
 	for sort keys %yaml;
 
 # --- task names

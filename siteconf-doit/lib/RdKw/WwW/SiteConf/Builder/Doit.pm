@@ -221,7 +221,9 @@ sub _commands
 sub emit
 {
 	my ($class, $plan, $file) = @_;
-	die _status 0, tagmsg(E => diag(__("%q: doit needs an output name of the form name.py"), $file))
+	die _status 0, tagmsg(E => diag(__(
+		"%q: doit needs an output name of the form name.py"),
+		$file))
 		if defined $file && $file !~ /\A[^.]+\.py\z/;
 	my $out = "# -*- coding: utf-8 -*-\n# doit dodo.py!\n" . RdKw::WwW::SiteConf::header_comment($plan);
 	my $opt = $plan->{opt} || {};
@@ -232,7 +234,8 @@ sub emit
 	my $prefix = $opt->{arg_prefix};
 	if (defined $prefix && length $prefix) {
 		$prefix =~ /\A[A-Za-z_][A-Za-z0-9_]*\z/ && $mode eq 'cmdline'
-			or die _status 0, tagmsg(E => diag(__("-Sarg_prefix needs a shell identifier and -Smode=cmdline")));
+			or die _status 0, tagmsg(E => diag(__(
+				"-Sarg_prefix needs a shell identifier and -Smode=cmdline")));
 	}
 	$prefix = 'arg' unless defined $prefix;
 	my @goal = @{ $plan->{goals} };
