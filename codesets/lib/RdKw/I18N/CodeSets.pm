@@ -197,13 +197,17 @@ sub parse
 	my $prog = _who(_opt(parse => \@spec, 'prog'));
 	push @spec, @last;
 	my @pairs;
-	for my $spec (map { defined $_ && !ref $_ ? grep { length } split(/[,\t\n\cK\f\r ]+/, $_) : $_ } @spec) {
+	foreach my $spec (map {
+		defined $_ && !ref $_
+		? grep { length } split(/[,\t\n\cK\f\r ]+/, $_)
+		: $_ } @spec)
+	{
 		defined $spec or die _status 0, "${prog}undefined codeset\n";
 		if (ref $spec) {
 			ref $spec eq 'HASH' or die _status 0, "${prog}not a codeset: $spec\n";
 			my %all = %$spec;
 			# Set diag last; setting stderr to ASCII would reset it
-			for my $name (@CATEGORIES, 'diag') {
+			foreach my $name (@CATEGORIES, 'diag') {
 				push @pairs, $name, delete $all{$name} if exists $all{$name};
 			}
 			for (sort keys %all) {
@@ -417,7 +421,7 @@ if they all have the same one (otherwise undef).
 
 =cut
 
-for my $name (@CATEGORIES) {
+foreach my $name (@CATEGORIES) {
 	no strict 'refs';
 	*$name = sub {
 		my $self = shift;
@@ -437,7 +441,7 @@ for my $name (@CATEGORIES) {
 	};
 }
 
-for my $name (keys %PSEUDO) {
+foreach my $name (keys %PSEUDO) {
 	no strict 'refs';
 	*$name = sub {
 		my $self = shift;
@@ -536,8 +540,9 @@ sub diag_mode
 		my ($mode) = @_;
 		if (defined $mode) {
 			$mode eq 'unicode' || $mode eq 'ascii'
-				or die _status 0, "unknown diag mode @{[ qq_ascii($mode) ]}"
-					. " (unicode or ascii)\n";
+				or die _status 0, "unknown diag mode "
+					. "@{[ qq_ascii($mode) ]};"
+					. " use `unicode' or `ascii'\n";
 			$self->{diag} = $mode;
 		}
 		else {
@@ -586,14 +591,15 @@ sub _initstd
 	for (sort keys %fallback) {
 		Carp::croak("${prog}not a standard file: $_") unless $STD{$_};
 	}
-	for my $name (qw( stdin stdout stderr )) {
+	foreach my $name (qw( stdin stdout stderr )) {
 		next unless exists $fallback{$name};
 		my $enc = $self->encoding($name);
 		local $PerlIO::encoding::fallback = $fallback{$name}
 			if defined $fallback{$name};
 		binmode $STD{$name}, ":raw:encoding($enc)"
 			or die $prog . $self->diag(
-				"cannot configure %s to use the %s encoding: %m", $name, $enc) . "\n";
+				"cannot configure %s to use the %s "
+				. "encoding: %m", $name, $enc) . "\n";
 	}
 	return;
 }
@@ -647,7 +653,7 @@ sub _fs
 	my $who = _who($opt, $sub);
 	my $enc = $self->encoding('filesys');
 	my @new;
-	for my $name (@names) {
+	foreach my $name (@names) {
 		my ($new, $err) = _code($code, $enc, $name, $opt->{check});
 		defined $new or die _status 0, $who
 			. "cannot $what file name @{[ qq_ascii($name) ]}"
@@ -789,12 +795,13 @@ sub getenv
 	my $who = _who($opt, 'getenv');
 	my $enc = $self->encoding('env');
 	my @values;
-	for my $name (@names) {
+	foreach my $name (@names) {
 		my $value = $ENV{ $self->_env_key($enc, $name, $who) };
 		if (defined $value) {
 			(my $new, my $err) = _code(\&Encode::decode, $enc, $value, $opt->{check});
 			defined $new or die _status 0, $who . "cannot decode environment variable"
-				. " @{[ qq_ascii($name) ]} in @{[ $self->_say_encoding('env') ]}: $err\n";
+				. " @{[ qq_ascii($name) ]} "
+				. "in @{[ $self->_say_encoding('env') ]}: $err\n";
 			$value = $new;
 		}
 		push @values, $value;
@@ -971,13 +978,15 @@ sub diag
 	my @out;
 	my $next = 0;
 	pos $format = 0;
-	while ($format =~ /\G([^%]*)%(?:([1-9][0-9]*)\$)?([-+ 0#]*[0-9]*(?:\.[0-9]+)?)(.?)/gcs) {
+	while ($format =~ /\G([^%]*)%(?:([1-9][0-9]*)\$)?([-+ 0#]*[0-9]*(?:\.[0-9]+)?)(.?)/gcs)
+	{
 		my ($text, $pos, $flags, $conv) = ($1, $2, $3, $4);
 		$out .= _perlqq($enc, $text);
 		my $spec = '%' . (defined $pos ? "$pos\$" : '') . $flags . $conv;
 		if ($conv eq '%' || $conv eq 'm') {
 			$spec eq "%$conv" or Carp::croak("diag: unknown conversion $spec");
-			(my $formatted = $conv eq '%' ? '%' : _perlqq($enc, _strerror($errno))) =~ s/%/%%/g;
+			(my $formatted = ($conv eq '%') ? '%'
+				: _perlqq($enc, _strerror($errno))) =~ s/%/%%/g;
 			$out .= $formatted;
 		}
 		elsif ($conv =~ /\A[sqdiuoxQX]\z/) {
