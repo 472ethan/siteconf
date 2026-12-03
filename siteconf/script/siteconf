@@ -1098,16 +1098,16 @@ sub do_init
 	# what we know of them (translated with __ there, so marked with N__ here)
 	# Names are written with `.' on the command line.
 	my @Duser = grep { !exists $Dd{$_} } sort keys %Dx;
-	my $dhelp = join '', map {
+	my $Dhelp = join "\n", map {
 		my $Dv = '$Dd{' . pK($_) . '}';
 		(my $name = $_) =~ tr|/|.|;
 		"\t[ "
 			. pq("-D$name")
 			. qq[, ""]
 			. qq[, sub { defined $Dv ? ('%#Q', $Dv) : (); }]
-		. " ],\n";
+		. " ],";
 	} @Duser;
-	my $help = join '', map {
+	my $Ohelp = join "\n", map {
 		(my $name = $_) =~ tr|/|.|;
 		my $base = substr($name, rindex($name, '.'));
 		my $text = exists $Om{$base} ? 'N__(' . pq($Om{$_}) . ')' : qq[""];
@@ -1116,7 +1116,7 @@ sub do_init
 			. pq("-O$name")
 			. qq[, $text]
 			. qq[, sub { defined $default ? ('%#Q', $default) : (); }]
-		. " ],\n";
+		. " ],";
 	} sort keys %Ox;
 	my $text = slurp(share_file('configure.in'));
 	my %subs = (
@@ -1132,8 +1132,8 @@ sub do_init
 		OKAR => hash_lines(\%OK),
 		MODS => length($mods) ? "\n$mods\n\t" : "",
 		PRESET => $preset,
-		DEFHELP => $dhelp,
-		OPTHELP => $help,
+		DEFHELP => length($Dhelp) ? "$Dhelp\n" : "",
+		OPTHELP => length($Ohelp) ? "\n$Ohelp\n" : "",
 	);
 	$text =~ s/@(\w+)@/
 		exists $subs{$1} ? $subs{$1} : die _status 0,

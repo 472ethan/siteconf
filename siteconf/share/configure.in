@@ -151,8 +151,7 @@ our @VARHELP = (
 	[ '-De', N__('Directory marker'),
 		sub { ('%#Q', $Dd{e}); } ],
 @DEFHELP@);
-our @OPTHELP = (
-@OPTHELP@);
+our @OPTHELP = (@OPTHELP@);
 our @FLAGHELP = (
 	[ '-C', N__("Code set overrides (see I18N::CodeSets)") ],
 	[ '-h', N__('This help message'), undef, '--help, -?' ],
