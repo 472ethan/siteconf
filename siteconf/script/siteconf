@@ -1130,7 +1130,7 @@ sub do_init
 		ODEF => hash_lines(\%Ox),
 		DKAR => hash_lines(\%DK),
 		OKAR => hash_lines(\%OK),
-		MODS => length($mods) ? "\n$mods\n" : "",
+		MODS => length($mods) ? "\n$mods\n\t" : "",
 		PRESET => $preset,
 		DEFHELP => $dhelp,
 		OPTHELP => $help,
