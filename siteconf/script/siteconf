@@ -1094,7 +1094,7 @@ sub do_init
 		and die _status 0, $cs->tagmsg($prog => __(
 			"preset does not supply a render output"));
 	# The help of configure, as rows of its tables (see there): -D beyond
-	# B a b R F e (which configure already describes), and -O, with
+	# A B a b R F e (which configure already describes), and -O, with
 	# what we know of them (translated with __ there, so marked with N__ here)
 	# Names are written with `.' on the command line.
 	my @Duser = grep { !exists $Dd{$_} } sort keys %Dx;
