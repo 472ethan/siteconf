@@ -1088,7 +1088,7 @@ sub do_init
 			. pq($_)
 			. ", "
 			. pq($mods{$_})
-		. " ],";
+		. " ],\n";
 	} sort keys %mods;
 	exists $opt->{output}{render} && !defined $render
 		and die _status 0, $cs->tagmsg($prog => __(
