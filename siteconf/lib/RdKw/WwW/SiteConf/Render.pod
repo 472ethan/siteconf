@@ -194,10 +194,10 @@ writes a renderer that loads templates through
 L<RdKw::WwW::GenGenLib::Template::Provider>:
 
     my $provider = RdKw::WwW::GenGenLib::Template::Provider->new({
-    	SOURCE => $apath,
-    	DEFINITION => \%D,
-    	ENCODING => 'UTF-8',
-    	INCLUDE_PATH => [ '.', $D{a} ],
+        SOURCE => $apath,
+        DEFINITION => \%D,
+        ENCODING => 'UTF-8',
+        INCLUDE_PATH => [ '.', $D{a} ],
     })
 
 Then a template can load only what its header (or the header of
@@ -381,15 +381,15 @@ keeps the F<.html> names:
     # [% locate('index.html') %] gives "..".
     sub rewrite
     {
-    	my ($uri) = @_;
-    	if ($O{'www/site_url'} =~ m{^https?://}i) {
-    		# Go to "." only if we removed something and nothing is
-    		# left.  An empty string from locate means "this page".
-    		$uri = '.' if $uri =~ s{([^/]+)\.html$}
-    			{( $1 eq "index" ? "" : $1 )}eig && !length $uri;
-    		$uri =~ s{(?<=\A|\/)(\.\.)?/$}{$1};
-    	}
-    	$uri;
+        my ($uri) = @_;
+        if ($O{'www/site_url'} =~ m{^https?://}i) {
+            # Go to "." only if we removed something and nothing is
+            # left.  An empty string from locate means "this page".
+            $uri = '.' if $uri =~ s{([^/]+)\.html$}
+                {( $1 eq "index" ? "" : $1 )}eig && !length $uri;
+            $uri =~ s{(?<=\A|\/)(\.\.)?/$}{$1};
+        }
+        $uri;
     }
 
 To use it, change C<locate> in C<%v>:
