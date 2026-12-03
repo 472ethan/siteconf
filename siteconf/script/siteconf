@@ -1132,7 +1132,7 @@ sub do_init
 		OKAR => hash_lines(\%OK),
 		MODS => length($mods) ? "\n$mods\n\t" : "",
 		PRESET => $preset,
-		DEFHELP => length($Dhelp) ? "$Dhelp\n" : "",
+		VARHELP => length($Dhelp) ? "$Dhelp\n" : "",
 		OPTHELP => length($Ohelp) ? "\n$Ohelp\n" : "",
 	);
 	$text =~ s/@(\w+)@/
