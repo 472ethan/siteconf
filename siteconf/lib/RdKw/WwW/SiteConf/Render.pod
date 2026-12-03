@@ -220,22 +220,29 @@ a renderer that uses the provider (see above) has it.  This
 function gives a hash of a file that the page declares, for a query
 string that changes when the file changes:
 
-    use Digest::SHA ();
-    use File::Spec ();
+    use Digest::SHA;
+    use File::Spec;
+    use Template::Exception;
 
     sub get_version
     {
         my ($name) = @_;    # For example, '${B}/${b}/style.css'.
-    	my $path = File::Spec->canonpath(subs_deps(\%D, $name, { strict => 1 }));
-    	my $error;
-    	($path, $error) = $provider->access($path);
-    	defined $error and die "get_version: $error\n";
-    	defined $path or die "get_version: $name: not found\n";
-    	open my $fh, '<:raw', $cs->to_fs($path) or die "$path: $!\n";
-    	my $hash = Digest::SHA->new(1)->addfile($fh)->b64digest;
-    	$hash =~ tr'+/='-_.';
-    	$hash;
+        my $path = File::Spec->canonpath(subs_deps(\%D, $name, { strict => 1 }));
+        my $error;
+        ($path, $error) = $provider->access($path);
+        defined $error and die Template::Exception->new(
+            access => "get_version: $error\n");
+        defined $path or die Template::Exception->new(
+            access => "get_version: $name: not found\n");
+        open my $fh, '<:raw', $cs->to_fs($path) or die "$path: $!\n";
+        (my $hash = Digest::SHA->new(1)->addfile($fh)->b64digest);
+            =~ tr'+/='-_.';
+        close $fh;
+        $hash;
     }
+
+(Note that L<RdKw::WwW::GenGenLib/subs_deps> should normally
+be imported for the B<HAVE> check, so it is omitted here.)
 
 Put it in C<%v> as C<get_version =E<gt> \&get_version>, and use it in a
 template:
@@ -253,7 +260,7 @@ L<RdKw::WwW::SiteConf>).  It also makes the page
 again when F<style.css> changes, so the hash in the page is current.
 Without it:
 
-    [TT] undef error - get_version: undeclared dependency:
+    [TT] access error - get_version: undeclared dependency:
     `build/site/style.css' (aka `${B}/${b}/style.css')
 
 The function goes in the renderer, which already has the names it
