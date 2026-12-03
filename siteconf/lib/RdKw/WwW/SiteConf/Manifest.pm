@@ -13,7 +13,7 @@ our @ISA = qw( Exporter );
 
 =head1 NAME
 
-WwW::SiteConf::Manifest - siteconf manifest file format
+WwW::SiteConf::Manifest - siteconf MANIFEST parser
 
 =head1 SYNOPSIS
 
