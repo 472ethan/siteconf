@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WwW-SiteConf\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 13:16-0600\n"
+"POT-Creation-Date: 2026-12-03 01:42-0600\n"
 "PO-Revision-Date: 2026-11-18 12:00-0600\n"
 "Last-Translator: Claude (machine draft, needs review)\n"
 "Language-Team: none\n"
@@ -16,7 +16,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ../siteconf/script/siteconf:488 ../siteconf/share/configure.in:199
+#: ../siteconf/script/siteconf:488 ../siteconf/share/configure.in:198
 #: ../siteconf/share/presets/tem.render:74
 #: ../siteconf/share/presets/web.render:78
 #, perl-format
@@ -24,13 +24,13 @@ msgid "usage: %s"
 msgstr "usage: %s"
 
 #: ../siteconf/script/siteconf:528 ../siteconf/script/siteconf:721
-#: ../siteconf/script/siteconf:987 ../siteconf/share/configure.in:236
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:719
+#: ../siteconf/script/siteconf:987 ../siteconf/share/configure.in:241
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:726
 #, perl-format
 msgid "%s: empty name."
 msgstr "%s: empty name."
 
-#: ../siteconf/script/siteconf:573 ../siteconf/share/configure.in:221
+#: ../siteconf/script/siteconf:573 ../siteconf/share/configure.in:220
 #: ../siteconf/share/presets/tem.render:71
 #: ../siteconf/share/presets/web.render:75
 msgid "too late to -C now."
@@ -41,7 +41,7 @@ msgstr "too late to -C now."
 msgid "conflicting modes: %s and %s"
 msgstr "conflicting modes: %s and %s"
 
-#: ../siteconf/script/siteconf:664 ../siteconf/share/configure.in:223
+#: ../siteconf/script/siteconf:664 ../siteconf/share/configure.in:222
 msgid "too many arguments"
 msgstr "too many arguments"
 
@@ -95,19 +95,20 @@ msgid "cannot find %q (is WwW-SiteConf installed?)"
 msgstr "cannot find %q (is WwW-SiteConf installed?)"
 
 #: ../siteconf/script/siteconf:868
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:497
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:138
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:561
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:177
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:180
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:498
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:141
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:572
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:178
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:181
 msgid "cannot open file %q: %m"
 msgstr "cannot open file %q: %m"
 
 #: ../siteconf/script/siteconf:871
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:574
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:565
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:259
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:195
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:575
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:165
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:575
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:260
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:196
 msgid "cannot read file %q: %m"
 msgstr "cannot read file %q: %m"
 
@@ -189,26 +190,26 @@ msgid "Not changing %#q"
 msgstr "Not changing %#q"
 
 #: ../siteconf/script/siteconf:1169
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:743
 #: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:755
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:772
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:767
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:783
 msgid "cannot remove %q: %m"
 msgstr "cannot remove %q: %m"
 
 #: ../siteconf/script/siteconf:1182
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:367
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:377
 msgid "cannot create file %q: %m"
 msgstr "cannot create file %q: %m"
 
 #: ../siteconf/script/siteconf:1185
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:383
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:385
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:387
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:394
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:396
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:398
 msgid "cannot write file %q: %m"
 msgstr "cannot write file %q: %m"
 
 #: ../siteconf/script/siteconf:1188
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:380
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:391
 msgid "cannot chmod file %q: %m"
 msgstr "cannot chmod file %q: %m"
 
@@ -285,7 +286,7 @@ msgstr "%1$s: %2$q: ${%3$s} is relative to ${B}; use ${B}/${%3$s}."
 
 #: ../siteconf/lib/RdKw/WwW/SiteConf.pm:259
 #: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:269
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:325
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:326
 #, perl-format
 msgid "bad rune: %s"
 msgstr "bad rune: %s"
@@ -338,7 +339,7 @@ msgstr "source %q is missing."
 #. HEY!  Keep the question mark: we are as puzzled as
 #. anyone.  The (aka %q) is the expanded HAVE path.
 #: ../siteconf/lib/RdKw/WwW/SiteConf.pm:433
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:518
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:519
 msgid ""
 "You HAVE %q (aka %q),\n"
 "but I got %q?"
@@ -347,7 +348,7 @@ msgstr ""
 "but I got %q?"
 
 #: ../siteconf/lib/RdKw/WwW/SiteConf.pm:435
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:520
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:521
 msgid ""
 "You HAVE %q,\n"
 "but I got %q?"
@@ -538,7 +539,7 @@ msgid "%q: expected a goal name"
 msgstr "%q: expected a goal name"
 
 #: ../siteconf/lib/RdKw/WwW/SiteConf.pm:1018
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:329
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:330
 msgid "%#q: missing goal %q"
 msgstr "%#q: missing goal %q"
 
@@ -564,7 +565,7 @@ msgstr "bad output name %q: stay in the build directory please"
 msgid "%s: unused by generator %s"
 msgstr "%s: unused by generator %s"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf.pm:1258 ../siteconf/share/configure.in:379
+#: ../siteconf/lib/RdKw/WwW/SiteConf.pm:1258 ../siteconf/share/configure.in:397
 msgid "Done!"
 msgstr "Done!"
 
@@ -576,7 +577,7 @@ msgstr "To build, run: %s"
 
 #. HEY!  %s is the system error message.
 #: ../siteconf/lib/RdKw/WwW/SiteConf.pm:1276
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:767
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:778
 msgid "cannot create directory %q: %s"
 msgstr "cannot create directory %q: %s"
 
@@ -587,13 +588,13 @@ msgstr "cannot create directory %q: %s"
 #. is considered to be our files, so it is
 #. assumed that the state prior to updating is
 #. consistent with the state now.)
-#: ../siteconf/lib/RdKw/WwW/SiteConf.pm:1292 ../siteconf/share/configure.in:362
-#: ../siteconf/share/configure.in:367
+#: ../siteconf/lib/RdKw/WwW/SiteConf.pm:1292 ../siteconf/share/configure.in:380
+#: ../siteconf/share/configure.in:385
 msgid "Writing %#q"
 msgstr "Writing %#q"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf.pm:1293 ../siteconf/share/configure.in:363
-#: ../siteconf/share/configure.in:367
+#: ../siteconf/lib/RdKw/WwW/SiteConf.pm:1293 ../siteconf/share/configure.in:381
+#: ../siteconf/share/configure.in:385
 msgid "Updating %#q"
 msgstr "Updating %#q"
 
@@ -696,71 +697,71 @@ msgid "%s: %q: target is not preceded by a legal prefix (${b} or ${c})"
 msgstr "%s: %q: target is not preceded by a legal prefix (${b} or ${c})"
 
 #. HEY!  the second %s is a variable, as ${name}
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:444
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:445
 #, perl-format
 msgid "%s: %s is already defined"
 msgstr "%s: %s is already defined"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:460
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:461
 msgid "a variable assignment"
 msgstr "a variable assignment"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:472
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:473
 msgid "an include path"
 msgstr "an include path"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:476
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:477
 msgid "%s: bad include path %q"
 msgstr "%s: bad include path %q"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:484
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:485
 #, perl-format
 msgid "%s: AUGMENT may only amend dependencies"
 msgstr "%s: AUGMENT may only amend dependencies"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:496
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:179
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:497
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:180
 msgid "%s: cannot open file %q: %m"
 msgstr "%s: cannot open file %q: %m"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:502
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:185
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:503
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:186
 msgid "%s: include cycle through %q"
 msgstr "%s: include cycle through %q"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:533
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:534
 #, perl-format
 msgid "%s: unfinished line continuation"
 msgstr "%s: unfinished line continuation"
 
 #. HEY!  %s is where a recipe line is.  A recipe line begins
 #. with a tab, and this one has no rule above it.
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:543
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:544
 #, perl-format
 msgid "%s: unexpected tabulation"
 msgstr "%s: unexpected tabulation"
 
 #. HEY!  the second %s is the keyword: INCLUDE or AUGMENT
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:560
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:243
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:561
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:244
 #, perl-format
 msgid "%s: %s takes at least one file"
 msgstr "%s: %s takes at least one file"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:572
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:573
 msgid "%s: invalid line: %q"
 msgstr "%s: invalid line: %q"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:586
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:587
 msgid "%s: more than one recipe for %q"
 msgstr "%s: more than one recipe for %q"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:610
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:611
 #, perl-format
 msgid "%s: null target list"
 msgstr "%s: null target list"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:662
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:663
 msgid ""
 "%s: %q: a prerequisite must start with NEED:, WANT:, JUST: (or JUST-NEED:) "
 "or JUST-WANT:, not %q"
@@ -769,7 +770,7 @@ msgstr ""
 "or JUST-WANT:, not %q"
 
 #. HEY!  %q is `NEED:' or `WANT:', literally.
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:667
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:668
 msgid "%s: %q something?"
 msgstr "%s: %q something?"
 
@@ -799,7 +800,7 @@ msgstr "%s: cyclic goal: %s"
 #. HEY!  %#q is the file name of the faulty
 #. file and %d is its lineno.
 #: ../siteconf/lib/RdKw/WwW/SiteConf/Misc.pm:76
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:142
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:143
 msgid "%#q line %d"
 msgstr "%#q line %d"
 
@@ -1092,42 +1093,42 @@ msgstr "Manifest, from current directory"
 msgid "Directory marker"
 msgstr "Directory marker"
 
-#: ../siteconf/share/configure.in:157
+#: ../siteconf/share/configure.in:156
 msgid "Code set overrides (see I18N::CodeSets)"
 msgstr "Code set overrides (see I18N::CodeSets)"
 
-#: ../siteconf/share/configure.in:158
+#: ../siteconf/share/configure.in:157
 msgid "This help message"
 msgstr "This help message"
 
-#: ../siteconf/share/configure.in:159
+#: ../siteconf/share/configure.in:158
 msgid "Disable tips"
 msgstr "Disable tips"
 
-#: ../siteconf/share/configure.in:178
+#: ../siteconf/share/configure.in:177
 #, perl-format
 msgid "%s (default: %s)"
 msgstr "%s (default: %s)"
 
-#: ../siteconf/share/configure.in:179
+#: ../siteconf/share/configure.in:178
 #, perl-format
 msgid "(default: %s)"
 msgstr "(default: %s)"
 
-#: ../siteconf/share/configure.in:184
+#: ../siteconf/share/configure.in:183
 #, perl-format
 msgid "%s (alias: %s)"
 msgstr "%s (alias: %s)"
 
-#: ../siteconf/share/configure.in:201
+#: ../siteconf/share/configure.in:200
 msgid "The following variables may be defined:"
 msgstr "The following variables may be defined:"
 
-#: ../siteconf/share/configure.in:203
+#: ../siteconf/share/configure.in:202
 msgid "Options with defaults:"
 msgstr "Options with defaults:"
 
-#: ../siteconf/share/configure.in:204
+#: ../siteconf/share/configure.in:203
 msgid ""
 "Anything else you may -D or -O goes into MY/config.mk or MY/option.mk\n"
 "respectively, for the rulebook or for the files being transformed."
@@ -1135,50 +1136,50 @@ msgstr ""
 "Anything else you may -D or -O goes into MY/config.mk or MY/option.mk\n"
 "respectively, for the rulebook or for the files being transformed."
 
-#: ../siteconf/share/configure.in:207
+#: ../siteconf/share/configure.in:206
 msgid "See also WwW::SiteConf::Configure."
 msgstr "See also WwW::SiteConf::Configure."
 
-#: ../siteconf/share/configure.in:249
+#: ../siteconf/share/configure.in:254
 #, perl-format
 msgid "${%s} may not be empty."
 msgstr "${%s} may not be empty."
 
-#: ../siteconf/share/configure.in:273
+#: ../siteconf/share/configure.in:281
 #, perl-brace-format
 msgid "cannot find ${A} (aka %q): %m"
 msgstr "cannot find ${A} (aka %q): %m"
 
-#: ../siteconf/share/configure.in:276
+#: ../siteconf/share/configure.in:284
 #, perl-brace-format
 msgid "cannot chdir to ${A} (aka %q): %m"
 msgstr "cannot chdir to ${A} (aka %q): %m"
 
-#: ../siteconf/share/configure.in:281
+#: ../siteconf/share/configure.in:289
 #, perl-brace-format
 msgid "cannot chdir to ${B} (aka %q): %m"
 msgstr "cannot chdir to ${B} (aka %q): %m"
 
-#: ../siteconf/share/configure.in:326
+#: ../siteconf/share/configure.in:344
 #, perl-format
 msgid "${%s} prefix must be a relative path."
 msgstr "${%s} prefix must be a relative path."
 
-#: ../siteconf/share/configure.in:329
+#: ../siteconf/share/configure.in:347
 #, perl-format
 msgid "${%s} may not contain a directory component."
 msgstr "${%s} may not contain a directory component."
 
-#: ../siteconf/share/configure.in:345
+#: ../siteconf/share/configure.in:363
 msgid "cannot mkdir %q: %m"
 msgstr "cannot mkdir %q: %m"
 
-#: ../siteconf/share/configure.in:361
+#: ../siteconf/share/configure.in:379
 msgid "Removing %#q"
 msgstr "Removing %#q"
 
 #. HEY!  %s is a command.
-#: ../siteconf/share/configure.in:382
+#: ../siteconf/share/configure.in:400
 #, perl-format
 msgid "To generate build script, run: %s"
 msgstr "To generate build script, run: %s"
@@ -1251,79 +1252,79 @@ msgstr ""
 msgid "base_url lacks a trailing slash"
 msgstr "base_url lacks a trailing slash"
 
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:146
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:149
 msgid "%#q line %d: missing `='"
 msgstr "%#q line %d: missing `='"
 
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:151
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:155
 msgid "%#q line %d: bad name: %q"
 msgstr "%#q line %d: bad name: %q"
 
 #. HEY!  The name is bad because it has a character
 #. other than a letter, a digit, `_', or `/' between
 #. parts, or an empty part.
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:176
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:194
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:245
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:497
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:585
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:721
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:184
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:202
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:253
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:508
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:593
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:728
 msgid "bad name: %q"
 msgstr "bad name: %q"
 
 #. HEY!  The first %q is a name that has a value,
 #. and the second a name under it, as in
 #. `www' and `www/title'.
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:216
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:224
 msgid "%q should not have a value, because %q is under it"
 msgstr "%q should not have a value, because %q is under it"
 
 #. HEY!  %s is the name of an argument: tree.
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:231
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:239
 #, perl-format
 msgid "%s should be a hash reference"
 msgstr "%s should be a hash reference"
 
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:252
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:260
 msgid "%q should be a string, undef, or a hash reference"
 msgstr "%q should be a string, undef, or a hash reference"
 
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:326
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:335
 msgid "unterminated string: %q"
 msgstr "unterminated string: %q"
 
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:399
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:410
 msgid "cannot rename %q to %q: %m"
 msgstr "cannot rename %q to %q: %m"
 
 #. HEY!  This is a value from MY/option.mk and MY/opt/*.
 #. It is the %s of "missing %s %q" and "undefined %s %q".
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:432
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:443
 msgid "option"
 msgstr "option"
 
 #. HEY!  This is a value from MY/config.mk and MY/var/*.
 #. It is the %s of "missing %s %q" and "undefined %s %q".
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:442
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:453
 msgid "variable"
 msgstr "variable"
 
 #. HEY!  %s is "variable" or "option", and %q
 #. is its name.
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:455
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:466
 msgid "missing %s %q"
 msgstr "missing %s %q"
 
 #. HEY!  %s is "variable" or "option", and %q
 #. is its name.
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:461
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:472
 msgid "undefined %s %q"
 msgstr "undefined %s %q"
 
 #. HEY!  Keep a winky face in the translation ;)
 #. This message is likely to get seen by newbies,
 #. so we want to keep it fun.
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:479
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:490
 msgid ""
 "You have not configured! (no %q)\n"
 "You should ./configure first. ;)"
@@ -1332,33 +1333,33 @@ msgstr ""
 "You should ./configure first. ;)"
 
 #. HEY!  %s is the name of an option of the function: pick.
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:493
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:504
 #, perl-format
 msgid "%s should be an array reference"
 msgstr "%s should be an array reference"
 
 #. HEY!  %s is the name of an option of the function:
 #. optional or nullable.
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:516
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:527
 #, perl-format
 msgid "%s should be a boolean or an array reference"
 msgstr "%s should be a boolean or an array reference"
 
 #. HEY!  %s is optional or nullable, and %q a name
 #. that it lists.
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:522
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:533
 msgid "%s: %q should be one of the picked names"
 msgstr "%s: %q should be one of the picked names"
 
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:612
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:623
 msgid "%q conflicts with defined name %q"
 msgstr "%q conflicts with defined name %q"
 
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:617
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:628
 msgid "%q conflicts with reserved name %q"
 msgstr "%q conflicts with reserved name %q"
 
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:622
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:633
 msgid "illegal name: %q"
 msgstr "illegal name: %q"
 
@@ -1368,14 +1369,14 @@ msgstr "illegal name: %q"
 #. in... "you HAVE too many.  The hell are
 #. you tryin' to be, the whole universe?"
 #. Like that.
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:216
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:217
 msgid "%#q line %d: You HAVE too many."
 msgstr "%#q line %d: You HAVE too many."
 
 #. HEY!  With this sentence I was thinking of
 #. "you give too much; have some dignity for
 #. yourself..."
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:226
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:227
 msgid "%#q line %d: You GIVE too much."
 msgstr "%#q line %d: You GIVE too much."
 
@@ -1386,92 +1387,92 @@ msgstr "%#q line %d: You GIVE too much."
 #. It also reminds me of Robert Frost's "Two roads"
 #. but two to us is goddamn *two* many!  (Only if
 #. there's actually two paths though.)
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:240
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:241
 msgid "%#q line %d: two many PAVEments"
 msgid_plural "%#q line %d: too many PAVEments"
 msgstr[0] "%#q line %d: two many PAVEments"
 msgstr[1] "%#q line %d: too many PAVEments"
 
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:324
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:340
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:325
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:341
 msgid "cannot normalize %q: %s"
 msgstr "cannot normalize %q: %s"
 
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:346
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:347
 msgid "cannot normalize %q: bad string after ${"
 msgstr "cannot normalize %q: bad string after ${"
 
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:357
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:358
 msgid "cannot normalize %q: trailing $"
 msgstr "cannot normalize %q: trailing $"
 
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:360
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:361
 msgid "cannot normalize %q: unterminated or empty ${"
 msgstr "cannot normalize %q: unterminated or empty ${"
 
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:362
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:363
 msgid "stray $ in %q"
 msgstr "stray $ in %q"
 
 #. HEY!  A substitution is ``bad'' if its variable is undefined,
 #. or if only escapes are allowed and it references a variable.
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:389
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:390
 #, perl-format
 msgid "bad substitution: %s"
 msgstr "bad substitution: %s"
 
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:508
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:509
 #: ../template-provider/lib/RdKw/WwW/GenGenLib/Template/Provider.pm:230
 msgid "%#q: missing HAVE"
 msgstr "%#q: missing HAVE"
 
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:162
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:163
 msgid "%#q: no goal to make"
 msgstr "%#q: no goal to make"
 
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:175
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:176
 msgid "cannot open string: %m"
 msgstr "cannot open string: %m"
 
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:192
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:193
 #, perl-format
 msgid "%s: not UTF-8"
 msgstr "%s: not UTF-8"
 
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:212
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:213
 msgid "%s: %q is empty"
 msgstr "%s: %q is empty"
 
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:214
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:215
 msgid "%s: %q has a NUL in it"
 msgstr "%s: %q has a NUL in it"
 
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:251
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:252
 #, perl-format
 msgid "%s: MAKE takes exactly one goal name"
 msgstr "%s: MAKE takes exactly one goal name"
 
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:258
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:259
 msgid "%s: bad goal name %q"
 msgstr "%s: bad goal name %q"
 
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:261
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:262
 msgid "%s: goal %q is already made"
 msgstr "%s: goal %q is already made"
 
 #. HEY!  the second %s is the string "NEED" or "WANT"
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:269
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:270
 #, perl-format
 msgid "%s: %s before any MAKE"
 msgstr "%s: %s before any MAKE"
 
 #. HEY!  the second %s is the string "NEED" or "WANT"
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:273
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:274
 #, perl-format
 msgid "%s: %s takes a file (use # for comments)"
 msgstr "%s: %s takes a file (use # for comments)"
 
-#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:283
+#: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:284
 msgid "%s: expected MAKE, NEED, WANT, JUST-NEED or JUST-WANT, not %q"
 msgstr "%s: expected MAKE, NEED, WANT, JUST-NEED or JUST-WANT, not %q"
 
