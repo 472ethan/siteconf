@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WwW-SiteConf\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 13:22+0000\n"
+"POT-Creation-Date: 2026-12-04 08:36-0600\n"
 "PO-Revision-Date: 2026-11-18 12:00-0600\n"
 "Last-Translator: Claude (machine draft, needs review)\n"
 "Language-Team: none\n"
@@ -128,12 +128,15 @@ msgid "cannot read file %q: %m"
 msgstr "无法读取文件 %q：%m"
 
 #: ../siteconf/script/siteconf:1109
-msgid "Perl that runs configure"
-msgstr "运行 configure 的 Perl"
+msgid "Perl interpreter"
+msgstr "Perl 解释器"
 
+# Bourne shell is not translatable QvQ
+# i could try saying ``伯恩命令解释器'' but
+# i swear nobody will understand that lmfao
 #: ../siteconf/script/siteconf:1111
-msgid "Shell of that Perl"
-msgstr "该 Perl 的 shell"
+msgid "Bourne shell"
+msgstr "Bourne shell"
 
 #: ../siteconf/script/siteconf:1119
 msgid "Absolute base URL"
@@ -1240,8 +1243,8 @@ msgid ""
 "%#q should be under ${a}, ${B}/${b} or ${B}/${c}, or have a GIVE or PAVE, or "
 "be given -v path or -v file."
 msgstr ""
-"%#q 应位于 ${a}、${B}/${b} 或 ${B}/${c} 之下，或者带有 GIVE 或 PAVE，或者用 -"
-"v path 或 -v file 指定。"
+"%#q 应位于 ${a}、${B}/${b} 或 ${B}/${c} 之下，或者带有 GIVE 或 PAVE，或者用 "
+"-v path 或 -v file 指定。"
 
 #: ../genlib/lib/RdKw/WwW/GenLib.pm:338 ../genlib/lib/RdKw/WwW/GenLib.pm:378
 msgid "absolute path"
@@ -1605,6 +1608,12 @@ msgstr "不允许相对路径（没有设置 RELATIVE）"
 #: ../template-provider/lib/RdKw/WwW/GenGenLib/Template/Provider.pm:480
 msgid "%#q: not a file"
 msgstr "%#q：不是文件"
+
+#~ msgid "Perl that runs configure"
+#~ msgstr "运行 configure 的 Perl"
+
+#~ msgid "Shell of that Perl"
+#~ msgstr "该 Perl 的 shell"
 
 #~ msgid "missing variable %q"
 #~ msgstr "缺少变量 %q"

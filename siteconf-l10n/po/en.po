@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WwW-SiteConf\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 13:22+0000\n"
+"POT-Creation-Date: 2026-12-04 08:36-0600\n"
 "PO-Revision-Date: 2026-11-18 12:00-0600\n"
 "Last-Translator: Claude (machine draft, needs review)\n"
 "Language-Team: none\n"
@@ -128,12 +128,12 @@ msgid "cannot read file %q: %m"
 msgstr "cannot read file %q: %m"
 
 #: ../siteconf/script/siteconf:1109
-msgid "Perl that runs configure"
-msgstr "Perl that runs configure"
+msgid "Perl interpreter"
+msgstr ""
 
 #: ../siteconf/script/siteconf:1111
-msgid "Shell of that Perl"
-msgstr "Shell of that Perl"
+msgid "Bourne shell"
+msgstr ""
 
 #: ../siteconf/script/siteconf:1119
 msgid "Absolute base URL"
@@ -1618,6 +1618,12 @@ msgstr "relative paths are not allowed (RELATIVE is unset)"
 #: ../template-provider/lib/RdKw/WwW/GenGenLib/Template/Provider.pm:480
 msgid "%#q: not a file"
 msgstr "%#q: not a file"
+
+#~ msgid "Perl that runs configure"
+#~ msgstr "Perl that runs configure"
+
+#~ msgid "Shell of that Perl"
+#~ msgstr "Shell of that Perl"
 
 #~ msgid "missing variable %q"
 #~ msgstr "missing variable %q"
