@@ -328,6 +328,7 @@ Revision history of WwW-SiteConf
       only -D~ skips reading MY/config.km (and likewise for -O).
     *** MY/config.km and MY/option.km hold only what the command line
         changed; without one, the defaults of configure apply.
+        Writing, updating, and removing them is reported.
     *** configure locks MY/var.lck and MY/opt.lck, and fails at once
         if another process holds either.
     *** configure -D '' and -O '' remove all of MY/var and MY/opt,

@@ -376,6 +376,11 @@ foreach (
 	my ($name, $dir, $reset, $h, $hk, $H, $Hk, $HK) = @$_;
 	my $mf = "MY/$name.mk";
 	my $what = !-f $mf ? 2 : same_map($h, $H) ? 0 : 1;
+	# save_mdir writes the sidecar map only if it has something, and
+	# removes it otherwise.
+	my $km = "MY/$name.km";
+	my $kwhat = !%$Hk ? (-e $km ? -1 : 0)
+		: !-f $km ? 2 : same_map($hk, $Hk) ? 0 : 1;
 	save_mdir("MY/$dir", "MY/$name", $h, $hk, $H, $Hk, $HK,
 		prog => $prog, lock => $lock{$dir}, reset => $reset,
 		report => sub {
@@ -392,6 +397,11 @@ foreach (
 	$what and print STDERR $cs->diag(
 		$what > 1 ? __("Writing %#q") : __("Updating %#q"),
 		$mf), "\n" unless $shutup;
+	$kwhat and print STDERR $cs->diag(
+		$kwhat < 0 ? __("Removing %#q")
+		: $kwhat > 1 ? __("Writing %#q")
+		: __("Updating %#q"),
+		$km), "\n" unless $shutup;
 }
 
 # Compute $B for `siteconf -g', as seen from the starting directory
