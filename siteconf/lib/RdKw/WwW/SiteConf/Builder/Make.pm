@@ -210,7 +210,8 @@ sub _text
 			$plan->{opt}, cmd_rm_f => q(rm -f --))) - 1);
 	foreach my $rule (@{ $plan->{clean} }) {
 		$out .= $arg->($rule->{name}) . ":\n";
-		# So many files go on several lines (0: one line)
+		# Chunk file names by the total wire length so that
+		# this command stays below the host's arg_max.
 		my @file = map { _quote($fs->($_)) } @{ $rule->{files} };
 		while (@file) {
 			my $line = shift @file;
