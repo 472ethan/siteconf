@@ -395,13 +395,14 @@ is an error.
 =item whatever else is in F<config.mk>
 
 For example, a custom-defined variable via C<-Dtem=template>
-makes C<${tem}/head.html> expand to F<template/head.html>.
+makes C<${tem}/head.html> expand to F<template/head.html>.  A dot in
+the name is a slash in the name looked up, as in F<Makefile.in>:
+C<${bin.perl}> is C<bin.perl> of F<config.mk>, the perl that ran
+F<configure> (see L<RdKw::WwW::SiteConf::Configure/PATHS>).
 
-If the variable is still not found here then it is an error.
-
-=item C<${.SHELL}>
-
-The shell of perl's L<Config> (C<$Config{sh}>), an absolute path.
+If the variable is still not found here then it is an error.  So is
+any other C<${...}>, such as C<${^X}>, C<${.SHELL}> or C<${@}>: the
+renderer reads the header too, and has none of them.
 
 =back
 

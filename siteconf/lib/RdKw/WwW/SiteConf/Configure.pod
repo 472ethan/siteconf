@@ -213,6 +213,22 @@ The directory marker filename.  Must not contain a slash.
 
 =back
 
+These are found when F<configure> runs, unless a default is given:
+
+=over
+
+=item C<bin.perl> (default: the perl that runs F<configure>)
+
+=item C<bin.sh> (default: the shell of that perl, C<$Config{sh}>)
+
+=back
+
+C<siteconf -i -Svar.perl=>I<name> and C<-Svar.sh=>I<name> select other
+names for them, and an empty I<name> has none.  With either C<-S>,
+C<siteconf -i -D>I<name> may select a file of its own or an alias, but
+may not give it a value.  A header can then name them, as in
+C<# NEED: ${bin.perl}>.  Added in 0.03_00.
+
 The project author sets these defaults with C<siteconf -i -Sname=value>.
 Additional definition defaults use C<-Dname=value>, and option defaults use
 C<-Oname=value>.  The modifiers C<@>, C<!> and C<~> set what has a file of

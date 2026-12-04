@@ -39,6 +39,10 @@ siteconf - configurable build script generator
     # directory marker
     #   -Se=.ok     (default)
     #   -Se=.exists (mimics EU::MM)
+    # what configure finds itself: the perl that runs it, and its shell
+    #   -Svar.perl=bin.perl  (default)
+    #   -Svar.sh=bin.sh      (default)
+    #   -Svar.sh=            (none)
     #
     # -D, -O: defaults for definitions and options (see ./configure -h)
     #
@@ -148,6 +152,15 @@ May be repeated.  Each standard definition must have a value that is
 not empty; C<-Sa> alone is the built-in default again.  The name may
 not be empty, and may not have a modifier: C<-Da@=src> sets the value
 and selects a file of its own, and so does C<-Sa=src -Da@>.
+
+C<-Svar.perl> and C<-Svar.sh> (or C<-Svar/perl> and C<-Svar/sh>) name
+the definitions that F<configure> finds when it runs: the perl that
+runs it, and the shell of that perl (C<$Config{sh}>).  They are
+C<bin.perl> and C<bin.sh> by default, and an empty name has none.
+With one of them, C<-D> may select a file of its own or an alias for
+the name it names, but may not give it a value; that is a contradiction,
+as C<-Sa=src -Da=html> is.  Without them, C<-Dbin.perl=/usr/bin/perl>
+is a default that F<configure> keeps.  Added in 0.03_00.
 
 With C<-g>, set an option of the generator (see
 L<RdKw::WwW::SiteConf::Builder::Make>,
@@ -1077,6 +1090,15 @@ sub do_init
 		F => 'MANIFEST',
 		e => '.ok',
 	);
+	# Definitions that configure finds itself, when it runs: the perl
+	# that runs it, and the shell of that perl.  -Svar.perl and
+	# -Svar.sh name them; an empty name has none.
+	my %Svd = ( 'var/perl' => 'bin.perl', 'var/sh' => 'bin.sh' );
+	my %Svx = %Svd;
+	my %auto = (
+		'var/perl' => [ '$cs->un_fs($^X)', N__('Perl that runs configure') ],
+		'var/sh' => [ '$cs->un_fs($Config{sh})', N__('Shell of that Perl') ],
+	);
 	# Pre-defined help messages for well-known options.
 	my %Om = (
 		'base_url' => N__('Host-relative base URL'),
@@ -1097,18 +1119,24 @@ sub do_init
 			# file.  A reset of the root would also reset what -D set,
 			# so -S may not name the root.
 			my ($k, $car, $aka) = split_opts($arg, prog => $prog);
+			(my $opt_k = $k) =~ tr|/|.|;
 			length $k or die _status 0, $cs->tagmsg($prog => $cs->diag(__(
 				"%s: empty name."), "-S"));
 			defined $car || defined $aka and die _status 0,
 				$cs->tagmsg($prog => $cs->tagmsg("-S$arg" => __(
 				"modifiers don't make sense in -S; apply them to -D.")));
-			exists $Dd{$k} or die _status 0,
+			exists $Dd{$k} || exists $Svd{$k} or die _status 0,
 				$cs->tagmsg($prog => $cs->diag(__(
 				# HEY!  %s is the option (-Sx), and then what it may be
 				"%s: no such setting (valid: %s)"),
-				"-S$k", 'ABabcRFe'));
-			parse_opts(\%Dx, \%DK, $arg, 'S', \%Dd,
-				closed => 1, spec => \%Ss, prog => $prog);
+				"-S$opt_k", 'ABabcRFe, var.perl, var.sh'));
+			if (exists $Svd{$k}) {
+				parse_opts(\%Svx, {}, $arg, 'S', \%Svd,
+					closed => 1, spec => \%Ss, prog => $prog);
+			} else {
+				parse_opts(\%Dx, \%DK, $arg, 'S', \%Dd,
+					closed => 1, spec => \%Ss, prog => $prog);
+			}
 		} else {
 			parse_opts(\%Dx, \%DK, $arg, 'D', \%Dd,
 				spec => \%Ds, prog => $prog);
@@ -1133,6 +1161,35 @@ sub do_init
 			and die _status 0, $cs->tagmsg($prog => $cs->diag(__(
 				"%s must be a relative path."), "-S$k"));
 	}
+	# The names of -Svar.perl and -Svar.sh, as read_make reads them.
+	my (%Dauto, %said);
+	foreach my $k (sort keys %Svd) {
+		my $v = $Svx{$k};
+		defined $v && length $v or next;
+		(my $opt = "-S$k=$v") =~ s!/!.!;
+		my ($name, $car, $aka, $val) = eval { split_opts($v, prog => $prog) };
+		defined $name && length $name && !defined $car && !defined $aka
+			&& !defined $val or die _status 0,
+			$cs->tagmsg($prog => $cs->diag(__(
+			# HEY!  %s is the option, as -Svar.perl=bin.perl, and
+			# %q its value.
+			"%s: %q should be a name, as bin.perl"), $opt, $v));
+		$opt = "-S" . format_opts($k, undef, "", format_opts($name));
+		my $other = exists $Dd{$name} ? "-S$name" : $said{$name};
+		defined $other and die _status 0,
+			$cs->tagmsg($prog => $cs->diag(__(
+			"%s and %s are the same thing; pick one."), $opt, $other));
+		$said{$name} = $opt;
+		$Dauto{$name} = $k;
+		# Given -Svar.perl, configure finds the value of bin.perl, and
+		# -D may not give it one; -Dbin.perl@ is fine, as -Sa=src -Da@ is.
+		my $e = $Ds{$name};
+		exists $Ss{$k} && $e && (defined $e->[2] || $e->[4]) and die _status 0,
+			$cs->tagmsg($prog => $cs->diag(__(
+			"%s and %s are the same thing; pick one."),
+			$opt, '-D' . format_opts($name)));
+	}
+
 	# -SA: where render goes, too
 	my $A = $Dx{A};
 
@@ -1211,8 +1268,18 @@ sub do_init
 	# A B a b R F e (which configure already describes), and -O, with
 	# what we know of them (translated with __ there, so marked with N__ here)
 	# Names are written with `.' on the command line.
-	my @Duser = grep { !exists $Dd{$_} } sort keys %Dx;
-	my $Dhelp = join "\n", map {
+	# The definitions of -Svar.perl and -Svar.sh come first, with what
+	# configure computes for them.
+	my @Duser = grep { !exists $Dd{$_} && !exists $Dauto{$_} } sort keys %Dx;
+	my $Dhelp = join "\n", (map {
+		my $Dv = '$Dd{' . pK($_) . '}';
+		(my $name = $_) =~ tr|/|.|;
+		"\t[ "
+			. pq("-D$name")
+			. ', N__(' . pq($auto{ $Dauto{$_} }[1]) . ')'
+			. qq[, sub { defined $Dv ? ('%#Q', $Dv) : (); }]
+		. " ],";
+	} sort keys %Dauto), map {
 		my $Dv = '$Dd{' . pK($_) . '}';
 		(my $name = $_) =~ tr|/|.|;
 		"\t[ "
@@ -1241,6 +1308,10 @@ sub do_init
 			values(%{ $opt->{said} }),
 			map { spec_args($_, $spec{$_}) } qw( S D O ) ]),
 		DDEF => hash_lines(\%Dx),
+		DAUTO => join('', map {
+			my $Dv = '$Dd{' . pK($_) . '}';
+			"$Dv = $auto{ $Dauto{$_} }[0] unless exists $Dv;\n";
+		} sort keys %Dauto),
 		ODEF => hash_lines(\%Ox),
 		DKAR => hash_lines(\%DK),
 		OKAR => hash_lines(\%OK),

@@ -337,8 +337,15 @@ Revision history of WwW-SiteConf
       error, unless its first modifier is one of these four.  An
       assignment whose value is one undefined expression leaves its
       variable undefined.
-    + ${.SHELL}: the shell of perl's Config, in Makefile.in and in
-      the paths of a header.
+    + ${.SHELL}: the shell of perl's Config, in Makefile.in.
+    + siteconf -i -Svar.perl and -Svar.sh: configure finds the perl
+      that runs it, and its shell, as the definitions bin.perl and
+      bin.sh (or those that -Svar.perl=NAME and -Svar.sh=NAME name;
+      an empty NAME has none).  With them, -D may not give the name
+      a value.
+    *** The paths of a header take dotted names, as ${bin.perl}, as
+        render reads them.  Any other ${...}, such as ${^X} or ${@},
+        is an error (no such variable), not a stray $.
     + siteconf -e EXPR: print EXPR, as the value of an assignment in
       Makefile.in, followed by a newline; an undefined value prints
       nothing.  -Suse selects the maps: D{} (the default) for the

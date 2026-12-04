@@ -43,7 +43,6 @@ For the generated F<configure> script, see L<RdKw::WwW::SiteConf::Configure>.
 
 =cut
 
-use Config;
 use Cwd qw( abs_path );
 use File::Basename qw( dirname basename );
 use File::Spec ();
@@ -224,9 +223,11 @@ sub _string
 #   ${b}  the target tree, but relative to ${B}!  It is only good after
 #         one: ${B}/${b}/x.  On its own it names the wrong place.
 #
-# as well as anything else configured (${c}, ${inc}, ...),
-# and a single letter written as $a is as good as ${a}.  ${.SHELL} is
-# the shell of perl's Config, an absolute path.
+# as well as anything else configured (${c}, ${inc}, ${bin.perl}, ...),
+# and a single letter written as $a is as good as ${a}.  A dot in a name
+# is a slash in the name looked up, as subs_deps of GenGenLib reads it.
+# What is not configured is an error, and so is any other ${...}: render
+# reads the header too, and has no ${^X} or ${@}.
 sub _expand
 {
 	my ($self, $spec, $where) = @_;
@@ -260,15 +261,14 @@ sub _expand
 				or _die("%s: %q: %s",
 					$where, $spec, diag(__('bad rune: %s'), "\${$u}"));
 			$out .= chr hex $1;
-		} elsif ($spec =~ /\G\$\{\.SHELL\}/gc) {
-			$out .= _un_fs($Config{sh});
-		} elsif ($spec =~ /\G\$(?:\{(\w+)\}|(\w))/gc) {
-			my $x = defined $1 ? $1 : $2;
-			defined $var{$x} or _die(__(
+		} elsif ($spec =~ /\G\$(?:\{(\w+(?:\.\w+)*)\}|(\w)|\{([^}]*)\})/gc) {
+			my $x = defined $1 ? $1 : defined $2 ? $2 : $3;
+			(my $key = $x) =~ tr|.|/|;
+			defined $3 || !defined $var{$key} and _die(__(
 				# HEY!  the last %s is the variable, as ${name}
 				"%s: %q: no such variable %s"),
 				$where, $spec, "\${$x}");
-			$out .= $var{$x};
+			$out .= $var{$key};
 		} elsif ($spec =~ /\G\$/gc) {
 			_die(__('%s: stray $ in %q'), $where, $spec);
 		} else {

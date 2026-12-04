@@ -8,6 +8,7 @@ use Test::More;
 use FindBin;
 use lib "$FindBin::Bin/lib";
 
+use Config;
 use Cwd qw(getcwd);
 use Encode ();
 use Encode::Locale ();
@@ -20,7 +21,7 @@ use RdKw::WwW::SiteConf::Builder ();
 
 my $root = getcwd();
 my $script = script_path();
-plan tests => 235;
+plan tests => 235 + 23;
 local $ENV{PERL5LIB} = perl5lib();
 my $tmp = tempdir(CLEANUP => 1);
 chdir $tmp or die $!;
@@ -306,6 +307,47 @@ for my $case (
 		is($status, 0, "init $arg") or diag $out;
 		my $check = `"$^X" -c bare-$n 2>&1`;
 		is($?, 0, "... configure compiles") or diag $check;
+	}
+}
+# -Svar.perl and -Svar.sh: what configure finds when it runs
+{
+	mkdir $_ or die "mkdir $_: $!" for qw( var-state var-renamed-state var-fixed-state );
+	my ($status, $out) = invoke('init', '-o', 'var-default');
+	is($status, 0, 'init without -Svar') or diag $out;
+	is(system($^X, 'var-default', '-q', '-DB=var-state'), 0, '... configure runs');
+	my %D = read_make('var-state/MY/config.mk');
+	is_deeply([ @D{qw( bin/perl bin/sh )} ], [ $^X, $Config{sh} ],
+		'... and finds bin.perl and bin.sh');
+	($status, $out) = invoke('init', '-o', 'var-renamed',
+		'-Svar/perl=tools.perl', '-Svar.sh=');
+	is($status, 0, '-Svar/perl=tools.perl -Svar.sh=') or diag $out;
+	like(slurp('var-renamed'), qr/^# options: -Svar\.perl=tools\.perl -Svar\.sh=$/m,
+		'... in the options comment');
+	is(system($^X, 'var-renamed', '-q', '-DB=var-renamed-state'), 0, '... configure runs');
+	%D = read_make('var-renamed-state/MY/config.mk');
+	is_deeply([ map { exists $D{$_} ? $D{$_} : 'none' } qw( tools/perl bin/perl bin/sh ) ],
+		[ $^X, 'none', 'none' ], '... and finds tools.perl alone');
+	($status, $out) = invoke('init', '-o', 'var-fixed', '-Dbin.perl=/opt/perl');
+	is($status, 0, '-Dbin.perl=VALUE without -Svar.perl') or diag $out;
+	is(system($^X, 'var-fixed', '-q', '-DB=var-fixed-state'), 0, '... configure runs');
+	%D = read_make('var-fixed-state/MY/config.mk');
+	is($D{'bin/perl'}, '/opt/perl', '... and keeps that default');
+	($status, $out) = invoke('init', '-o', 'var-file', '-Svar.perl', '-Dbin.perl@{perl}');
+	is($status, 0, '-Svar.perl -Dbin.perl@{perl}: -D may select the file') or diag $out;
+	foreach my $case (
+		[ [ '-Svar.perl', '-Dbin.perl=/x' ],
+			qr/-Svar\.perl=bin\.perl and -Dbin\.perl are the same thing/ ],
+		[ [ '-Dbin.sh', '-Svar.sh' ],
+			qr/-Svar\.sh=bin\.sh and -Dbin\.sh are the same thing/ ],
+		[ [ '-Svar.perl=a' ], qr/-Svar\.perl=a and -Sa are the same thing/ ],
+		[ [ '-Svar.perl=x', '-Svar.sh=x' ],
+			qr/-Svar\.sh=x and -Svar\.perl=x are the same thing/ ],
+		[ [ '-Svar.perl=x=1' ], qr/-Svar\.perl=x=1: .x=1. should be a name/ ],
+		[ [ '-Svar.bogus=1' ], qr/-Svar\.bogus: no such setting/ ],
+	) {
+		($status, $out) = invoke('init', '-o', 'var-bad', @{ $case->[0] });
+		isnt($status, 0, "reject @{ $case->[0] }");
+		like($out, $case->[1], '... and say why');
 	}
 }
 chdir $root or die $!;

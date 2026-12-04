@@ -200,7 +200,7 @@ push @ok, (
 	['${Nope:U${"x:y"}}', 'x:y'],
 	['${.SHELL}',        $Config{sh}],
 );
-plan tests => @ok + 15 + 7 + 1 + 3 + keys(%Q) + 1 + 1 + 1 + 7 + 2 + 9 + 3;
+plan tests => @ok + 15 + 7 + 1 + 3 + keys(%Q) + 1 + 1 + 1 + 7 + 2 + 9 + 4;
 
 for my $c (@ok) {
 	my ($in, $want, $node, $src) = @$c;
@@ -384,12 +384,12 @@ sub rb
 }
 
 # --- an assignment of one undefined expression leaves the variable
-# undefined; ${.SHELL} in a header is the shell
+# undefined; a header takes ${bin.perl}, but not ${.SHELL}
 {
 	my $dir = tempdir(CLEANUP => 1);
 	make_path("$dir/html", "$dir/MY");
 	open my $fh, '>', "$dir/html/a" or die;
-	print $fh "# NEED: \${.SHELL}\n";
+	print $fh "# NEED: \${bin.perl}\n";
 	close $fh or die;
 	open $fh, '>', "$dir/Makefile.in" or die;
 	print $fh "u = \${Nope:Dset}\nv = \${u:Uunset}-\${Nope:Dset}\na:\n\tx \${v} \${u:-dflt}\n";
@@ -398,12 +398,20 @@ sub rb
 	print $fh "MAKE all\n\tNEED a\n";
 	close $fh or die;
 	write_make("$dir/MY/config.mk", { A => '.', B => '.', a => 'html', b => 'site', c => 'site',
-		R => "$dir/Makefile.in", F => "$dir/MANIFEST", e => '.ok' }, prog => 'test');
+		R => "$dir/Makefile.in", F => "$dir/MANIFEST", e => '.ok',
+		'bin/perl' => $Config{sh} }, prog => 'test');
 	my $plan = RdKw::WwW::SiteConf->new(B => $dir, quiet => 1)->plan;
 	is(rb($plan->{node}{a}{recipe}), "\tx unset- dflt\n",
 		'an assignment of one undefined expression is undefined');
 	is(scalar(grep { $_ eq $Config{sh} } @{ $plan->{node}{a}{deps} }), 1,
-		'${.SHELL} in a header is the shell') or diag explain $plan->{node}{a}{deps};
+		'a header takes a dotted name') or diag explain $plan->{node}{a}{deps};
+	open $fh, '>', "$dir/html/a" or die;
+	print $fh "# NEED: \${.SHELL}\n";
+	close $fh or die;
+	eval { RdKw::WwW::SiteConf->new(B => $dir, quiet => 1)->plan; };
+	like($@, qr/no such variable \$\{\.SHELL\}/, '... but not ${.SHELL}');
+	open $fh, '>', "$dir/html/a" or die;
+	close $fh or die;
 	open $fh, '>>', "$dir/Makefile.in" or die;
 	print $fh "w = \${u}\n";
 	close $fh or die;
