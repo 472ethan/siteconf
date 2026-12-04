@@ -257,7 +257,7 @@ not there, they die kindly: you have not configured.
 They return what L</load_mdir> returns for the stem F<${B}/MY/config>
 or F<${B}/MY/option> and the directory F<${B}/MY/var> or
 F<${B}/MY/opt>, which L</save_mdir> writes.  B<pick>, B<optional>,
-B<nullable>, B<lock>, and B<sidecar> are as for L</load_mdir>.
+B<nullable>, B<lock>, and B<sidecar> passed directly to L</load_mdir>.
 B<load_opts> passes B<thing> => C<__("option")>.
 
 Errors are prefixed with B<prog>, else C<'load_vars'> or C<'load_opts'>.
