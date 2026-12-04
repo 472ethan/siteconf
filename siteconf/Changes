@@ -331,8 +331,6 @@ Revision history of WwW-SiteConf
         Writing, updating, and removing them is reported.
     *** configure locks MY/var.lck and MY/opt.lck, and fails at once
         if another process holds either.
-    *** configure -D '' and -O '' remove all of MY/var and MY/opt,
-        since they do not read the old values that name the files.
 
 
 0.02_03  2026-11-09  RC

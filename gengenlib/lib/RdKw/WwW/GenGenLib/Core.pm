@@ -913,34 +913,20 @@ sub save_mdir
 
 	# Publish the manifest (*.mk) and the sidecar map (*.km).  An empty
 	# map says nothing, so it has no file.
-	write_make("$mf.mk", $O, prog => $prog);
+	my @res = (write_make("$mf.mk", $O, prog => $prog));
 	if (%$Ok) {
-		write_make("$mf.km", $Ok, prog => $prog);
+		push @res, write_make("$mf.km", $Ok, prog => $prog);
+	} elsif (unlink to_fs("$mf.km", $kwds)) {
+		push @res, -1;
 	} else {
-		unlink to_fs("$mf.km", $kwds) or $!{ENOENT}
-			or die tagmsg($prog => diag(__(
+		$!{ENOENT} or die tagmsg($prog => diag(__(
 			"cannot remove %q: %m"), "$mf.km"));
-	}
-
-	# A reset forgets the old state, so everything under ${md} goes.
-	if ($opt{reset}) {
-		my $md_fs = to_fs($md, $kwds);
-		if (-d $md_fs && !-l $md_fs) {
-			File::Path::remove_tree($md_fs, { error => \my $err });
-			foreach (@$err) {
-				my (undef, $why) = %$_;
-				die tagmsg($prog => diag(__(
-					# HEY!  %s is the system error message.
-					"cannot remove %q: %s"), $md, $why));
-			}
-			$opt{report}->('/', -1) if $opt{report};
-		}
+		push @res, 0;
 	}
 
 	# Remove obsolete leaves before creating new ones:
 	# a former leaf may now be a directory, or vice versa.
-	my @old = $opt{reset} ? () : keys %all;
-	foreach my $key (sort { length($b) <=> length($a) || $a cmp $b } @old) {
+	foreach my $key (sort { length($b) <=> length($a) || $a cmp $b } keys %all) {
 		next if exists $want{$key};
 		my $path = $paths{$key};
 		my $path_fs = to_fs($path, $kwds);
@@ -980,7 +966,7 @@ sub save_mdir
 	}
 	unlink to_fs($journal, $kwds)
 		or die tagmsg($prog => diag(__("cannot remove %q: %m"), $journal));
-	return;
+	@res;
 }
 
 1;

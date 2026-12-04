@@ -354,54 +354,32 @@ foreach (qw( b c )) {
 $D{e} =~ m!/! and die status 0, $cs->tagmsg(E => $cs->diag(__(
 	'${%s} may not contain a directory component.'), 'e'));
 
-# Are these maps (as read by read_make) the same?
-sub same_map
-{
-	my ($x, $y) = @_;
-	keys %$x == keys %$y or return 0;
-	foreach (keys %$x) {
-		exists $y->{$_} or return 0;
-		defined $x->{$_} == defined $y->{$_} or return 0;
-		!defined $x->{$_} || $x->{$_} eq $y->{$_} or return 0;
-	}
-	1;
-}
-
-# A root reset (-D '' or -O '') did not read the old values, so
-# save_mdir cannot know the old files: it removes them all.
 foreach (
-	[ config => 'var', $D_reset, \%d, \%dk, \%D, \%Dk, \%DK ],
-	[ option => 'opt', $O_reset, \%o, \%ok, \%O, \%Ok, \%OK ],
+	[ config => 'var', \%d, \%dk, \%D, \%Dk, \%DK ],
+	[ option => 'opt', \%o, \%ok, \%O, \%Ok, \%OK ],
 ) {
-	my ($name, $dir, $reset, $h, $hk, $H, $Hk, $HK) = @$_;
-	my $mf = "MY/$name.mk";
-	my $what = !-f $mf ? 2 : same_map($h, $H) ? 0 : 1;
+	my ($name, $dir, $h, $hk, $H, $Hk, $HK) = @$_;
+	my $report = sub {
+		my ($path, $res) = @_;
+		$res or return;
+		print STDERR $cs->diag(
+			$res < 0 ? __("Removing %#q")
+			: $res > 1 ? __("Writing %#q")
+			: __("Updating %#q"),
+			$path), "\n" unless $shutup;
+	};
 	# save_mdir writes the sidecar map only if it has something, and
 	# removes it otherwise.
-	my $km = "MY/$name.km";
-	my $kwhat = !%$Hk ? (-e $km ? -1 : 0)
-		: !-f $km ? 2 : same_map($hk, $Hk) ? 0 : 1;
-	save_mdir("MY/$dir", "MY/$name", $h, $hk, $H, $Hk, $HK,
-		prog => $prog, lock => $lock{$dir}, reset => $reset,
+	my @res = save_mdir("MY/$dir", "MY/$name", $h, $hk, $H, $Hk, $HK,
+		prog => $prog, lock => $lock{$dir},
 		report => sub {
 			my ($rel, $res) = @_;
-			$res or return;
 			# The directory itself is reported as `/'.
 			(my $path = "MY/$dir/$rel") =~ s!//\z!/!;
-			print STDERR $cs->diag(
-				$res < 0 ? __("Removing %#q")
-				: $res > 1 ? __("Writing %#q")
-				: __("Updating %#q"),
-				$path), "\n" unless $shutup;
+			$report->($path, $res);
 		});
-	$what and print STDERR $cs->diag(
-		$what > 1 ? __("Writing %#q") : __("Updating %#q"),
-		$mf), "\n" unless $shutup;
-	$kwhat and print STDERR $cs->diag(
-		$kwhat < 0 ? __("Removing %#q")
-		: $kwhat > 1 ? __("Writing %#q")
-		: __("Updating %#q"),
-		$km), "\n" unless $shutup;
+	$report->("MY/$name.mk", $res[0]);
+	$report->("MY/$name.km", $res[1]);
 }
 
 # Compute $B for `siteconf -g', as seen from the starting directory

@@ -5,7 +5,7 @@
 use 5.008;
 use strict;
 use warnings;
-use Test::More tests => 21 + 4 + 8 + 6 + 3 + 8;
+use Test::More tests => 21 + 4 + 8 + 6 + 5 + 8;
 use File::Temp qw( tempdir );
 use RdKw::WwW::GenGenLib qw( read_make save_mdir lock_mdir );
 
@@ -128,17 +128,22 @@ is(content("$dir/final") . (-e $journal ? 'journal' : ''), $before,
 	}
 }
 
-# A reset removes what the old state would have named, unknown or not.
+# The results of the make file and the sidecar map, and a file that
+# no map names.
 {
 	open my $fh, '>', "$dir/stray" or die "$dir/stray: $!";
 	close $fh or die "$dir/stray: $!";
-	my @report;
-	save_mdir($dir, $mf, {}, {}, { n => 'new' }, { '' => 1 }, {}, reset => 1,
-		report => sub { push @report, [ @_ ]; });
-	is_deeply(\@report, [ [ '/', -1 ], [ 'n', 2 ] ],
-		'reset: the directory is removed as a whole, then written');
-	is(-e "$dir/stray" ? 1 : 0, 0, '... and an unknown file is gone');
-	is(content("$dir/n"), "new\n", '... and the new file is there');
+	my @res = save_mdir($dir, $mf, {}, {}, { n => 'new' }, { '' => 1 }, {});
+	is("@res", '1 0', 'a changed make file is updated, the same sidecar map not');
+	@res = save_mdir($dir, $mf, {}, {}, { n => 'new' }, { '' => 1 }, {});
+	is("@res", '0 0', 'unchanged maps are not updated');
+	@res = save_mdir($dir, $mf, { n => 'new' }, { '' => 1 },
+		{ n => 'new' }, {}, { '' => 1 });
+	is("@res", '0 -1', 'an empty sidecar map is removed');
+	@res = save_mdir($dir, $mf, { n => 'new' }, {},
+		{ n => 'new' }, {}, { '' => 1 });
+	is("@res", '0 0', '... and stays away');
+	is(-e "$dir/stray" ? 1 : 0, 1, 'a file that no map names stays');
 }
 
 # A malformed record and a lock that the caller holds.

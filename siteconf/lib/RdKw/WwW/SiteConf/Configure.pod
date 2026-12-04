@@ -76,9 +76,8 @@ validate particular options.
 C<-Dname> or C<-Oname> without C<=> resets I<name> and every name under
 it: to the default, if there is one, and otherwise away.  The empty name
 is the root of all names: C<-D ''> resets every definition, and
-C<-O ''> every option, without reading the saved ones; so F<MY/var> or
-F<MY/opt> is removed as a whole and written again.  The empty name may
-not have a value.
+C<-O ''> every option, without reading the saved ones.  The empty name
+may not have a value.
 
 A value may specify a character as F<Makefile.in> and F<MANIFEST> do:
 C<${U+0020}> (or C<${U+20}>) is a space, C<${U+000A}> a newline, and C<${$}>
@@ -372,7 +371,11 @@ one.
 
 =item F<${B}/MY/var>, F<${B}/MY/opt>
 
-The definitions and options that have files of their own.
+The definitions and options that have files of their own.  F<configure>
+removes only the files that the saved values and F<MY/config.km> or
+F<MY/option.km> name.  A file that they do not name stays: for example,
+one left after C<-D ''>, or after the project changes the default alias
+of a name.  Remove such a file by hand.
 
 =item F<${B}/MY/var.lck>, F<${B}/MY/opt.lck>
 

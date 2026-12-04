@@ -138,8 +138,8 @@ Revision history of WwW-GenGenLib
         empty map).  The flag of a name comes from Ok, then OK,
         each from the name up to the root; the alias from the name
         itself in Ok, then OK.  The journal is MD.jnl, and it holds
-        paths.  The report callback gets paths.  reset => 1 removes
-        everything under MD first, and reports it as `/'.
+        paths.  The report callback gets paths.  It returns the
+        results of MF.mk and MF.km (-1 when MF.km is removed).
     + lock_mdir: the lock of MD.lck.  load_mdir takes a shared lock,
       which waits; save_mdir an exclusive one, which does not.
       Both take lock => FH, a lock the caller holds.
