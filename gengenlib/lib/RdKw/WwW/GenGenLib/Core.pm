@@ -922,9 +922,25 @@ sub save_mdir
 			"cannot remove %q: %m"), "$mf.km"));
 	}
 
+	# A reset forgets the old state, so everything under ${md} goes.
+	if ($opt{reset}) {
+		my $md_fs = to_fs($md, $kwds);
+		if (-d $md_fs && !-l $md_fs) {
+			File::Path::remove_tree($md_fs, { error => \my $err });
+			foreach (@$err) {
+				my (undef, $why) = %$_;
+				die _status 0, tagmsg($prog => diag(__(
+					# HEY!  %s is the system error message.
+					"cannot remove %q: %s"), $md, $why));
+			}
+			$opt{report}->('/', -1) if $opt{report};
+		}
+	}
+
 	# Remove obsolete leaves before creating new ones:
 	# a former leaf may now be a directory, or vice versa.
-	foreach my $key (sort { length($b) <=> length($a) || $a cmp $b } keys %all) {
+	my @old = $opt{reset} ? () : keys %all;
+	foreach my $key (sort { length($b) <=> length($a) || $a cmp $b } @old) {
 		next if exists $want{$key};
 		my $path = $paths{$key};
 		my $path_fs = to_fs($path, $kwds);

@@ -15,7 +15,7 @@ use TestPaths qw( script_path perl5lib fs_surprise );
 my $script = script_path();
 eval { require File::ShareDir; 1; }
 	or plan skip_all => 'File::ShareDir required, as by siteconf';
-plan tests => 114;
+plan tests => 118;
 local $ENV{PERL5LIB} = perl5lib();
 my $tmp = tempdir(CLEANUP => 1);
 chdir $tmp or die $!;
@@ -183,6 +183,16 @@ sub cof {
 	($status, $out) = run('configure', '-q', '-O{x}');
 	isnt($status, 0, 'the root has no alias');
 	like($out, qr/the empty name should have no alias/, '... and says so');
+
+	# A root value reset does not read the old values, so MY/opt goes
+	# as a whole, with what no one knew about.
+	open my $fh, '>', 'MY/opt/stray' or die "MY/opt/stray: $!";
+	close $fh or die "MY/opt/stray: $!";
+	($status, $out) = run('configure', '-O', '', '-Odirty.y@=1');
+	is($status, 0, 'a root value reset') or diag $out;
+	like($out, qr/^Removing `?MY\/opt\/'?$/m, '... removes MY/opt');
+	ok(!-e 'MY/opt/stray', '... with a file that no one knew about');
+	is(slurp('MY/opt/dirty/y'), "1\n", '... and writes the new files');
 	chdir $here or die;
 }
 

@@ -434,7 +434,7 @@ process that holds the lock passes its handle as B<lock> to these
 functions, since a second lock of the same file in one process would
 wait for the first.
 
-=item B<save_mdir> I<md>, I<mf>, I<o>, I<ok>, I<O>, I<Ok>, I<OK>[, B<prog> => 'save_mdir', B<report> => I<\&report>, B<lock> => I<fh> ]
+=item B<save_mdir> I<md>, I<mf>, I<o>, I<ok>, I<O>, I<Ok>, I<OK>[, B<prog> => 'save_mdir', B<report> => I<\&report>, B<lock> => I<fh>, B<reset> => 0 ]
 
 Materialize the defined options of I<O> that the sidecar turns on.
 I<o> and I<ok> are the previous options and sidecar map, I<O> and
@@ -474,6 +474,9 @@ I<mf> is a stem.  The function writes the make file F<I<mf>.mk> with
 I<O>, and the sidecar map F<I<mf>.km> with I<Ok>.  An empty I<Ok> has
 no file, and an old one is removed.
 
+With B<reset>, the old state is unknown: everything under I<md> is
+removed, and only then are the new files written.
+
 The journal F<I<md>.jnl> records the union of the old and new paths
 before any file is changed.  A subsequent call can recover from an
 interrupted call without walking the directory.  The make file and the
@@ -489,8 +492,8 @@ The optional I<\&report> callback is called with a path relative to
 I<md> and a result for each change to I<md>: C<-1> for what is
 removed, and otherwise what L</write_file> returns for a leaf (C<2>
 created, C<1> updated, C<0> unchanged).  A directory is named with a
-trailing C</>, and I<md> itself, when it is empty and removed, is
-C</>.
+trailing C</>, and I<md> itself, when it is empty and removed, or when
+B<reset> removes it, is C</>.
 
 =item B<read_deps> I<file>[, B<forgive_missing> => 0, B<prog> => 'read_deps', B<lines> => \%lines, B<sniff> => 31]
 

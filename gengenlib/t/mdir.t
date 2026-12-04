@@ -5,7 +5,7 @@
 use 5.008;
 use strict;
 use warnings;
-use Test::More tests => 21 + 4 + 8 + 6 + 8;
+use Test::More tests => 21 + 4 + 8 + 6 + 3 + 8;
 use File::Temp qw( tempdir );
 use RdKw::WwW::GenGenLib qw( read_make save_mdir lock_mdir );
 
@@ -126,6 +126,19 @@ is(content("$dir/final") . (-e $journal ? 'journal' : ''), $before,
 		is(join(',', map { content("$dir/$_") } sort keys %O), "1\n,2\n,3\n",
 			'... and nothing is changed');
 	}
+}
+
+# A reset removes what the old state would have named, unknown or not.
+{
+	open my $fh, '>', "$dir/stray" or die "$dir/stray: $!";
+	close $fh or die "$dir/stray: $!";
+	my @report;
+	save_mdir($dir, $mf, {}, {}, { n => 'new' }, { '' => 1 }, {}, reset => 1,
+		report => sub { push @report, [ @_ ]; });
+	is_deeply(\@report, [ [ '/', -1 ], [ 'n', 2 ] ],
+		'reset: the directory is removed as a whole, then written');
+	is(-e "$dir/stray" ? 1 : 0, 0, '... and an unknown file is gone');
+	is(content("$dir/n"), "new\n", '... and the new file is there');
 }
 
 # A malformed record and a lock that the caller holds.

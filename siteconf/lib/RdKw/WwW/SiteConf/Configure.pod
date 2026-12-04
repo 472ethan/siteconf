@@ -76,7 +76,9 @@ validate particular options.
 C<-Dname> or C<-Oname> without C<=> resets I<name> and every name under
 it: to the default, if there is one, and otherwise away.  The empty name
 is the root of all names: C<-D ''> resets every definition, and
-C<-O ''> every option.  The empty name may not have a value.
+C<-O ''> every option, without reading the saved ones; so F<MY/var> or
+F<MY/opt> is removed as a whole and written again.  The empty name may
+not have a value.
 
 A value may specify a character as F<Makefile.in> and F<MANIFEST> do:
 C<${U+0020}> (or C<${U+20}>) is a space, C<${U+000A}> a newline, and C<${$}>

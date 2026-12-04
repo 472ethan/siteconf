@@ -297,23 +297,23 @@ my %lock = map { $_ => lock_mdir("MY/$_", prog => $prog) } qw( var opt );
 # The second pass, on what ${B}/MY has saved: or, the first time,
 # on the defaults.  The sidecar map holds only overrides: an empty one
 # follows the defaults of this script.
-my (%oD, %oO, %D, %O, %oDk, %oOk, %Dk, %Ok);
+my (%d, %o, %D, %O, %dk, %ok, %Dk, %Ok);
 unless (!-f "MY/config.mk" || $D_reset) {
-	%D = %oD = read_make("MY/config.mk", prog => $prog);
+	%D = %d = read_make("MY/config.mk", prog => $prog);
 } else {
 	%D = %Dd;
 }
 unless (!-f "MY/option.mk" || $O_reset) {
-	%O = %oO = read_make("MY/option.mk", prog => $prog);
+	%O = %o = read_make("MY/option.mk", prog => $prog);
 } else {
 	%O = %Od;
 }
 
 unless ($Dk_reset) {
-	%Dk = %oDk = read_make("MY/config.km", prog => $prog, forgive_missing => 1);
+	%Dk = %dk = read_make("MY/config.km", prog => $prog, forgive_missing => 1);
 }
 unless ($Ok_reset) {
-	%Ok = %oOk = read_make("MY/option.km", prog => $prog, forgive_missing => 1);
+	%Ok = %ok = read_make("MY/option.km", prog => $prog, forgive_missing => 1);
 }
 
 # Absent keys in %D and %O inherit from our defaults.
@@ -367,15 +367,17 @@ sub same_map
 	1;
 }
 
+# A root reset (-D '' or -O '') did not read the old values, so
+# save_mdir cannot know the old files: it removes them all.
 foreach (
-	[ config => 'var', \%oD, \%oDk, \%D, \%Dk, \%DK ],
-	[ option => 'opt', \%oO, \%oOk, \%O, \%Ok, \%OK ],
+	[ config => 'var', $D_reset, \%d, \%dk, \%D, \%Dk, \%DK ],
+	[ option => 'opt', $O_reset, \%o, \%ok, \%O, \%Ok, \%OK ],
 ) {
-	my ($name, $dir, $oH, $oHk, $H, $Hk, $HK) = @$_;
+	my ($name, $dir, $reset, $h, $hk, $H, $Hk, $HK) = @$_;
 	my $mf = "MY/$name.mk";
-	my $what = !-f $mf ? 2 : same_map($oH, $H) ? 0 : 1;
-	save_mdir("MY/$dir", "MY/$name", $oH, $oHk, $H, $Hk, $HK,
-		prog => $prog, lock => $lock{$dir},
+	my $what = !-f $mf ? 2 : same_map($h, $H) ? 0 : 1;
+	save_mdir("MY/$dir", "MY/$name", $h, $hk, $H, $Hk, $HK,
+		prog => $prog, lock => $lock{$dir}, reset => $reset,
 		report => sub {
 			my ($rel, $res) = @_;
 			$res or return;
