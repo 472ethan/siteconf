@@ -1310,7 +1310,7 @@ sub do_init
 		DDEF => hash_lines(\%Dx),
 		DAUTO => join('', map {
 			my $Dv = '$Dd{' . pK($_) . '}';
-			"$Dv = $auto{ $Dauto{$_} }[0] unless exists $Dv;\n";
+			"exists $Dv or $Dv = $auto{ $Dauto{$_} }[0];\n";
 		} sort keys %Dauto),
 		ODEF => hash_lines(\%Ox),
 		DKAR => hash_lines(\%DK),
