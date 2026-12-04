@@ -929,7 +929,7 @@ sub save_mdir
 			File::Path::remove_tree($md_fs, { error => \my $err });
 			foreach (@$err) {
 				my (undef, $why) = %$_;
-				die _status 0, tagmsg($prog => diag(__(
+				die tagmsg($prog => diag(__(
 					# HEY!  %s is the system error message.
 					"cannot remove %q: %s"), $md, $why));
 			}
@@ -971,7 +971,7 @@ sub save_mdir
 		File::Path::make_path(to_fs($dir, $kwds), { error => \my $err });
 		foreach (@$err) {
 			my (undef, $why) = %$_;
-			die _status 0, tagmsg($prog => diag(__(
+			die tagmsg($prog => diag(__(
 				# HEY!  %s is the system error message.
 				"cannot create directory %q: %s"), $dir, $why));
 		}

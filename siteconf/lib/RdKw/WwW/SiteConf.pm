@@ -1271,7 +1271,7 @@ sub _mkpath
 	File::Path::make_path($fs, { error => \my $err });
 	foreach (@$err) {
 		my (undef, $why) = %$_;
-		_die(__(
+		die tagmsg(E => __(
 			# HEY!  %s is the system error message.
 			"cannot create directory %q: %s"), $dir, $why);
 	}
