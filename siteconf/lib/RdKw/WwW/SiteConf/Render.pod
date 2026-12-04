@@ -43,8 +43,9 @@ lists near its top, in C<@VARS> and C<@OPTS>:
     my @VARS = qw( A a B b c );
     my @OPTS = qw( www/site_url www/base_url );
 
-The tem renderer lists no options.  Add the names that your templates
-use.
+The web renderer lists the options that C<siteconf -i -Sopt.site_url>
+and C<-Sopt.base_url> name, which are these by default.  The tem
+renderer lists no options.  Add the names that your templates use.
 
 C<-v name=value> sets the template variable I<name>.  Its parts are
 joined by C<.>, as in C<-v slug.cat=x>, which is C<[% slug.cat %]>.  A

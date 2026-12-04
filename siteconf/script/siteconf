@@ -43,6 +43,9 @@ siteconf - configurable build script generator
     # it, and its shell (the default is neither)
     #   -Svar.perl=bin.perl
     #   -Svar.sh=bin.sh
+    # options that the web preset reads as its URLs
+    #   -Sopt.site_url=www.site_url  (default)
+    #   -Sopt.base_url=www.base_url  (default)
     #
     # -D, -O: defaults for definitions and options (see ./configure -h)
     #
@@ -160,6 +163,13 @@ C<-Svar.perl=bin.perl>.  Neither is there by default, and C<-Svar.perl>
 alone, or C<-Svar.perl=>, is the default again.  With one of them, C<-D> may select a file of its own or an alias for
 the name it names, but may not give it a value; that is a contradiction,
 as C<-Sa=src -Da=html> is.  Added in 0.03_00.
+
+With C<-P web>, C<-Sopt.site_url> and C<-Sopt.base_url> name the
+options that the preset reads as the URL of the site and its base URL
+(see L<RdKw::WwW::SiteConf::Configure/WEB PRESET>).  They are
+C<www.site_url> and C<www.base_url> by default, and C<-Sopt.site_url>
+alone is the default again.  The preset needs both, so the name may
+not be empty, and the two must differ.  Added in 0.03_00.
 
 With C<-g>, set an option of the generator (see
 L<RdKw::WwW::SiteConf::Builder::Make>,
@@ -1100,10 +1110,14 @@ sub do_init
 		'var/sh' => [ 'do { require Config; $cs->un_fs($Config::Config{sh}); }',
 			N__('Shell of that Perl') ],
 	);
-	# Pre-defined help messages for well-known options.
+	# The options that the web preset reads as its site URL and base
+	# URL.  -Sopt.site_url=NAME and -Sopt.base_url=NAME name others;
+	# -Sopt.site_url alone is the default again.
+	my %Sod = ( 'opt/site_url' => 'www.site_url', 'opt/base_url' => 'www.base_url' );
+	my %Sox = %Sod;
 	my %Om = (
-		'base_url' => N__('Host-relative base URL'),
-		'site_url' => N__('Absolute base URL'),
+		'opt/site_url' => N__('Absolute base URL'),
+		'opt/base_url' => N__('Host-relative base URL'),
 	);
 	# The defaults that configure gets (%Dx, %Ox) and their sidecars
 	# (%DK, %OK), as -S, -D and -O set them, in order.
@@ -1126,13 +1140,16 @@ sub do_init
 			defined $car || defined $aka and die _status 0,
 				$cs->tagmsg($prog => $cs->tagmsg("-S$arg" => __(
 				"modifiers don't make sense in -S; apply them to -D.")));
-			exists $Dd{$k} || exists $Svd{$k} or die _status 0,
+			exists $Dd{$k} || exists $Svd{$k} || exists $Sod{$k} or die _status 0,
 				$cs->tagmsg($prog => $cs->diag(__(
 				# HEY!  %s is the option (-Sx), and then what it may be
 				"%s: no such setting (valid: %s)"),
-				"-S$opt_k", 'ABabcRFe, var.perl, var.sh'));
+				"-S$opt_k", 'ABabcRFe, var.perl, var.sh, opt.site_url, opt.base_url'));
 			if (exists $Svd{$k}) {
 				parse_opts(\%Svx, {}, $arg, 'S', \%Svd,
+					closed => 1, spec => \%Ss, prog => $prog);
+			} elsif (exists $Sod{$k}) {
+				parse_opts(\%Sox, {}, $arg, 'S', \%Sod,
 					closed => 1, spec => \%Ss, prog => $prog);
 			} else {
 				parse_opts(\%Dx, \%DK, $arg, 'S', \%Dd,
@@ -1172,9 +1189,9 @@ sub do_init
 		defined $name && length $name && !defined $car && !defined $aka
 			&& !defined $val or die _status 0,
 			$cs->tagmsg($prog => $cs->diag(__(
-			# HEY!  %s is the option, as -Svar.perl=bin.perl, and
-			# %q its value.
-			"%s: %q should be a name, as bin.perl"), $opt, $v));
+			# HEY!  %s is the option, as -Svar.perl=bin.perl, %q its
+			# value, and the last %s a name that it could be.
+			"%s: %q should be a name, as %s"), $opt, $v, 'bin.perl'));
 		$opt = "-S" . format_opts($k, undef, "", format_opts($name));
 		my $other = exists $Dd{$name} ? "-S$name" : $said{$name};
 		defined $other and die _status 0,
@@ -1206,6 +1223,38 @@ sub do_init
 		$preset = slurp($file);
 		$preset =~ s/\n*\z/\n/;
 		$render = eval { share_file("presets/$opt->{P}.render") };
+	}
+	# -Sopt.site_url and -Sopt.base_url: the web preset reads the options
+	# that they name, which @URL_OPTS@ lists in its configure part and
+	# its render.
+	my %Oweb;
+	if (defined $opt->{P} && $opt->{P} eq 'web') {
+		foreach my $k (sort keys %Sod) {
+			my $v = $Sox{$k};
+			(my $opt = "-S$k=$v") =~ s!/!.!;
+			my ($name, $car, $aka, $val) = eval { split_opts($v, prog => $prog) };
+			defined $name && length $name && !defined $car && !defined $aka
+				&& !defined $val or die _status 0,
+				$cs->tagmsg($prog => $cs->diag(__(
+				"%s: %q should be a name, as %s"), $opt, $v, $Sod{$k}));
+			$opt = "-S" . format_opts($k, undef, "", format_opts($name));
+			exists $Oweb{$name} and die _status 0,
+				$cs->tagmsg($prog => $cs->diag(__(
+				"%s and %s are the same thing; pick one."), $opt,
+				"-S" . format_opts($Oweb{$name}, undef, "", format_opts($name))));
+			$Oweb{$name} = $k;
+		}
+		my %url = reverse %Oweb;
+		$opt->{url_opts} = join ' ', @url{qw( opt/site_url opt/base_url )};
+		$preset =~ s/\@URL_OPTS\@/$opt->{url_opts}/g;
+	} else {
+		foreach my $k (sort keys %Sod) {
+			exists $Ss{$k} or next;
+			(my $opt_k = $k) =~ tr|/|.|;
+			die _status 0, $cs->tagmsg($prog => $cs->diag(__(
+				# HEY!  %s is the option, as -Sopt.site_url.
+				"%s needs the web preset (-P web)."), "-S$opt_k"));
+		}
 	}
 	# configure must find these: requirements declared by the preset (in `# USE:
 	# module[=version]' lines), then -Mmodule or -Mmodule=version.  Keyed
@@ -1289,17 +1338,18 @@ sub do_init
 			. qq[, sub { defined $Dv ? ('%#Q', $Dv) : (); }]
 		. " ],";
 	} @Duser;
+	# The options of the web preset are there even without a default.
+	my %Ohelp = map { $_ => 1 } keys %Ox, keys %Oweb;
 	my $Ohelp = join "\n", map {
 		(my $name = $_) =~ tr|/|.|;
-		my $base = substr($name, rindex($name, '.'));
-		my $text = exists $Om{$base} ? 'N__(' . pq($Om{$_}) . ')' : qq[""];
+		my $text = exists $Oweb{$_} ? 'N__(' . pq($Om{ $Oweb{$_} }) . ')' : qq[""];
 		my $default = '$Od{' . pK($_) . '}';
 		"\t[ "
 			. pq("-O$name")
 			. qq[, $text]
 			. qq[, sub { defined $default ? ('%#Q', $default) : (); }]
 		. " ],";
-	} sort keys %Ox;
+	} sort keys %Ohelp;
 	my $text = slurp(share_file('configure.in'));
 	my %subs = (
 		PROG => $prog,
@@ -1425,6 +1475,8 @@ sub render_text
 		PATH => escape_dep($path, unicode => 1),
 		PATH_Q => $path_q,
 		NAME => $name,
+		# The options of -Sopt.site_url and -Sopt.base_url
+		URL_OPTS => defined $opt->{url_opts} ? $opt->{url_opts} : '',
 		# Template opens the files itself: by the names
 		# the file system knows them by.
 		# (the provider names files itself)

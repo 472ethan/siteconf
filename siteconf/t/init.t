@@ -21,7 +21,7 @@ use RdKw::WwW::SiteConf::Builder ();
 
 my $root = getcwd();
 my $script = script_path();
-plan tests => 235 + 27;
+plan tests => 235 + 27 + 17;
 local $ENV{PERL5LIB} = perl5lib();
 my $tmp = tempdir(CLEANUP => 1);
 chdir $tmp or die $!;
@@ -31,6 +31,16 @@ sub invoke {
 	open my $fh, '-|' or do {
 		open STDERR, '>&', STDOUT or die $!;
 		exec $^X, $script, @_;
+		die "exec: $!";
+	};
+	my $out = do { local $/; <$fh>; };
+	close $fh;
+	return ($? >> 8, $out);
+}
+sub invoke_configure {
+	open my $fh, '-|' or do {
+		open STDERR, '>&', STDOUT or die $!;
+		exec $^X, @_;
 		die "exec: $!";
 	};
 	my $out = do { local $/; <$fh>; };
@@ -361,6 +371,45 @@ for my $case (
 		[ [ '-Svar.bogus=1' ], qr/-Svar\.bogus: no such setting/ ],
 	) {
 		($status, $out) = invoke('init', '-o', 'var-bad', @{ $case->[0] });
+		isnt($status, 0, "reject @{ $case->[0] }");
+		like($out, $case->[1], '... and say why');
+	}
+}
+# -Sopt.site_url and -Sopt.base_url: the options of the web preset
+{
+	mkdir 'opt-state' or die "mkdir opt-state: $!";
+	my ($status, $out) = invoke('init', '-P', 'web', '-o', 'configure:opt-named',
+		'-o', 'render:/dev/null', '-Sopt.site_url=site.url', '-Sopt/base_url=site.base');
+	is($status, 0, '-Sopt.site_url=site.url -Sopt/base_url=site.base') or diag $out;
+	like(slurp('opt-named'), qr/^# options: -P web -Sopt\.site_url=site\.url -Sopt\.base_url=site\.base$/m,
+		'... in the options comment');
+	($status, $out) = invoke_configure('opt-named', '-q', '-DB=opt-state');
+	isnt($status, 0, '... configure needs that site URL');
+	like($out, qr/missing `site\.url' option/, '... and names it');
+	is(system($^X, 'opt-named', '-q', '-DB=opt-state',
+		'-Osite.url=https://example.test/x/'), 0, '... and runs with it');
+	my %O = read_make('opt-state/MY/option.mk');
+	is_deeply([ @O{qw( site/url site/base )} ], [ 'https://example.test', '/x/' ],
+		'... which parse_base splits into the other');
+	($status, $out) = invoke_configure('opt-named', '--help');
+	like($out, qr/-Osite\.url +Absolute base URL/, '... and its help names them');
+
+	($status, $out) = invoke('init', '-P', 'web', '-o', 'configure:opt-default',
+		'-o', 'render:/dev/null', '-Sopt.site_url=x', '-Sopt.site_url');
+	is($status, 0, '-Sopt.site_url alone') or diag $out;
+	like(slurp('opt-default'), qr/parse_base\(\@\$O\{qw\( www\/site_url www\/base_url \)\}\)/,
+		'... is the default again');
+	foreach my $case (
+		[ [ '-P', 'web', '-Sopt.site_url=' ],
+			qr/-Sopt\.site_url=: `' should be a name, as www\.site_url/ ],
+		[ [ '-P', 'web', '-Sopt.base_url=a=1' ],
+			qr/-Sopt\.base_url=a=1: `a=1' should be a name/ ],
+		[ [ '-P', 'web', '-Sopt.base_url=www.site_url' ],
+			qr/-Sopt\.site_url=www\.site_url and -Sopt\.base_url=www\.site_url are the same thing/ ],
+		[ [ '-Sopt.site_url=x' ], qr/-Sopt\.site_url needs the web preset/ ],
+	) {
+		($status, $out) = invoke('init', '-o', 'configure:opt-bad',
+			'-o', 'render:/dev/null', @{ $case->[0] });
 		isnt($status, 0, "reject @{ $case->[0] }");
 		like($out, $case->[1], '... and say why');
 	}

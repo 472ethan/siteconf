@@ -354,6 +354,13 @@ Revision history of WwW-SiteConf
       nothing.  -Suse selects the maps: D{} (the default) for the
       names of MY/config.mk, O for those of MY/option.mk under O.,
       and so on; -Suse= selects none.
+    + siteconf -i -P web -Sopt.site_url=NAME and -Sopt.base_url=NAME
+      select the options that configure and the render read as the
+      site URL and the base URL.  The defaults are www.site_url and
+      www.base_url.
+    * siteconf -i -P web: the help of configure describes the site URL
+      and the base URL even when they have no default.
+    * The web and tem renders call the map of -v variables %varg.
 
 
 0.02_03  2026-11-09  RC

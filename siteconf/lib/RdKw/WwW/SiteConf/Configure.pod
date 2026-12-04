@@ -254,6 +254,12 @@ required.  They are ordinary saved options, so changing
 C<www.site_url> alone does not discard a previously saved
 C<www.base_url>: C<-Owww.base_url> alone resets it.
 
+C<siteconf -i -P web -Sopt.site_url=>I<name> and
+C<-Sopt.base_url=>I<name> select other names for these two options, in
+F<configure> and in the renderer.  For example, after
+C<siteconf -i -P web -Sopt.site_url=url>, F<configure> requires
+C<-Ourl> in place of C<-Owww.site_url>.  Added in 0.03_00.
+
 The generated renderer exposes definitions as C<D>, options as C<O>, the
 current page's path as C<path>, and the C<locate> function for computing
 paths relative to it.  L<RdKw::WwW::SiteConf::Render> describes what a
