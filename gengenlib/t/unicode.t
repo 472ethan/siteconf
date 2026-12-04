@@ -58,6 +58,9 @@ is($bad, "x\x{D800}", '... leaving the name be');
 
 # --- save_mdir: the sidecar name is encoded once
 {
+	# Contents of mdir are encoded to the env codeset,
+	# so force it here.
+	local $RdKw::I18N::CodeSets::LOCALE = RdKw::I18N::CodeSets->locale->new(env => 'UTF-8');
 	my $md = "$udir/var";
 	save_mdir($md, "$udir/config", {}, {}, { 'ディレクトリ/索引' => 'résumé' },
 		{ '' => 1 }, {}, prog => 'test');
