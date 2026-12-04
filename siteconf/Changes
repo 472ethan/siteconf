@@ -322,6 +322,17 @@ Revision history of WwW-SiteConf
         setpath or locate, and its file ignores any argument, so it
         needs no GenLib.
     *** render with the provider: CHECK_DEPS and CHECK_HAVE are on.
+    + configure, siteconf -i: an alias in braces moves the file of a
+      name in ${B}/MY/var or ${B}/MY/opt (-DB@{build_root}); {}
+      removes it.  -D@ and -D! keep the aliases under the root, so
+      only -D~ skips reading MY/config.km (and likewise for -O).
+    *** MY/config.km and MY/option.km hold only what the command line
+        changed; without one, the defaults of configure apply.
+        Writing, updating, and removing them is reported.
+    *** configure locks MY/var.lck and MY/opt.lck, and fails at once
+        if another process holds either.
+    *** configure -D '' and -O '' remove all of MY/var and MY/opt,
+        since they do not read the old values that name the files.
 
 
 0.02_03  2026-11-09  RC

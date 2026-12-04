@@ -15,7 +15,7 @@ use TestPaths qw( script_path perl5lib fs_surprise );
 my $script = script_path();
 eval { require File::ShareDir; 1; }
 	or plan skip_all => 'File::ShareDir required, as by siteconf';
-plan tests => 115;
+plan tests => 124;
 local $ENV{PERL5LIB} = perl5lib();
 my $tmp = tempdir(CLEANUP => 1);
 chdir $tmp or die $!;
@@ -154,15 +154,52 @@ sub cof {
 	is(slurp('MY/opt/www/title'), "T\n", 'a selected option has a file');
 	ok(!-e 'MY/opt/dirty', '... and the rest has none');
 	like($out, qr/^Writing `?MY\/opt\/www\/title'?$/m, '... which is reported');
-	is(slurp('MY/option.km'), "www=\t1\ndirty=\t0\n", 'MY/option.km has the sidecar');
+	ok(!-e 'MY/option.km', 'MY/option.km holds overrides, and there are none');
+	unlike($out, qr/option\.km/, '... and nothing about it is reported');
 	($status, $out) = run('configure', '-Owww!', '-Odirty.x@');
 	ok(!-e 'MY/opt/www', 'a sidecar turned off removes the files');
 	like($out, qr/^Removing `?MY\/opt\/www\/title'?$/m, '... which is reported');
 	like($out, qr/^Removing `?MY\/opt\/www\/'?$/m, '... and so is the directory');
 	is(slurp('MY/opt/dirty/x'), "1\n", '... and one turned on writes them');
+	is(slurp('MY/option.km'), "www=\t0\ndirty.x=\t1\n", 'MY/option.km has the overrides');
+	like($out, qr/^Writing `?MY\/option\.km'?$/m, '... which is reported');
 	unlink 'MY/option.km' or die $!;
 	run('configure', '-q');
-	is(slurp('MY/option.km'), "www=\t1\ndirty=\t0\n", 'without MY/option.km, the defaults');
+	is(slurp('MY/opt/www/title'), "T\n", 'without MY/option.km, the defaults');
+	ok(!-e 'MY/opt/dirty', '... for every name');
+	ok(!-e 'MY/option.km', '... and MY/option.km stays away');
+
+	# An alias moves the file of a name, relative to MY/opt.
+	($status, $out) = run('configure', '-Owww.title{heading}');
+	is($status, 0, 'configure with an alias') or diag $out;
+	is(slurp('MY/opt/heading'), "T\n", 'the alias names the file');
+	ok(!-e 'MY/opt/www', '... and the old file is removed');
+	is(slurp('MY/option.km'), "www.title=\t,heading\n", 'MY/option.km has the alias alone');
+	like($out, qr/^Writing `?MY\/option\.km'?$/m, '... which is reported');
+	($status, $out) = run('configure');
+	unlike($out, qr/option\.km/, 'an unchanged MY/option.km is not reported');
+	($status, $out) = run('configure', '-Owww!');
+	ok(!-e 'MY/opt/heading', 'a parent flag turns the aliased file off');
+	is(slurp('MY/option.km'), "www=\t0\nwww.title=\t,heading\n",
+		'... and keeps the alias');
+	like($out, qr/^Updating `?MY\/option\.km'?$/m, '... which is reported');
+	($status, $out) = run('configure', '-O~', '-Owww.title{}');
+	is(slurp('MY/opt/www/title'), "T\n", 'a reset of the sidecars restores the default');
+	ok(!-e 'MY/opt/heading' && !-e 'MY/option.km', '... and removes the rest');
+	like($out, qr/^Removing `?MY\/option\.km'?$/m, '... which is reported');
+	($status, $out) = run('configure', '-q', '-O{x}');
+	isnt($status, 0, 'the root has no alias');
+	like($out, qr/the empty name should have no alias/, '... and says so');
+
+	# A root value reset does not read the old values, so MY/opt goes
+	# as a whole, with what no one knew about.
+	open my $fh, '>', 'MY/opt/stray' or die "MY/opt/stray: $!";
+	close $fh or die "MY/opt/stray: $!";
+	($status, $out) = run('configure', '-O', '', '-Odirty.y@=1');
+	is($status, 0, 'a root value reset') or diag $out;
+	like($out, qr/^Removing `?MY\/opt\/'?$/m, '... removes MY/opt');
+	ok(!-e 'MY/opt/stray', '... with a file that no one knew about');
+	is(slurp('MY/opt/dirty/y'), "1\n", '... and writes the new files');
 	chdir $here or die;
 }
 
@@ -175,8 +212,6 @@ sub cof {
 	foreach my $case (
 		[ D => 'config.mk', '' ], [ O => 'option.mk', '' ],
 		[ D => 'config.km', '~' ], [ O => 'option.km', '~' ],
-		[ D => 'config.km', '@' ], [ O => 'option.km', '@' ],
-		[ D => 'config.km', '!' ], [ O => 'option.km', '!' ],
 	) {
 		my ($kind, $name, $reset) = @$case;
 		run('configure', '-q');
@@ -194,6 +229,17 @@ sub cof {
 		my $saved = slurp($file);
 		unlike($saved, qr/^before=/m, "$file discards arguments before the reset");
 		like($saved, qr/^after=\t[02]$/m, "$file keeps arguments after the reset");
+	}
+	# A root flag keeps the aliases under it, so it reads the saved map.
+	foreach my $case ([ D => 'config.km', '@' ], [ O => 'option.km', '!' ]) {
+		my ($kind, $name, $flag) = @$case;
+		my $file = "MY/$name";
+		open my $fh, '>', $file or die "$file: $!";
+		print {$fh} "missing equals sign\n";
+		close $fh or die "$file: $!";
+		($status, $out) = run('configure', '-q', "-$kind", $flag);
+		isnt($status, 0, "-$kind '$flag' reads $file");
+		unlink $file or die "$file: $!";
 	}
 	chdir $here or die;
 }

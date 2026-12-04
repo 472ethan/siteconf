@@ -70,9 +70,17 @@ See L<RdKw::WwW::GenGenLib/load_opts>.
 
 See L<RdKw::WwW::GenGenLib/load_mdir>.
 
+=item B<lock_mdir>
+
+See L<RdKw::WwW::GenGenLib/lock_mdir>.
+
 =item B<split_opts>
 
 See L<RdKw::WwW::GenGenLib/split_opts>.
+
+=item B<format_opts>
+
+See L<RdKw::WwW::GenGenLib/format_opts>.
 
 =item B<parse_opts>
 
@@ -86,6 +94,7 @@ See L<RdKw::WwW::GenGenLib/save_mdir>.
 
 =cut
 
+use Fcntl qw( :flock );
 use IO::Handle ();
 use File::Basename qw( basename dirname );
 use File::Compare ();
@@ -423,8 +432,7 @@ sub load_vars
 	my ($Bdir, %opt) = @_;
 	my $prog = _getprog(\%opt, 'load_vars');
 	$Bdir = '.' unless defined $Bdir and length $Bdir;
-	my $file = _check_make($Bdir, 'config.mk', $prog);
-	return read_make($file, prog => $prog) unless defined $opt{pick};
+	my $file = _check_make($Bdir, 'config', $prog);
 	load_mdir(File::Spec->catdir($Bdir, 'MY', 'var'), $file,
 		%opt, prog => $prog);
 }
@@ -434,8 +442,7 @@ sub load_opts
 	my ($Bdir, %opt) = @_;
 	my $prog = _getprog(\%opt, 'load_opts');
 	$Bdir = '.' unless defined $Bdir and length $Bdir;
-	my $file = _check_make($Bdir, 'option.mk', $prog);
-	return read_make($file, prog => $prog) unless defined $opt{pick};
+	my $file = _check_make($Bdir, 'option', $prog);
 	load_mdir(File::Spec->catdir($Bdir, 'MY', 'opt'), $file,
 		%opt, prog => $prog, thing => __(
 			# HEY!  This is a value from MY/option.mk and MY/opt/*.
@@ -452,11 +459,21 @@ sub load_mdir
 		# It is the %s of "missing %s %q" and "undefined %s %q".
 		"variable");
 
+	# Without pick, the make file alone holds every name.
+	if (!defined $opt{pick} && defined $mf) {
+		my $lock = $opt{lock} || _lock_mdir($md, LOCK_SH, $prog);
+		return read_make("$mf.mk", prog => $prog);
+	}
+
 	# Check the arguments, then read, then apply the policies.
 	my $pick = _load_pick($opt{pick}, $prog);
 	my $optional = _load_policy('optional', $opt{optional}, $pick, $prog);
 	my $nullable = _load_policy('nullable', $opt{nullable}, $pick, $prog);
-	my %vars = _load_leaves($md, $mf, $pick, $prog);
+	# The lock makes the sidecar map, the leaves, and the make file agree.
+	my $lock = $opt{lock} || _lock_mdir($md, LOCK_SH, $prog);
+	my %Ok = defined $mf
+		? read_make("$mf.km", prog => $prog, forgive_missing => 1) : ();
+	my %vars = _load_leaves($md, $mf, \%Ok, $opt{sidecar}, $pick, $prog);
 	foreach my $key (@$pick) {
 		if (!exists $vars{$key}) {
 			$optional->{$key}
@@ -476,12 +493,13 @@ sub load_mdir
 }
 
 
-# The make file `name' that configure writes in ${B}/MY.  Die kindly
-# if it is not there.
+# The stem of the make file `name.mk' that configure writes in
+# ${B}/MY.  Die kindly if the make file is not there.
 sub _check_make
 {
 	my ($Bdir, $name, $prog) = @_;
-	my $file = File::Spec->canonpath(File::Spec->catfile($Bdir, 'MY', $name));
+	my $stem = File::Spec->canonpath(File::Spec->catfile($Bdir, 'MY', $name));
+	my $file = "$stem.mk";
 	-f to_fs($file, { prog => $prog })
 		or die _status 0, tagmsg($prog => diag(__(
 			# HEY!  Keep a winky face in the translation ;)
@@ -490,7 +508,7 @@ sub _check_make
 			"You have not configured! (no %q)\n"
 			. "You should ./configure first. ;)"),
 			$file));
-	$file;
+	$stem;
 }
 
 # The names of the pick option.  Each must be a name that save_mdir
@@ -536,23 +554,30 @@ sub _load_policy
 	+{ map { $_ => 1 } @$policy };
 }
 
-# The values of the picked names.  A name is read from its own file
-# in `md' if there is one, as save_mdir writes it, and otherwise from
-# the make file `mf' if it is defined.  A name in neither is left out.
+# The values of the picked names.  A name that the sidecar maps `Ok'
+# and `OK' turn on is read from its own file in `md' if there is one,
+# as save_mdir writes it, and otherwise from the make file `mf.mk' if
+# `mf' is defined.  A name in neither is left out.  Without `OK', a
+# name that `Ok' neither turns on nor off is looked for in its file.
 sub _load_leaves
 {
-	my ($md, $mf, $pick, $prog) = @_;
+	my ($md, $mf, $Ok, $OK, $pick, $prog) = @_;
+	my @maps = ($Ok, $OK ? $OK : ());
 	my (%vars, $make);
 	foreach my $key (@$pick) {
-		my $leaf = File::Spec->catfile($md, split(/\//, $key));
-		my ($found, $value) = _load_leaf($leaf, $prog);
-		if ($found) {
-			$vars{$key} = $value;
-			next;
+		my $car = _o_car($key, $prog, @maps);
+		if (defined $car ? $car : !$OK) {
+			my $path = _o_aka($key, $prog, @maps);
+			my $leaf = File::Spec->catfile($md, split(/\//, $path));
+			my ($found, $value) = _load_leaf($leaf, $prog);
+			if ($found) {
+				$vars{$key} = $value;
+				next;
+			}
 		}
 		# The make file is read once, and only if a name needs it.
 		defined $mf or next;
-		$make ||= { read_make($mf, prog => $prog) };
+		$make ||= { read_make("$mf.mk", prog => $prog) };
 		$vars{$key} = $make->{$key} if exists $make->{$key};
 	}
 	%vars;
@@ -581,23 +606,52 @@ sub _load_leaf
 	(1, $value);
 }
 
+# A name as an option argument spells it: parts joined by `.' or `/'.
+my $ARG_NAME = qr/\w+(?:[.\/]\w+)*/;
+
 sub split_opts
 {
 	my ($arg, %opt) = @_;
 	my $prog = _getprog(\%opt, 'split_opts');
 	my $me = $opt{flag};
 	my ($name, $val) = length $arg ? split(/=/, $arg, 2) : ('');
-	my ($key, $mod) = ($name =~ /\A(\w+(?:[.\/]\w+)*|)([@!~]?)\z/)
+	my ($key, $mod, $aka) = ($name =~ /\A($ARG_NAME|)([@!~]?)(?:\{($ARG_NAME|)\})?\z/)
 		or die _status 0, tagmsg($prog =>
 			tagmsg($me => diag(__(
 			"bad name: %q"), $name)));
 	# Canonical hash map key delimiter is `/'
 	$key =~ tr|.|/|;
+	$aka =~ tr|.|/| if defined $aka;
+	# The root holds policies alone: it has no file to name.
+	if ($key eq '') {
+		defined $val and die _status 0, tagmsg($prog =>
+			tagmsg($me => __(
+			"the empty name should have no value.")));
+		defined $aka && length $aka and die _status 0, tagmsg($prog =>
+			tagmsg($me => __(
+			"the empty name should have no alias.")));
+	}
 	my $car = $mod eq '@' ? 1
 		: $mod eq '!' ? 0
 		: $mod eq '~' ? -1
 		: undef;
-	wantarray ? ($key, $car, $val) : $key;
+	wantarray ? ($key, $car, $aka, $val) : $key;
+}
+
+sub format_opts
+{
+	my ($key, $car, $aka, $val) = @_;
+	(my $arg = $key) =~ tr|/|.|;
+	$arg .= !defined $car ? ''
+		: $car > 0 ? '@'
+		: $car < 0 ? '~'
+		: '!';
+	if (defined $aka && length $aka) {
+		(my $name = $aka) =~ tr|/|.|;
+		$arg .= "{$name}";
+	}
+	$arg .= "=$val" if defined $val;
+	$arg;
 }
 
 sub parse_opts
@@ -607,14 +661,15 @@ sub parse_opts
 	my $me = defined $flag ? "-$flag" : undef;
 	$Od or $Od = { map {( $_ => undef )} keys %$O };
 
-	my ($key, $car, $val) = split_opts($arg, prog => $prog, flag => $me);
+	my ($key, $car, $aka, $val) = split_opts($arg, prog => $prog, flag => $me);
+	my $chmod = defined $car || defined $aka;
 	if (!defined $val) {
 		# In the absence of `=', exactly one of
 		# $O and $Ok is mutated depending on the
-		# modifier's presence: branch accordingly.
-		goto CHMOD if defined($car);
+		# presence of a modifier or an alias: branch accordingly.
+		goto CHMOD if $chmod;
 		_o_reset($O, $Od, $key, _o_kids($key, $O, $Od));
-		_o_write($opt{spec}, $key, 1) if $opt{spec};
+		_o_write($opt{spec}, $key, 2) if $opt{spec};
 		goto SHINE;
 	}
 	foreach (_o_parents($key), _o_kids($key, $O, $Od)) {
@@ -633,23 +688,32 @@ sub parse_opts
 			"illegal name: %q"), $key)));
 	}
 	$O->{$key} = $val;
-	_o_write($opt{spec}, $key, 1, $val) if $opt{spec};
-	goto SHINE unless defined($car);
+	_o_write($opt{spec}, $key, 2, $val) if $opt{spec};
+	goto SHINE unless $chmod;
 
 CHMOD:
-	my $modval = do {
-		if ($car != -1) {
-			$Ok->{$key} = $car;
-			$car;
-		} else {
-			_o_reset($Ok, {}, $key);
-			undef;
+	if (defined $car && $car == -1) {
+		# A reset removes the sidecar records of the whole subtree.
+		_o_reset($Ok, {}, $key, _o_kids($key, $Ok));
+		_o_put($Ok, $key, undef, $aka) if defined $aka && length $aka;
+	} else {
+		my ($ocar, $oaka) = _o_rec($Ok->{$key}, $prog);
+		if (defined $car) {
+			# A flag replaces the flags under it, and keeps their aliases.
+			$ocar = $car;
+			foreach (_o_kids($key, $Ok)) {
+				_o_put($Ok, $_, undef, (_o_rec($Ok->{$_}, $prog))[1]);
+			}
 		}
-	};
-	_o_reset($Ok, {}, _o_kids($key, $Ok));
-	_o_write($opt{spec}, $key, 0, $modval) if $opt{spec};
+		$oaka = length $aka ? $aka : undef if defined $aka;
+		_o_put($Ok, $key, $ocar, $oaka);
+	}
+	if ($opt{spec}) {
+		_o_write($opt{spec}, $key, 0, $car < 0 ? undef : $car) if defined $car;
+		_o_write($opt{spec}, $key, 1, $aka) if defined $aka;
+	}
 SHINE:
-	wantarray ? ($key, $car, $val) : $key;
+	wantarray ? ($key, $car, $aka, $val) : $key;
 }
 
 sub _o_parents
@@ -684,65 +748,199 @@ sub _o_reset
 	}
 }
 
+# Record in `spec' the column `ind' of `key': 0 is the flag, 1 the
+# alias, and 2 the value.  A flag or a value replaces the same column
+# under the name, and a reset of the flag also resets the aliases.
+# An alias belongs to its own name.
 sub _o_write
 {
-	my ($ocmd, $key, $ind, $val) = @_;
-	$ocmd->{$key} ||= [undef, undef];
-	$ocmd->{$key}[$ind] = $val;
-	foreach (_o_kids($key, $ocmd)) {
-		if ($ocmd->{$_}) {
-			undef $ocmd->{$_}[$ind];
-			grep { defined } @{$ocmd->{$_}}[0..1]
-				or delete $ocmd->{$_};
-		}
+	my ($spec, $key, $ind, $val) = @_;
+	$spec->{$key} ||= [undef, '', undef];
+	$spec->{$key}[$ind] = $val;
+	$ind == 1 and return;
+	foreach (_o_kids($key, $spec)) {
+		my $e = $spec->{$_};
+		$e->[$ind] = undef;
+		$e->[1] = '' if $ind == 0 && !defined $val;
+		defined $e->[0] || length $e->[1] || defined $e->[2]
+			or delete $spec->{$_};
 	}
 }
 
-sub _o_keep
+# The flag and the alias of the sidecar record `rec', which is
+# FLAG[,ALIAS].  Either is undef if the record leaves it out, and an
+# undefined record leaves out both.
+sub _o_rec
 {
-	my ($key, @maps) = @_;
+	my ($rec, $prog) = @_;
+	defined $rec or return;
+	my ($car, $aka) = ($rec =~ /\A([01]?)(?:,($ARG_NAME))?\z/)
+		or die _status 0, tagmsg($prog => diag(__(
+			# HEY!  %q is a sidecar record such as `1,build_root'.
+			"sidecar %q should be 0, 1, or empty, optionally "
+			. "followed by a comma and a name"), $rec));
+	$aka =~ tr|.|/| if defined $aka;
+	(length $car ? $car : undef, $aka);
+}
+
+# Store the flag `car' and the alias `aka' as the sidecar record of
+# `key', or remove the record if both are undef.
+sub _o_put
+{
+	my ($Ok, $key, $car, $aka) = @_;
+	if (defined $car || defined $aka) {
+		$Ok->{$key} = (defined $car ? $car : '')
+			. (defined $aka ? ",$aka" : '');
+	} else {
+		delete $Ok->{$key};
+	}
+}
+
+# The flag of `key': the first explicit flag of the name or its
+# parents, nearest first, in each map in turn.  Undef if none has one.
+sub _o_car
+{
+	my ($key, $prog, @maps) = @_;
 	foreach my $map (@maps) {
 		foreach ($key, _o_parents($key)) {
-			return $map->{$_} if exists $map->{$_};
+			exists $map->{$_} or next;
+			my ($car) = _o_rec($map->{$_}, $prog);
+			return $car if defined $car;
 		}
 	}
-	0;
+	return;
+}
+
+# The path of `key' under the sidecar directory: the first alias of
+# the name itself in the maps, else the name.
+sub _o_aka
+{
+	my ($key, $prog, @maps) = @_;
+	foreach my $map (@maps) {
+		my (undef, $aka) = _o_rec($map->{$key}, $prog);
+		return $aka if defined $aka;
+	}
+	$key;
+}
+
+sub lock_mdir
+{
+	my ($md, %opt) = @_;
+	my $prog = _getprog(\%opt, 'lock_mdir');
+	_lock_mdir($md, $opt{shared} ? LOCK_SH : LOCK_EX, $prog);
+}
+
+# Lock the stable file `md.lck' with `how', and return its handle.
+# The lock lasts as long as the handle.  A reader waits for a writer,
+# but a writer does not wait: a lock held by anyone means that the
+# state is in use.
+sub _lock_mdir
+{
+	my ($md, $how, $prog) = @_;
+	my $file = "$md.lck";
+	open my $fh, '>>', to_fs($file, { prog => $prog })
+		or die tagmsg($prog => diag(__(
+		"cannot open file %q: %m"), $file));
+	$how |= LOCK_NB if $how & LOCK_EX;
+	flock $fh, $how and return $fh;
+	$!{EWOULDBLOCK} and die _status 0, tagmsg($prog => diag(__(
+		# HEY!  The lock may be a reader's or a writer's.
+		"cannot lock file %q: another process holds a lock on it"),
+		$file));
+	die tagmsg($prog => diag(__("cannot lock file %q: %m"), $file));
 }
 
 sub save_mdir
 {
-	my ($md, $mf, $O, $oO, $Ok, $OK, %opt) = @_;
+	my ($md, $mf, $o, $ok, $O, $Ok, $OK, %opt) = @_;
 	my $prog = _getprog(\%opt, 'save_mdir');
 	my $kwds = { prog => $prog };
+	my $lock = $opt{lock} || _lock_mdir($md, LOCK_EX, $prog);
 
-	my $journal = "$md.old";
-	my $jfs = to_fs($journal, $kwds);
-	my %pending = -e $jfs ? read_make($journal, prog => $prog) : ();
-	my %all = map { $_ => 1 } keys %pending, keys %$O, keys %$oO;
-	my (%paths, %want);
-	foreach my $key (keys %all) {
+	foreach my $map ($Ok, $OK) {
+		foreach my $key (sort keys %$map) {
+			my (undef, $aka) = _o_rec($map->{$key}, $prog);
+			length $key || !defined $aka or die _status 0, tagmsg($prog => __(
+				"the empty name should have no alias."));
+		}
+	}
+
+	# The journal holds every path that this call or an interrupted
+	# one may have written: the old paths and the new.
+	my $journal = "$md.jnl";
+	my %pending = read_make($journal, prog => $prog, forgive_missing => 1);
+	my %all = map { $_ => 1 } keys %pending;
+	my (%want, %owner, %seen);
+	foreach my $key (sort grep { !$seen{$_}++ } keys %$o, keys %$O) {
 		# The empty name would make ${md} itself a leaf.
 		length $key or die tagmsg($prog => diag(__(
 			"%s: empty name."), $md));
 		$key =~ $NAME or die tagmsg($prog => diag(__(
 			"bad name: %q"), $key));
+		$all{ _o_aka($key, $prog, $ok, $OK) } = 1;
+		my $path = _o_aka($key, $prog, $Ok, $OK);
+		$all{$path} = 1;
+		exists $O->{$key} && _o_car($key, $prog, $Ok, $OK) or next;
+		exists $owner{$path} and die _status 0, tagmsg($prog => diag(__(
+			# HEY!  The first %q is a path, and the others are names.
+			"sidecar %q of %q should not also be that of %q"),
+			$path, $owner{$path}, $key));
+		$owner{$path} = $key;
+		my $value = defined $O->{$key} ? "$O->{$key}\n" : "";
+		$want{$path} = to_env($value);
+	}
+	foreach my $path (sort keys %owner) {
+		foreach my $parent (_o_parents($path)) {
+			length $parent && exists $owner{$parent} or next;
+			die _status 0, tagmsg($prog => diag(__(
+				# HEY!  The %q are a path, its name, another path
+				# that contains the first, and its name.
+				"sidecar %q of %q should not be under sidecar %q of %q"),
+				$path, $owner{$path}, $parent, $owner{$parent}));
+		}
+	}
+	my %paths;
+	foreach my $path (keys %all) {
+		$path =~ $NAME or die tagmsg($prog => diag(__(
+			"bad name: %q"), $path));
 		# The paths stay characters, since write_file encodes its
 		# own.  Encode each one here anyway, so that a name the file
 		# system encoding cannot encode fails before anything is written.
-		$paths{$key} = File::Spec->catfile($md, split('/', $key));
-		to_fs($paths{$key}, $kwds);
-		exists $O->{$key} && _o_keep($key, $Ok, $OK) or next;
-		my $value = defined $O->{$key} ? "$O->{$key}\n" : "";
-		$want{$key} = to_env($value);
+		$paths{$path} = File::Spec->catfile($md, split('/', $path));
+		to_fs($paths{$path}, $kwds);
 	}
 	write_make($journal, \%all, prog => $prog);
 
-	# Publish the manifest (*.mk).
-	write_make($mf, $O, prog => $prog);
+	# Publish the manifest (*.mk) and the sidecar map (*.km).  An empty
+	# map says nothing, so it has no file.
+	write_make("$mf.mk", $O, prog => $prog);
+	if (%$Ok) {
+		write_make("$mf.km", $Ok, prog => $prog);
+	} else {
+		unlink to_fs("$mf.km", $kwds) or $!{ENOENT}
+			or die tagmsg($prog => diag(__(
+			"cannot remove %q: %m"), "$mf.km"));
+	}
+
+	# A reset forgets the old state, so everything under ${md} goes.
+	if ($opt{reset}) {
+		my $md_fs = to_fs($md, $kwds);
+		if (-d $md_fs && !-l $md_fs) {
+			File::Path::remove_tree($md_fs, { error => \my $err });
+			foreach (@$err) {
+				my (undef, $why) = %$_;
+				die _status 0, tagmsg($prog => diag(__(
+					# HEY!  %s is the system error message.
+					"cannot remove %q: %s"), $md, $why));
+			}
+			$opt{report}->('/', -1) if $opt{report};
+		}
+	}
 
 	# Remove obsolete leaves before creating new ones:
 	# a former leaf may now be a directory, or vice versa.
-	foreach my $key (sort { length($b) <=> length($a) || $a cmp $b } keys %all) {
+	my @old = $opt{reset} ? () : keys %all;
+	foreach my $key (sort { length($b) <=> length($a) || $a cmp $b } @old) {
 		next if exists $want{$key};
 		my $path = $paths{$key};
 		my $path_fs = to_fs($path, $kwds);
@@ -780,7 +978,8 @@ sub save_mdir
 		my $res = write_file($paths{$key}, $want{$key}, raw => 1, prog => $prog);
 		$opt{report}->($key, $res) if $opt{report};
 	}
-	unlink $jfs or die tagmsg($prog => diag(__("cannot remove %q: %m"), $journal));
+	unlink to_fs($journal, $kwds)
+		or die tagmsg($prog => diag(__("cannot remove %q: %m"), $journal));
 	return;
 }
 

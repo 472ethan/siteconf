@@ -216,8 +216,10 @@ F<configure> takes them (see
 L<RdKw::WwW::SiteConf::Configure/DEFINITIONS AND OPTIONS>): a name has
 parts joined by C<.>, a name without C<=> is reset, and a modifier
 after the name (C<-Owww@>, C<-Odirty!>) selects what has a file of its
-own by default.  The arguments apply in order, with C<-S>, so the last
-value for a repeated name wins.  The empty name may not have a value.
+own by default.  An alias in braces after it (C<-DB@{build_root}>)
+names the file.  The arguments apply in order, with C<-S>, so the last
+value for a repeated name wins.  The empty name may have neither a value
+nor an alias.
 
 The options comment of F<configure> lists C<-P>, C<-M>, C<-S>, C<-D>,
 and C<-O> in the order given, without the arguments that a later
@@ -427,6 +429,8 @@ For example, C<b.html> comes before C<a/x.html>, C<a/x.html> before
 C<b/a.html>, and C<Z.html> before C<a.html>.  Without C<-s>, the names
 are in the order of the manifest.
 
+Added in 0.0300.
+
 =back
 
 =head1 ENVIRONMENT
@@ -458,7 +462,7 @@ use IO::Handle ();  # for $fh->flush() prior to 5.014
 
 use RdKw::I18N::CodeSets ();
 use RdKw::L10N::TextDomain ':module' => 'RdKw::WwW::SiteConf::L10N';
-use RdKw::WwW::GenGenLib 0.01 qw( escape_dep parse_opts read_manifest split_opts );
+use RdKw::WwW::GenGenLib 0.01 qw( escape_dep format_opts parse_opts read_manifest split_opts );
 use RdKw::WwW::SiteConf;
 use RdKw::WwW::SiteConf::Builder ();
 
@@ -523,7 +527,7 @@ sub def_recorder
 	sub {
 		# The empty name is the root of all names: it may be reset,
 		# but may not have a value.
-		$_[1] =~ /\A[\@!~]?=/ and die _status 0,
+		$_[1] =~ /\A[\@!~]?(?:\{[^}]*\})?=/ and die _status 0,
 			$cs->tagmsg($prog => $cs->diag(__(
 			"%s: empty name."), "-$kind"));
 		push @{ $opt{defs} }, [ $kind, $_[1], $seq++ ];
@@ -908,21 +912,22 @@ sub args_comment
 }
 
 # After parse_opts reads `arg', record its count `at' in the entry of
-# `spec' for its name.  parse_opts writes undef both for a reset and for
-# no change, so [3] is true after a bare `name' resets the value, and [4]
-# is true after `name~' resets the sidecar.
+# `spec' for its name, after the flag, the alias, and the value that
+# parse_opts records.  parse_opts writes undef both for a reset and for
+# no change, so [4] is true after a bare `name' resets the value, and
+# [5] is true after `name~' resets the sidecar.
 sub spec_mark
 {
 	my ($spec, $arg, $at) = @_;
-	my ($key, $car, $val) = split_opts($arg, prog => $prog);
+	my ($key, $car, $aka, $val) = split_opts($arg, prog => $prog);
 	my $e = $spec->{$key};
-	$e->[2] = $at;
+	$e->[3] = $at;
 	if (defined $val) {
-		$e->[3] = 0;
-	} elsif (!defined $car) {
-		$e->[3] = 1;
+		$e->[4] = 0;
+	} elsif (!defined $car && !defined $aka) {
+		$e->[4] = 1;
 	}
-	$e->[4] = $car == -1 ? 1 : 0 if defined $car;
+	$e->[5] = $car == -1 ? 1 : 0 if defined $car;
 	return;
 }
 
@@ -934,17 +939,16 @@ sub spec_args
 	my ($kind, $spec) = @_;
 	map {
 		my $e = $spec->{$_};
-		(my $name = $_) =~ tr|/|.|;
-		my $mod = defined $e->[0] ? ($e->[0] ? '@' : '!')
-			: $e->[4] ? '~' : '';
+		my $car = defined $e->[0] ? $e->[0] : $e->[5] ? -1 : undef;
 		my @words;
-		if (defined $e->[1]) {
-			@words = ("-$kind$name$mod=$e->[1]");
+		if (defined $e->[2]) {
+			@words = ("-$kind" . format_opts($_, $car, $e->[1], $e->[2]));
 		} else {
-			push @words, "-$kind$name" if $e->[3];
-			push @words, "-$kind$name$mod" if length $mod;
+			push @words, "-$kind" . format_opts($_) if $e->[4];
+			push @words, "-$kind" . format_opts($_, $car, $e->[1])
+				if defined $car || length $e->[1];
 		}
-		@words ? [ $e->[2], @words ] : ();
+		@words ? [ $e->[3], @words ] : ();
 	} keys %$spec;
 }
 
@@ -982,10 +986,10 @@ sub do_init
 			# A setting is a value or its default, and -D selects its
 			# file.  A reset of the root would also reset what -D set,
 			# so -S may not name the root.
-			my ($k, $car) = split_opts($arg, prog => $prog);
+			my ($k, $car, $aka) = split_opts($arg, prog => $prog);
 			length $k or die _status 0, $cs->tagmsg($prog => $cs->diag(__(
 				"%s: empty name."), "-S"));
-			defined $car and die _status 0,
+			defined $car || defined $aka and die _status 0,
 				$cs->tagmsg($prog => $cs->tagmsg("-S$arg" => __(
 				"modifiers don't make sense in -S; apply them to -D.")));
 			exists $Dd{$k} or die _status 0,
@@ -1003,7 +1007,7 @@ sub do_init
 	}
 	# -Sa=src -Da@ is fine: -D only selects the file of a setting.
 	foreach my $k (sort keys %Ds) {
-		exists $Ss{$k} && (defined $Ds{$k}[1] || $Ds{$k}[3]) and die _status 0,
+		exists $Ss{$k} && (defined $Ds{$k}[2] || $Ds{$k}[4]) and die _status 0,
 			$cs->tagmsg($prog => $cs->diag(__(
 			"%s and %s are the same thing; pick one."),
 			"-S$k", "-D$k"));

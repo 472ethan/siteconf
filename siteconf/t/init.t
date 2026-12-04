@@ -20,7 +20,7 @@ use RdKw::WwW::SiteConf::Builder ();
 
 my $root = getcwd();
 my $script = script_path();
-plan tests => 219;
+plan tests => 235;
 local $ENV{PERL5LIB} = perl5lib();
 my $tmp = tempdir(CLEANUP => 1);
 chdir $tmp or die $!;
@@ -276,6 +276,10 @@ for my $case (
 		[ [qw( -SA=x -Dy=1 -D -SA=z )], [qw( -D -SA=z )] ],
 		[ [qw( -Sb=one -Dy=1 -Sb=two )], [qw( -Dy=1 -Sb=two )] ],
 		[ [qw( -DA@ -Dy=1 -SA=x )], [qw( -DA@ -Dy=1 -SA=x )] ],
+		[ [qw( -DB@{build_root} -Dy=1 )], [qw( -DB@{build_root} -Dy=1 )] ],
+		[ [qw( -OB{x} -OB! )], [qw( -OB!{x} )] ],
+		[ [qw( -Owww.a{t} -Owww~ )], [qw( -Owww~ )] ],
+		[ [qw( -OB~{x}=1 )], [qw( -OB~{x}=1 )] ],
 	);
 	my $n = 0;
 	foreach my $case (@cases) {

@@ -20,7 +20,8 @@ WwW::GenGenLib - general-purpose generation utilities
     use RdKw::WwW::GenGenLib qw(
         read_make write_make fancify_vars dullify_vars load_vars load_opts
         escape_vars escape_var unescape_vars unescape_var scan_string
-        write_file split_opts parse_opts load_mdir save_mdir
+        write_file split_opts format_opts parse_opts
+        load_mdir lock_mdir save_mdir
 
         read_deps norm_deps norm_dep subs_deps subs_dep
         escape_deps escape_dep split_dep walk_deps follow_ok
@@ -56,7 +57,7 @@ my %FROM = (
 	Core => [ qw(
 		read_make write_make fancify_vars dullify_vars
 		write_file load_vars load_opts load_mdir
-		split_opts parse_opts save_mdir
+		split_opts format_opts parse_opts lock_mdir save_mdir
 		escape_vars escape_var
 		unescape_vars unescape_var
 		scan_string ) ],
@@ -244,38 +245,53 @@ C<< $r > 1 ? 'created' : $r ? 'updated' : 'unchanged' >>.
 
 The B<prog>, B<raw>, and B<encoding> options were added in 0.0100.
 
-=item B<load_vars> I<B>[, B<prog> => 'load_vars', B<pick> => [...], B<optional> => 0, B<nullable> => 0 ]
+=item B<load_vars> I<B>[, B<prog> => 'load_vars', B<pick> => [...], B<optional> => 0, B<nullable> => 0, B<lock> => I<fh>, B<sidecar> => \%OK ]
 
-=item B<load_opts> I<B>[, B<prog> => 'load_opts', B<pick> => [...], B<optional> => 0, B<nullable> => 0 ]
+=item B<load_opts> I<B>[, B<prog> => 'load_opts', B<pick> => [...], B<optional> => 0, B<nullable> => 0, B<lock> => I<fh>, B<sidecar> => \%OK ]
 
 B<load_vars> returns the variables of F<${B}/MY/config.mk>, and
 B<load_opts> the options of F<${B}/MY/option.mk>, as a list of names
 and values (see L</read_make>).  I<B> defaults to C<.>.  If the file is
 not there, they die kindly: you have not configured.
 
-With B<pick>, they return what L</load_mdir> returns for that make file
-and the directory F<${B}/MY/var> or F<${B}/MY/opt>, which L</save_mdir>
-writes.  B<pick>, B<optional>, and B<nullable> are as for L</load_mdir>,
-and B<optional> and B<nullable> have no effect without B<pick>.
+They return what L</load_mdir> returns for the stem F<${B}/MY/config>
+or F<${B}/MY/option> and the directory F<${B}/MY/var> or
+F<${B}/MY/opt>, which L</save_mdir> writes.  B<pick>, B<optional>,
+B<nullable>, B<lock>, and B<sidecar> passed directly to L</load_mdir>.
 B<load_opts> passes B<thing> => C<__("option")>.
 
 Errors are prefixed with B<prog>, else C<'load_vars'> or C<'load_opts'>.
 
 Added in 0.0100.
 
-=item B<load_mdir> I<md>, I<mf>, B<pick> => [...][, B<prog> => 'load_mdir', B<thing> => __("variable"), B<optional> => 0, B<nullable> => 0 ]
+=item B<load_mdir> I<md>, I<mf>[, B<pick> => [...], B<prog> => 'load_mdir', B<thing> => __("variable"), B<optional> => 0, B<nullable> => 0, B<lock> => I<fh>, B<sidecar> => \%OK ]
 
 The picked names, as a list of names and values.  B<pick> is a
-reference to a list of names, and it is required.  Each name is read
-first from its own file under I<md>, as L</save_mdir> writes it.  The
-name C<www/title> is the file F<www/title> there.  The file holds the
-value in the environment encoding, and a line feed at the end, which is
-not part of the value.  An empty file is undef.  A name without such a
-regular file is read from the make file I<mf>, and the make file is read
-only if a name needs it.  If I<mf> is undef, such a name is missing.  A
-name is a leaf: there are no wildcards, and a name of a directory is
-read from the make file.  A name is letters, digits, and C<_>, in parts
-joined by C</>.
+reference to a list of names.  I<mf> is the stem of the files that
+L</save_mdir> writes: the make file F<I<mf>.mk> and the sidecar map
+F<I<mf>.km>.  Without B<pick>, return every name of F<I<mf>.mk>, as
+L</read_make> does; B<optional>, B<nullable>, and B<sidecar> have no
+effect then.  If I<mf> is undef, B<pick> is required.
+
+A name that the sidecar turns on is read first from its own file under
+I<md>, as L</save_mdir> writes it.  The sidecar is the map in
+F<I<mf>.km>, if there is one, with the defaults B<sidecar> after it;
+see L</save_mdir> for how a name finds its flag and its path.  The name
+C<www/title> without an alias is the file F<www/title> there.  The file
+holds the value in the environment encoding, and a line feed at the
+end, which is not part of the value.  An empty file is undef.  Without
+B<sidecar>, a name that F<I<mf>.km> neither turns on nor off is looked
+for in its own file.
+
+A name without such a regular file is read from F<I<mf>.mk>, and the
+make file is read only if a name needs it.  If I<mf> is undef, there is
+no sidecar map, and such a name is missing.  A name is a leaf: there
+are no wildcards, and a name of a directory is read from the make file.
+A name is letters, digits, and C<_>, in parts joined by C</>.
+
+The files are read under a shared lock of F<I<md>.lck>, which waits
+for a writer (see L</lock_mdir>).  B<lock> is a handle that the caller already locked,
+in which case no other lock is taken.
 
 A picked name must exist, and its value must be defined.
 B<optional> relaxes the first rule, and B<nullable> the second:
@@ -312,23 +328,56 @@ Added in 0.0100.
 (Note that the "s" in "opts" does not indicate plurality,
 but rather short for "string".)
 
-Split a single option argument, as L</parse_opts> reads it, into
-its key, its sidecar action, and its value.  The key is canonical,
-with parts joined by C</>.  The sidecar action is C<1> for C<@>,
-C<0> for C<!>, C<-1> for C<~>, and C<undef> without a modifier.
-In list context, return three elements with the key, the sidecar
-action, and the text after the first C<=> as the (possibly empty)
-value; if there is no C<=>, the third element is C<undef>.  In
-scalar context, return only the key.  A malformed name is an error.
+Split a single option argument, as L</parse_opts> reads it, into its
+key, its sidecar action, its alias, and its value.  An argument is
+I<name>[I<modifier>][C<{>I<alias>C<}>][C<=>I<value>].  The key is
+canonical, with parts joined by C</>, and so is the alias.
 
-B<flag> adds an option label to malformed-name errors, after the
-B<prog> prefix.  Supply the complete label, such as C<-O>, including
-the leading hyphen.  An undefined or empty label adds no prefix.
+In list context, return four elements:
 
-    split_opts('www.base_url@=/')   # ('www/base_url', 1, '/')
-    split_opts('www~')              # ('www', -1, undef)
+=over
+
+=item the key
+
+=item the sidecar action
+
+C<1> for C<@>, C<0> for C<!>, C<-1> for C<~>, and C<undef> without a
+modifier.
+
+=item the alias
+
+The name in braces, C<''> for C<{}>, or C<undef> without braces.
+
+=item the value
+
+The text after the first C<=>, which may be empty, or C<undef> if
+there is no C<=>.
+
+=back
+
+In scalar context, return only the key.  A malformed name or alias is
+an error.  The empty name, which is the root, may have neither a value
+nor a nonempty alias.
+
+B<flag> adds an option label to errors, after the B<prog> prefix.
+Supply the complete label, such as C<-O>, including the leading
+hyphen.  An undefined or empty label adds no prefix.
+
+    split_opts('www.base_url@=/')   # ('www/base_url', 1, undef, '/')
+    split_opts('www~')              # ('www', -1, undef, undef)
+    split_opts('B@{build_root}')    # ('B', 1, 'build_root', undef)
+    split_opts('B{}')               # ('B', undef, '', undef)
 
 Added in 0.0100.
+
+=item B<format_opts> I<key>, I<car>, I<aka>, I<val>
+
+The argument that L</split_opts> splits into I<key>, I<car>, I<aka>,
+and I<val>.  An undefined or empty I<aka> writes no braces, so the
+result keeps the alias that is there.
+
+    format_opts('B', 1, 'build_root')     # 'B@{build_root}'
+    format_opts('www/title', undef, '', 'x')  # 'www.title=x'
 
 =item B<parse_opts> I<O>, I<Ok>, I<arg>[, I<name>, I<Od>, I<OK>, B<prog> => 'parse_opts', B<closed> => 0, B<spec> => \%S]
 
@@ -343,36 +392,108 @@ If B<closed>, new keys not found in I<OK> may not
 be added.  The default is not B<closed>, meaning
 new keys may materialize freely.
 
+Each record of I<Ok> is I<FLAG>[C<,>I<ALIAS>], where I<FLAG> is C<1>,
+C<0>, or empty.  The modifier C<@> or C<!> sets the flag of the name,
+keeps its alias, and removes the flags under the name; a record left
+with neither a flag nor an alias is removed.  The modifier C<~> removes
+the records of the name and of the names under it.  An alias in braces
+then sets the alias of the name alone, and C<{}> removes it.  See
+L</save_mdir> for what the records mean.
+
+    -OB@{build_root}    # B => '1,build_root'
+    -OB~{build_root}    # B => ',build_root'
+    -OB!                # B => '0', or '0,build_root' if it had that alias
+    -OB@{B}             # B => '1,B'
+    -OB~                # no record for B
+
 B<spec> is an optional hash reference to store
 the canonical command-line specifications, for
-display purposes.
+display purposes.  Each entry is [I<car>, I<aka>, I<val>]: the flag
+(C<1>, C<0>, or undef), the alias (never undef; C<''> for none), and
+the value.  A flag or a value of a name replaces the same column of the
+names under it, and C<~> also resets their aliases.  L</format_opts>
+writes an entry back as an argument.
 
-Return the same key, sidecar action, and original argument value as
-L</split_opts>.  In scalar context, return only the key.  Restoring
-defaults does not change the returned value, and C<spec> does not
-change the return format.
+Return the same key, sidecar action, alias, and original argument
+value as L</split_opts>.  In scalar context, return only the key.
+Restoring defaults does not change the returned value, and C<spec> does
+not change the return format.
 
-=item B<save_mdir> I<md>, I<mf>, I<O>, I<oO>, I<Ok>, I<OK>[, B<prog> => 'save_mdir', B<report> => \&report ]
+=item B<lock_mdir> I<md>[, B<prog> => 'lock_mdir', B<shared> => 0 ]
 
-Materialize defined options selected by the sidecar policy.  Overrides
-in I<Ok> take precedence over defaults in I<OK>, including inherited
-policies.  Values are encoded in the environment encoding, with a
-trailing LF.  An undefined value is represented by an empty file, and
-an unencodable value results in an error.
+Lock the stable file F<I<md>.lck>, which is created if it is not
+there, and return its handle.  The lock lasts as long as the handle.
+The lock is exclusive, or shared if B<shared> is true.  A shared lock
+waits for an exclusive one.  An exclusive lock does not wait: if any
+other lock is held, shared or exclusive, it is an error.
 
-I<oO> is the previous configuration.  A sibling F<mdir.pending> file
-records the union of potentially materialized names before any sidecar
-is changed.  A subsequent call can recover from an interrupted call
-without walking the directory.  The caller must serialize writers and
-retain the previous configuration until this function has recorded it.
-The manifest I<mf> is written after the journal and before the
-sidecars are changed.  This is not a power-loss durability guarantee.
+A writer takes the exclusive lock before it reads the old state, and
+holds it until L</save_mdir> returns.  A reader takes the shared lock
+while it reads files that must agree, as L</load_mdir> does.  A
+process that holds the lock passes its handle as B<lock> to these
+functions, since a second lock of the same file in one process would
+wait for the first.
 
-The optional B<report> callback is called with a name and a result
-for each change to I<md>: C<-1> for what is removed, and otherwise
-what L</write_file> returns for a leaf (C<2> created, C<1> updated,
-C<0> unchanged).  A directory is named with a trailing C</>, and I<md>
-itself, when it is empty and removed, is C</>.
+=item B<save_mdir> I<md>, I<mf>, I<o>, I<ok>, I<O>, I<Ok>, I<OK>[, B<prog> => 'save_mdir', B<report> => I<\&report>, B<lock> => I<fh>, B<reset> => 0 ]
+
+Materialize the defined options of I<O> that the sidecar turns on.
+I<o> and I<ok> are the previous options and sidecar map, I<O> and
+I<Ok> the new ones, and I<OK> the default sidecar map.  Values are
+encoded in the environment encoding, with a trailing LF.  An undefined
+value is represented by an empty file, and an unencodable value
+results in an error.
+
+Each sidecar record is I<FLAG>[C<,>I<ALIAS>] (see L</parse_opts>).  The
+flag says whether a name has a file:
+
+=over
+
+=item 1.
+
+Search I<Ok> from the name through its parents, nearest first, ending
+at the root C<''>.  The first record with a flag wins.
+
+=item 2.
+
+If I<Ok> has no flag for the name, search I<OK> the same way.
+
+=item 3.
+
+If neither map has a flag, the name has no file.
+
+=back
+
+So C<-O!> turns off a name that I<OK> turns on, and a later
+C<-Okey@> turns it on again.  The alias says where the file is,
+relative to I<md>: the alias of the name itself in I<Ok>, else its
+alias in I<OK>, else the name.  An alias on C<www> has no effect on
+C<www/title>, and the root may have no alias.  Two files at the same
+path, or a file under the path of another, are an error.
+
+I<mf> is a stem.  The function writes the make file F<I<mf>.mk> with
+I<O>, and the sidecar map F<I<mf>.km> with I<Ok>.  An empty I<Ok> has
+no file, and an old one is removed.
+
+With B<reset>, the old state is unknown: everything under I<md> is
+removed, and only then are the new files written.
+
+The journal F<I<md>.jnl> records the union of the old and new paths
+before any file is changed.  A subsequent call can recover from an
+interrupted call without walking the directory.  The make file and the
+sidecar map are written after the journal and before the files under
+I<md> are changed.  This is not a power-loss durability guarantee.
+
+The function holds the exclusive lock of L</lock_mdir> while it works.
+A caller that reads the old state takes that lock first, keeps I<o>
+and I<ok> until this function returns, and passes the handle as
+B<lock>.
+
+The optional I<\&report> callback is called with a path relative to
+I<md> and a result for each change to I<md>: C<-1> for what is
+removed, and otherwise what L</write_file> returns for a leaf (C<2>
+created, C<1> updated, C<0> unchanged).  A directory is named with a
+trailing C</>, and I<md> itself, when it is empty and removed, or when
+B<reset> removes it, is C</>.
 
 =item B<read_deps> I<file>[, B<forgive_missing> => 0, B<prog> => 'read_deps', B<lines> => \%lines, B<sniff> => 31]
 
