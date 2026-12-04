@@ -86,7 +86,7 @@ unlike(slurp('build/MY/option.mk'), qr/^[abAB]=/m, 'O has no D');
 	like(slurp("$abs/MY/config.mk"), qr/^A=\t\Q$src\E$/m, '... and so is absolute -DA');
 }
 
-my $err = run('siteconf -g', $^X, $script, qw( -g -G make -B build -Sclean -t all -t basic ));
+my $err = run('siteconf -g', $^X, $script, qw( -g -G make -B build -Sclean=clean -t all -t basic ));
 like(fold($err), qr/WANTs `extra\/index\.html' \(in MANIFEST line \d+\), but cannot be made/, 'WANT with a missing need is dropped');
 like(fold($err), qr/WANTs `ghost\.html' \(in MANIFEST line \d+\), but cannot be made/, 'WANT without a rule is dropped');
 unlike(slurp('build/Makefile'), qr/^include\b/m, 'the Makefile includes nothing: it contains all expanded values');
@@ -99,7 +99,7 @@ my $listed = run('siteconf -l, of what was resolved', $^X, $script,
 is($listed, join('', map { "$_\n" } (slurp('build/MY/MANIFEST') =~ /^MAKE all\n((?:[#\t].*\n)*)/m)[0] =~ /^\tNEED (\S+)$/mg),
 	'... is what it NEEDs');
 unlike($listed, qr/extra\/index\.html|ghost\.html/, '... and not what was dropped');
-unlike($err = run('siteconf make (alias)', $^X, $script, qw( make -B build -Sclean -t all -t basic )),
+unlike($err = run('siteconf make (alias)', $^X, $script, qw( make -B build -Sclean=clean -t all -t basic )),
 	qr/Writing|Updating/, 'regenerating changes nothing');
 
 run('make basic', $make, '-C', 'build', 'basic');

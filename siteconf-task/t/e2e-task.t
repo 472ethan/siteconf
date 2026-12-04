@@ -22,7 +22,7 @@ run('siteconf -i', $^X, $script, qw( -i -P web -Owww.site_url=https://example.te
 mkdir 'build' or die "mkdir: $!";
 run('./configure', $^X, './configure', '-q');
 
-run('siteconf -g -G task', $^X, $script, qw( -g -q -G task -Sclean -B build -t all -t basic ));
+run('siteconf -g -G task', $^X, $script, qw( -g -q -G task -Sclean=clean -B build -t all -t basic ));
 run('task basic', $task, '-d', 'build', 'basic');
 ok(-f 'build/site/sub/index.html', 'task basic: sub built');
 ok(!-e 'build/site/robots.txt', 'task basic: only the subset');

@@ -213,6 +213,14 @@ The directory marker filename.  Must not contain a slash.
 
 =back
 
+C<siteconf -i -Svar.perl=>I<name> and C<-Svar.sh=>I<name> have
+F<configure> find a definition I<name> when it runs: the perl that runs
+F<configure>, and the shell of that perl (C<$Config{sh}>).  Nothing is
+found by default.  With either C<-S>, C<siteconf -i -D>I<name> may
+select a file of its own or an alias, but may not give it a value.  With
+C<-Svar.perl=bin.perl>, a header can name it, as in
+C<# NEED: ${bin.perl}>.  Added in 0.03_00.
+
 The project author sets these defaults with C<siteconf -i -Sname=value>.
 Additional definition defaults use C<-Dname=value>, and option defaults use
 C<-Oname=value>.  The modifiers C<@>, C<!> and C<~> set what has a file of
@@ -245,6 +253,12 @@ relative to the origin, whatever it is; C<www.base_url> is then
 required.  They are ordinary saved options, so changing
 C<www.site_url> alone does not discard a previously saved
 C<www.base_url>: C<-Owww.base_url> alone resets it.
+
+C<siteconf -i -P web -Sopt.site_url=>I<name> and
+C<-Sopt.base_url=>I<name> select other names for these two options, in
+F<configure> and in the renderer.  For example, after
+C<siteconf -i -P web -Sopt.site_url=url>, F<configure> requires
+C<-Ourl> in place of C<-Owww.site_url>.  Added in 0.03_00.
 
 The generated renderer exposes definitions as C<D>, options as C<O>, the
 current page's path as C<path>, and the C<locate> function for computing

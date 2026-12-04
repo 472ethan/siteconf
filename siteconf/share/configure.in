@@ -131,6 +131,10 @@ our %Od = (@ODEF@);
 our %DK = (@DKAR@);
 our %OK = (@OKAR@);
 
+# Defaults that are found when this runs, as `@PROG@ -i -Svar.perl'
+# and `-Svar.sh' name them: the perl that runs this, and its shell.
+# A default that -D set already stays.
+@DAUTO@
 # Help text: [ flag, description, default ]
 # The default is deferred in a lambda for some reason.
 our @DHELP = (

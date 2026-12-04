@@ -50,10 +50,19 @@ is in C<${B}/${b}> or C<${B}/${c}> instead, C<src> is empty (nothing in
 C<${a}>), C<impsrc> is its name in that tree (which is C<${E<lt>}>), and it
 stays a C<JUST:> prerequisite.
 
+=item B<expand> I<text>[, B<where> =E<gt> I<where> ]
+
+Returns I<text> with its expressions replaced, as the value of a
+variable assignment is, with the variables of B<D>.  It is undef if
+I<text> is one expression whose value is undefined (see
+L<RdKw::WwW::SiteConf::Modifiers/:U>).  An error starts with I<where>,
+or else with I<text>.  B<new> needs only B<D> for this.
+
 =back
 
 =cut
 
+use Config;
 use Cwd qw( abs_path );
 use File::Spec ();
 use RdKw::WwW::GenGenLib 0.01_00 qw( norm_dep uproot );
@@ -114,6 +123,13 @@ sub new
 {
 	my ($class, %arg) = @_;
 	bless +{ map { $_ => $arg{$_} } qw( D Babs Rabs recipe_target ) }, $class;
+}
+
+sub expand
+{
+	my ($self, $text, %opt) = @_;
+	local $self->{noquote} = __("an expression");
+	$self->_subst($text, undef, defined $opt{where} ? $opt{where} : $text);
 }
 
 sub read_rules
@@ -298,18 +314,22 @@ sub _subst
 			$val = $src;
 		} elsif ($x eq '^X' or $x eq "\030") {
 			$val = _un_fs($^X);
+		} elsif ($x eq '.SHELL') {
+			$val = _un_fs($Config{sh});
 		} else {
 			# ${bin.python} is bin/python, as in a header (see
-			# L<RdKw::WwW::GenGenLib/subs_deps>).
+			# L<RdKw::WwW::GenGenLib/subs_deps>).  It may be undefined
+			# only if a modifier such as :U says what it is then.
 			(my $key = $x) =~ tr|.|/|;
-			defined $D->{$key} or _die(__("%s: undefined variable: %s"),
+			defined $D->{$key} or defined $mods && $mods =~ /\A[UD+-]/
+				or _die(__("%s: undefined variable: %s"),
 				$where, "\${$x}");
 			$val = $D->{$key};
 		}
 		my $word;
 		if (defined $mods) {
-			$val = eval {
-				RdKw::WwW::SiteConf::Modifiers::_apply($val, $mods,
+			eval {
+				$val = RdKw::WwW::SiteConf::Modifiers::_apply($val, $mods,
 					quote => sub {
 						my ($v, $last) = @_;
 						$runs or die _status 0, diag(__(
@@ -323,10 +343,17 @@ sub _subst
 					expand => sub {
 						local $self->{noquote} = __("a nested expansion");
 						$self->_subst($_[0], $node, $where, $src);
-					}
+					},
+					name => "\${$x}",
 				);
-			};
-			defined $val or die $@ =~ /\AE: / ? $@ : "E: $where: $@";
+				1;
+			} or die $@ =~ /\AE: / ? $@ : "E: $where: $@";
+		}
+		unless (defined $val) {
+			# Only an expression that is all of the line stays
+			# undefined; anything joined to it makes it empty.
+			return undef if !$runs && $i == 0 && $end == length $line;
+			$val = '';
 		}
 		if ($val eq '.' && length $slash) {
 			# `./' is no use to anyone
@@ -349,7 +376,7 @@ sub _subst_name
 	my ($self, $word, $node, $where) = @_;
 	local $self->{noquote} = __("a prerequisite");
 	my $name = $self->_subst($word, $node, $where);
-	length $name or _die(__(
+	defined $name && length $name or _die(__(
 		# HEY!  The first %s is where, the second what is in Makefile.in
 		"%s: %q expands to nothing"), $where, $word);
 	$name;
@@ -383,7 +410,7 @@ sub _read_target
 	$rest =~ s/(\$\{(?:[Uu]\+[^}]*|$STR)\})|(\$\{\$\}|\$\$)|\$\{(\w+)\}|\$/
 		defined $1 ? $self->_subst($1, undef, $where)
 		: defined $2 ? '$'
-		: defined $3 && $assigned->{$3} ? $self->{D}{$3}
+		: defined $3 && $assigned->{$3} ? $self->_subst("\${$3}", undef, $where)
 		: do { $unknown = 1; $& }
 	/ge;
 	$unknown and _die(__(
@@ -434,9 +461,10 @@ sub _made_source_of
 # the tab in front and the blanks behind it, joined by a line break.
 # It is expanded now, so a variable of it is what it is now.  It cannot
 # be quoted (that is for the shell of a recipe), and what is defined
-# already cannot be again.  The lines are `get'; `pending' (and its
-# number) is where one read too far is put back, `lineno' the number
-# of the one last read.
+# already cannot be again.  A value that is one expression, undefined
+# (as ${x:Dy} of an undefined x is), leaves the variable undefined.
+# The lines are `get'; `pending' (and its number) is where one read too
+# far is put back, `lineno' the number of the one last read.
 sub _assign
 {
 	my ($self, $name, $first, $get, $pending, $pending_no, $lineno, $where) = @_;
@@ -473,7 +501,7 @@ sub _include_paths
 	local $self->{noquote} = __("an include path");
 	map {
 		my $path = $self->_subst($_, undef, $where);
-		length $path && $path !~ /\0/ or _die(__(
+		defined $path && length $path && $path !~ /\0/ or _die(__(
 			"%s: bad include path %q"), $where, $_);
 		File::Spec->rel2abs($path, $self->{Rabs});
 	} _raw_words($args);

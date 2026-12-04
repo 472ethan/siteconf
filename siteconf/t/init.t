@@ -8,6 +8,7 @@ use Test::More;
 use FindBin;
 use lib "$FindBin::Bin/lib";
 
+use Config;
 use Cwd qw(getcwd);
 use Encode ();
 use Encode::Locale ();
@@ -20,7 +21,7 @@ use RdKw::WwW::SiteConf::Builder ();
 
 my $root = getcwd();
 my $script = script_path();
-plan tests => 235;
+plan tests => 235 + 27 + 17;
 local $ENV{PERL5LIB} = perl5lib();
 my $tmp = tempdir(CLEANUP => 1);
 chdir $tmp or die $!;
@@ -30,6 +31,16 @@ sub invoke {
 	open my $fh, '-|' or do {
 		open STDERR, '>&', STDOUT or die $!;
 		exec $^X, $script, @_;
+		die "exec: $!";
+	};
+	my $out = do { local $/; <$fh>; };
+	close $fh;
+	return ($? >> 8, $out);
+}
+sub invoke_configure {
+	open my $fh, '-|' or do {
+		open STDERR, '>&', STDOUT or die $!;
+		exec $^X, @_;
 		die "exec: $!";
 	};
 	my $out = do { local $/; <$fh>; };
@@ -306,6 +317,101 @@ for my $case (
 		is($status, 0, "init $arg") or diag $out;
 		my $check = `"$^X" -c bare-$n 2>&1`;
 		is($?, 0, "... configure compiles") or diag $check;
+	}
+}
+# -Svar.perl and -Svar.sh: what configure finds when it runs, only
+# when they name a definition
+{
+	mkdir $_ or die "mkdir $_: $!"
+		for qw( var-none-state var-named-state var-off-state var-fixed-state );
+	my ($status, $out) = invoke('init', '-o', 'var-none');
+	is($status, 0, 'init without -Svar') or diag $out;
+	is(system($^X, 'var-none', '-q', '-DB=var-none-state'), 0, '... configure runs');
+	my %D = read_make('var-none-state/MY/config.mk');
+	is_deeply([ grep { m!\A(?:bin|tools)/! } sort keys %D ], [],
+		'... and finds nothing by default');
+
+	($status, $out) = invoke('init', '-o', 'var-named',
+		'-Svar.perl=bin.perl', '-Svar/sh=tools/sh');
+	is($status, 0, '-Svar.perl=bin.perl -Svar/sh=tools/sh') or diag $out;
+	like(slurp('var-named'), qr/^# options: -Svar\.perl=bin\.perl -Svar\.sh=tools\/sh$/m,
+		'... in the options comment');
+	is(system($^X, 'var-named', '-q', '-DB=var-named-state'), 0, '... configure runs');
+	%D = read_make('var-named-state/MY/config.mk');
+	is_deeply([ @D{qw( bin/perl tools/sh )} ], [ $^X, $Config{sh} ],
+		'... and finds the perl and its shell');
+
+	($status, $out) = invoke('init', '-o', 'var-off',
+		'-Svar.perl=bin.perl', '-Svar.perl', '-Svar.sh=bin.sh', '-Svar.sh=');
+	is($status, 0, '-Svar.perl and -Svar.sh= are the default again') or diag $out;
+	is(system($^X, 'var-off', '-q', '-DB=var-off-state'), 0, '... configure runs');
+	%D = read_make('var-off-state/MY/config.mk');
+	is_deeply([ grep { m!\Abin/! } sort keys %D ], [], '... and finds nothing');
+
+	($status, $out) = invoke('init', '-o', 'var-fixed', '-Dbin.perl=/opt/perl');
+	is($status, 0, '-Dbin.perl=VALUE without -Svar.perl') or diag $out;
+	is(system($^X, 'var-fixed', '-q', '-DB=var-fixed-state'), 0, '... configure runs');
+	%D = read_make('var-fixed-state/MY/config.mk');
+	is($D{'bin/perl'}, '/opt/perl', '... and keeps that default');
+	($status, $out) = invoke('init', '-o', 'var-file', '-Svar.perl=bin.perl',
+		'-Dbin.perl@{perl}');
+	is($status, 0, '-Svar.perl=bin.perl -Dbin.perl@{perl}: -D may select the file')
+		or diag $out;
+	($status, $out) = invoke('init', '-o', 'var-unnamed', '-Svar.perl', '-Dbin.perl=/x');
+	is($status, 0, '-Svar.perl names nothing, so -Dbin.perl=VALUE is fine') or diag $out;
+	foreach my $case (
+		[ [ '-Svar.perl=bin.perl', '-Dbin.perl=/x' ],
+			qr/-Svar\.perl=bin\.perl and -Dbin\.perl are the same thing/ ],
+		[ [ '-Dbin.sh', '-Svar.sh=bin.sh' ],
+			qr/-Svar\.sh=bin\.sh and -Dbin\.sh are the same thing/ ],
+		[ [ '-Svar.perl=a' ], qr/-Svar\.perl=a and -Sa are the same thing/ ],
+		[ [ '-Svar.perl=x', '-Svar.sh=x' ],
+			qr/-Svar\.sh=x and -Svar\.perl=x are the same thing/ ],
+		[ [ '-Svar.perl=x=1' ], qr/-Svar\.perl=x=1: .x=1. should be a name/ ],
+		[ [ '-Svar.bogus=1' ], qr/-Svar\.bogus: no such setting/ ],
+	) {
+		($status, $out) = invoke('init', '-o', 'var-bad', @{ $case->[0] });
+		isnt($status, 0, "reject @{ $case->[0] }");
+		like($out, $case->[1], '... and say why');
+	}
+}
+# -Sopt.site_url and -Sopt.base_url: the options of the web preset
+{
+	mkdir 'opt-state' or die "mkdir opt-state: $!";
+	my ($status, $out) = invoke('init', '-P', 'web', '-o', 'configure:opt-named',
+		'-o', 'render:/dev/null', '-Sopt.site_url=site.url', '-Sopt/base_url=site.base');
+	is($status, 0, '-Sopt.site_url=site.url -Sopt/base_url=site.base') or diag $out;
+	like(slurp('opt-named'), qr/^# options: -P web -Sopt\.site_url=site\.url -Sopt\.base_url=site\.base$/m,
+		'... in the options comment');
+	($status, $out) = invoke_configure('opt-named', '-q', '-DB=opt-state');
+	isnt($status, 0, '... configure needs that site URL');
+	like($out, qr/missing `site\.url' option/, '... and names it');
+	is(system($^X, 'opt-named', '-q', '-DB=opt-state',
+		'-Osite.url=https://example.test/x/'), 0, '... and runs with it');
+	my %O = read_make('opt-state/MY/option.mk');
+	is_deeply([ @O{qw( site/url site/base )} ], [ 'https://example.test', '/x/' ],
+		'... which parse_base splits into the other');
+	($status, $out) = invoke_configure('opt-named', '--help');
+	like($out, qr/-Osite\.url +Absolute base URL/, '... and its help names them');
+
+	($status, $out) = invoke('init', '-P', 'web', '-o', 'configure:opt-default',
+		'-o', 'render:/dev/null', '-Sopt.site_url=x', '-Sopt.site_url');
+	is($status, 0, '-Sopt.site_url alone') or diag $out;
+	like(slurp('opt-default'), qr/parse_base\(\@\$O\{qw\( www\/site_url www\/base_url \)\}\)/,
+		'... is the default again');
+	foreach my $case (
+		[ [ '-P', 'web', '-Sopt.site_url=' ],
+			qr/-Sopt\.site_url=: `' should be a name, as www\.site_url/ ],
+		[ [ '-P', 'web', '-Sopt.base_url=a=1' ],
+			qr/-Sopt\.base_url=a=1: `a=1' should be a name/ ],
+		[ [ '-P', 'web', '-Sopt.base_url=www.site_url' ],
+			qr/-Sopt\.site_url=www\.site_url and -Sopt\.base_url=www\.site_url are the same thing/ ],
+		[ [ '-Sopt.site_url=x' ], qr/-Sopt\.site_url needs the web preset/ ],
+	) {
+		($status, $out) = invoke('init', '-o', 'configure:opt-bad',
+			'-o', 'render:/dev/null', @{ $case->[0] });
+		isnt($status, 0, "reject @{ $case->[0] }");
+		like($out, $case->[1], '... and say why');
 	}
 }
 chdir $root or die $!;

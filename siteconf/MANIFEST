@@ -37,6 +37,7 @@ t/strings.t
 t/graph.t
 t/just.t
 t/init.t
+t/expand.t
 t/list.t
 t/manifest.t
 t/modifiers.t

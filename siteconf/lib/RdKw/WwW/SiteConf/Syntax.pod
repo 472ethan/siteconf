@@ -18,13 +18,17 @@ Transformation rules from C<${a}/FILE> to C<${b}/FILE>.  Rules look
 like those of L<make(1)>, with C<${A}>, C<${B}>, C<${a}>, C<${b}>
 (and whatever else is in F<config.mk>) substituted, plus C<${@}> or
 C<${.TARGET}> for the file being made (in prerequisites too, each
-target of a rule having its own), C<${^X}> for our perl, C<${U+>I<hex>C<}>
+target of a rule having its own), C<${^X}> for our perl, C<${.SHELL}>
+for the shell of perl's L<Config> (C<$Config{sh}>), C<${U+>I<hex>C<}>
 for the character of that code point (as in a header), and the
 modifiers C<:Q> to shell-quote (C<${A:Q}>; only last, and only in a
 recipe, where a C<$> in what it makes is for the shell, and is written
 C<$$>, while one from C<$$> or a variable is make's), C<:E>, C<:H>, C<:R>, C<:T>,
-C<:F>, C<:B> and C<:S/old/new/> to take names apart (C<${@:R}>); see
-L<RdKw::WwW::SiteConf::Modifiers>.  A dot in the name of a variable is
+C<:F>, C<:B> and C<:S/old/new/> to take names apart (C<${@:R}>), and
+C<:U>, C<:D>, C<:-> and C<:+> to replace a value that is undefined or
+empty (C<${x:Uvalue}>); see L<RdKw::WwW::SiteConf::Modifiers>.  A
+variable that is not defined is an error, unless its first modifier is
+one of the last four.  A dot in the name of a variable is
 a slash in the name looked up, as in a header: C<${bin.python}> is
 C<bin.python> of F<config.mk>, which L<RdKw::WwW::GenGenLib/read_make>
 reads as C<bin/python>.  Target paths are
@@ -264,7 +268,9 @@ begins with the next.
 
 The value is expanded where it is: a variable in it is what it is now,
 and it is no more than text after that.  C<:Q> is an error in it (it
-is for a recipe).  It is an error to define what is defined
+is for a recipe).  A value that is one expression whose value is
+undefined, such as C<${x:Dy}> of an undefined C<x>, leaves the
+variable undefined.  It is an error to define what is defined
 already, in F<config.mk> or above.  A variable is known to what follows
 it (a recipe, as much as a prerequisite or a target; for a target, only
 a variable that is defined here) and to nothing else: a header does not
@@ -389,9 +395,15 @@ is an error.
 =item whatever else is in F<config.mk>
 
 For example, a custom-defined variable via C<-Dtem=template>
-makes C<${tem}/head.html> expand to F<template/head.html>.
+makes C<${tem}/head.html> expand to F<template/head.html>.  A dot in
+the name is a slash in the name looked up, as in F<Makefile.in>:
+C<${bin.perl}> (or C<${bin/perl}>) is C<bin.perl> of F<config.mk>,
+which may be the perl that ran F<configure> (see
+L<RdKw::WwW::SiteConf::Configure/PATHS>).
 
-If the variable is still not found here then it is an error.
+If the variable is still not found here then it is an error.  So is
+any other C<${...}>, such as C<${^X}>, C<${.SHELL}> or C<${@}>: the
+renderer reads the header too, and has none of them.
 
 =back
 

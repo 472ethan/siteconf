@@ -52,7 +52,7 @@ sub project {
 }
 sub plan_of {
 	my ($dir, $B) = @_;
-	RdKw::WwW::SiteConf->new(B => $B || $dir, quiet => 1, S => { clean => undef })->plan;
+	RdKw::WwW::SiteConf->new(B => $B || $dir, quiet => 1, S => { clean => 'clean' })->plan;
 }
 my $manifest = "MAKE all\n\tNEED a.html\n";
 
@@ -634,7 +634,7 @@ SKIP:	{
 	is_deeply($plan->{clean}[0]{files}, ['site/x.html'],
 		'clean leaves the cache alone');
 	$plan = RdKw::WwW::SiteConf->new(B => $dir, quiet => 1,
-		S => { purge => undef })->plan;
+		S => { purge => 'purge' })->plan;
 	is_deeply($plan->{clean}[0]{files}, ['cache/deep/x.md.html', 'site/x.html'],
 		'... but -Spurge takes it');
 

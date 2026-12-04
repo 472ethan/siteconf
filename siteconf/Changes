@@ -331,6 +331,36 @@ Revision history of WwW-SiteConf
         Writing, updating, and removing them is reported.
     *** configure locks MY/var.lck and MY/opt.lck, and fails at once
         if another process holds either.
+    + Makefile.in: the modifiers :U, :D, :- and :+ replace a value
+      that is undefined, defined, undefined or empty, and defined
+      and not empty.  A variable that is not defined is still an
+      error, unless its first modifier is one of these four.  An
+      assignment whose value is one undefined expression leaves its
+      variable undefined.
+    + ${.SHELL}: the shell of perl's Config, in Makefile.in.
+    + siteconf -i -Svar.perl=NAME and -Svar.sh=NAME: configure finds
+      the perl that runs it, and its shell, as the definition NAME
+      (as bin.perl).  Neither is there by default, and -Svar.perl or
+      -Svar.perl= is the default again.  With them, -D may not give
+      NAME a value.
+    *** The paths of a header take dotted names, as ${bin.perl}, as
+        render reads them.  Any other ${...}, such as ${^X} or ${@},
+        is an error (no such variable), not a stray $.
+    *** siteconf -g -Sclean and -Spurge alone (or with an empty value)
+        are the default, which is no rule: -Sclean=clean and
+        -Spurge=purge make the rules that they used to.
+    + siteconf -e EXPR: print EXPR, as the value of an assignment in
+      Makefile.in, followed by a newline; an undefined value prints
+      nothing.  -Suse selects the maps: D{} (the default) for the
+      names of MY/config.mk, O for those of MY/option.mk under O.,
+      and so on; -Suse= selects none.
+    + siteconf -i -P web -Sopt.site_url=NAME and -Sopt.base_url=NAME
+      select the options that configure and the render read as the
+      site URL and the base URL.  The defaults are www.site_url and
+      www.base_url.
+    * siteconf -i -P web: the help of configure describes the site URL
+      and the base URL even when they have no default.
+    * The web and tem renders call the map of -v variables %varg.
 
 
 0.02_03  2026-11-09  RC

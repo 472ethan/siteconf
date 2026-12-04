@@ -93,6 +93,30 @@ F<EN_FR12.png>.  If C<old> has no C<%>, it must be equal to the value,
 and a C<%> in C<new> is literal.  These are the rules of
 C<$(patsubst)> in GNU make.  bmake has no such flag.
 
+=item C<:U>I<value>, C<:D>I<value>, C<:->I<value>, C<:+>I<value>
+
+Replace the value, or not, by whether it is defined and empty:
+
+    modifier   undefined     empty         other
+    :U         value         (the same)    (the same)
+    :D         (undefined)   value         value
+    :-         value         value         (the same)
+    :+         (undefined)   (the same)    value
+
+A variable that is not defined is an error, unless its first modifier
+is one of these four: then it is undefined.  So C<${x:U}> is the
+value of C<x>, or empty if C<x> is undefined.  Any other modifier of an undefined value is an error.
+C<:U> and C<:D> are those of bmake; C<:-> and C<:+> are an extension,
+after the C<${x:-value}> and C<${x:+value}> of the shell.
+
+I<value> goes up to the next C<:> or the closing brace.  A backslash
+makes C<:>, C<}>, C<$> or C<\> after it literal, and is itself literal
+before any other character.  A C<${...}> or C<$x> in it is expanded only
+if the value is taken, so C<${x:U${y}}> does not need C<y> when C<x> is
+defined.  A C<$> before the C<:> that ends I<value>, or at its end, is
+a C<$>.  A I<value> that is one C<${...}> and nothing else may be
+undefined too; with any text joined to it, it is defined.
+
 =item C<:Q>
 
 Marks the value as a word for the shell of a recipe.  It must be the
@@ -216,7 +240,8 @@ sub _part
 				$pos++;
 			} else {
 				my $end = _expr_end($str, $pos);
-				$lit .= $expand->(substr($str, $pos, $end - $pos));
+				my $v = $expand->(substr($str, $pos, $end - $pos));
+				$lit .= defined $v ? $v : '';
 				$pos = $end;
 			}
 		} elsif ($c eq '^' && $pos == $first && !$is_new) {
@@ -297,12 +322,56 @@ Private; for L<RdKw::WwW::SiteConf>.
 =cut
 
 
-# _apply VALUE, MODS, expand => CODE, quote => CODE
+# The value of :U, :D, :- or :+, from `pos' of `str' up to the next
+# `:' or the end.  Returns the new position (at that `:' or the end)
+# and the pieces: strings, and references to the text of each
+# expression, which is not expanded yet.
+sub _value
+{
+	my ($str, $pos) = @_;
+	my $len = length $str;
+	my $lit = '';
+	my @piece;
+	while ($pos < $len) {
+		my $c = substr($str, $pos, 1);
+		last if $c eq ':';
+		my $n = $pos + 1 < $len ? substr($str, $pos + 1, 1) : '';
+		if ($c eq '\\' && length $n && $n =~ /\A[:}\\\$]\z/) {
+			$lit .= $n;
+			$pos += 2;
+		} elsif ($c eq '$' && length $n && $n ne ':') {
+			my $end = _expr_end($str, $pos);
+			push @piece, $lit, \substr($str, $pos, $end - $pos);
+			$lit = '';
+			$pos = $end;
+		} else {
+			$lit .= $c;
+			$pos++;
+		}
+	}
+	push @piece, $lit;
+	($pos, grep { ref || length } @piece);
+}
+
+# The pieces of _value, expanded.  One expression alone may be undef;
+# anything joined to it makes it defined.
+sub _join
+{
+	my ($piece, $expand) = @_;
+	return $expand->(${ $piece->[0] }) if @$piece == 1 && ref $piece->[0];
+	join '', map {
+		my $v = ref $_ ? $expand->($$_) : $_;
+		defined $v ? $v : '';
+	} @$piece;
+}
+
+# _apply VALUE, MODS, expand => CODE, quote => CODE, name => NAME
 # MODS is what is after the first colon: `R:S/x/y/:Q'.  `expand' is
 # given the text of an expression (`${x}') and returns its value,
 # `quote' a string (and whether that is the last modifier) and returns
-# it quoted.  Dies, without a location,
-# on what it cannot understand.
+# it quoted.  VALUE may be undef, which :U, :D, :- and :+ take; any
+# other modifier of it is an error that names NAME (`${x}').  Dies,
+# without a location, on what it cannot understand.
 sub _apply
 {
 	my ($val, $mods, %o) = @_;
@@ -312,7 +381,18 @@ sub _apply
 	while ($pos < $len) {
 		my $start = $pos;
 		my $c = substr($mods, $pos++, 1);
-		if ($WORD{$c}) {
+		if ($c =~ /\A[UD+-]\z/) {
+			my @piece;
+			($pos, @piece) = _value($mods, $pos);
+			my $take = $c eq 'U' ? !defined $val
+				: $c eq 'D' ? defined $val
+				: $c eq '-' ? !defined $val || !length $val
+				: defined $val && length $val;
+			$val = _join(\@piece, $o{expand}) if $take;
+		} elsif (!defined $val) {
+			die _status 0, diag(__("undefined variable: %s"),
+				defined $o{name} ? $o{name} : '${}') . "\n";
+		} elsif ($WORD{$c}) {
 			$val = $WORD{$c}->($val) if length $val;
 		} elsif ($c eq 'Q') {
 			# quote also takes whether it is the last modifier,

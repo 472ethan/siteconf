@@ -22,7 +22,7 @@ for my $m (qw( Template RdKw::WwW::GenLib )) {
 	eval "require $m; 1" or plan skip_all => "$m is not installed";
 }
 my $script = script_path();
-plan tests => 44;
+plan tests => 44 + 3;
 # The preset comes from the built share (not from an installed one, which
 # is what File::ShareDir would find if the build is not in front)
 local $ENV{PERL5LIB} = join ':', project_root() . '/blib/lib', perl5lib();
@@ -265,4 +265,35 @@ SKIP: {
 	($status, $out) = $run->('bin/render-checked', '-B', "$tmp/B", 'src/x.html', 'out.html');
 	like($out, qr/undeclared dependency: `src\/inc\.html'/,
 		'... and by default, an undeclared one is refused (CHECK_DEPS)');
+}
+
+# -Sopt.site_url and -Sopt.base_url name the options that the render
+# reads as its URLs.
+{
+	open my $fh, '-|' or do {
+		chdir 'project' or die $!;
+		open STDERR, '>&', STDOUT or die $!;
+		exec $^X, $script, 'init', '-q', '-P', 'web', '-o', 'configure:/dev/null',
+			'-o', 'render:bin/render-named',
+			'-Sopt.site_url=site.url', '-Sopt/base_url=site.base';
+		die "exec: $!";
+	};
+	my $out = do { local $/; <$fh>; };
+	close $fh;
+	is($?, 0, 'init with -Sopt.site_url and -Sopt.base_url') or diag $out;
+	like(slurp('project/bin/render-named'), qr/^my \@OPTS = qw\( site\/url site\/base \);$/m,
+		'... which the render reads');
+	write_make('B/MY/option.mk', { 'www/site_url' => 'https://example.test',
+		'www/base_url' => '/', 'site/url' => 'https://named.test',
+		'site/base' => '/sub/' }, prog => 'test');
+	spew('project/src/x.html', "[%\n# HAVE: \${a}/x.html\n-%]\n[% locate('//y.html') %]\n");
+	open $fh, '-|' or do {
+		chdir 'project' or die $!;
+		open STDERR, '>&', STDOUT or die $!;
+		exec $^X, 'bin/render-named', '-B', "$tmp/B", 'src/x.html', 'out.html';
+		die "exec: $!";
+	};
+	$out = do { local $/; <$fh>; };
+	close $fh;
+	is($? ? $out : slurp('project/out.html'), "https://named.test/sub/y.html\n", '... and locate uses them');
 }

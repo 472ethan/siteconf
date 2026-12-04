@@ -67,17 +67,16 @@ my $RULE_NAME = qr/\A(?!-)[^\s\p{Cc}\p{Cf}:#%\$\\]+\z/;
 
 # What -Sclean (or -Spurge: `key') specifies as cleaning rule names:
 # a comma-separated list of names, in each of which `&' is the name of a
-# goal (and then there is a rule for each), and `key' itself if it specifies no
-# name.  Empty if there is no such option, and so no rule; a lone `&' (a
-# rule whose name would match the goal itself) indicates that there are
-# none.  A name is one a goal may have.
+# goal (and then there is a rule for each).  Empty if there is no such
+# option, or it has no value (-Sclean and -Sclean= are the default, which
+# is no rule); a lone `&' (a rule whose name would match the goal itself)
+# indicates that there are none.  A name is one a goal may have.
 sub _clean_pattern
 {
 	my ($self, $key) = @_;
 	my $S = $self->{S};
-	$S && exists $S->{$key} or return ();
+	$S && defined $S->{$key} && length $S->{$key} or return ();
 	my $c = $S->{$key};
-	$c = $key unless defined $c && length $c;
 	my @pat;
 	foreach my $name (split /,/, $c, -1) {
 		length $name
