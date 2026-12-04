@@ -39,10 +39,10 @@ siteconf - configurable build script generator
     # directory marker
     #   -Se=.ok     (default)
     #   -Se=.exists (mimics EU::MM)
-    # what configure finds itself: the perl that runs it, and its shell
-    #   -Svar.perl=bin.perl  (default)
-    #   -Svar.sh=bin.sh      (default)
-    #   -Svar.sh=            (none)
+    # what configure finds itself, as a definition: the perl that runs
+    # it, and its shell (the default is neither)
+    #   -Svar.perl=bin.perl
+    #   -Svar.sh=bin.sh
     #
     # -D, -O: defaults for definitions and options (see ./configure -h)
     #
@@ -59,10 +59,10 @@ siteconf - configurable build script generator
     #
     # -S, with -g: options passed to the generator:
     #
-    #   -Sclean            (make, gmake) a rule `clean': the opposite of `make'
+    #   -Sclean=clean      (make, gmake) a rule `clean': the opposite of `make'
     #   -Sclean='clean-&'  a rule for each goal: clean-all, clean-small
     #   -Sclean='clean,clean-&'   both
-    #   -Spurge            (make, gmake) like clean, and what is made on the way too
+    #   -Spurge=purge      (make, gmake) like clean, and what is made on the way too
     #                      (a different option: both can be had)
     #   -Sarg_max=8192     (make, gmake) bytes of file names per rm line
     #                      (auto: an eighth of ARG_MAX; 0 or empty: one line)
@@ -155,12 +155,11 @@ and selects a file of its own, and so does C<-Sa=src -Da@>.
 
 C<-Svar.perl> and C<-Svar.sh> (or C<-Svar/perl> and C<-Svar/sh>) name
 the definitions that F<configure> finds when it runs: the perl that
-runs it, and the shell of that perl (C<$Config{sh}>).  They are
-C<bin.perl> and C<bin.sh> by default, and an empty name has none.
-With one of them, C<-D> may select a file of its own or an alias for
+runs it, and the shell of that perl (C<$Config{sh}>), as in
+C<-Svar.perl=bin.perl>.  Neither is there by default, and C<-Svar.perl>
+alone, or C<-Svar.perl=>, is the default again.  With one of them, C<-D> may select a file of its own or an alias for
 the name it names, but may not give it a value; that is a contradiction,
-as C<-Sa=src -Da=html> is.  Without them, C<-Dbin.perl=/usr/bin/perl>
-is a default that F<configure> keeps.  Added in 0.03_00.
+as C<-Sa=src -Da=html> is.  Added in 0.03_00.
 
 With C<-g>, set an option of the generator (see
 L<RdKw::WwW::SiteConf::Builder::Make>,
@@ -168,9 +167,9 @@ L<RdKw::WwW::SiteConf::Builder::Gmake>, and other
 non-core generators such as
 L<RdKw::WwW::SiteConf::Builder::Redo>).  Unlike with C<-i>,
 the value may be left out, and then the generator takes its default:
-C<-Sclean> makes a rule called C<clean>, which removes the files that
-the first goal names (C<-Sclean=&> makes none), and C<-Sorder> alone is
-the same as C<-Sorder=0>.  An option the generator does not recognize is reported
+C<-Sclean> makes no rule, as no C<-Sclean> does, and C<-Sorder> alone is
+the same as C<-Sorder=0>.  C<-Sclean=clean> makes a rule called
+C<clean>, which removes the files that the first goal names.  An option the generator does not recognize is reported
 to be unused, unless it has no value or C<-q> was given.
 
 With C<-e>, C<-Suse> is the only setting; see B<-e>.
@@ -1091,13 +1090,15 @@ sub do_init
 		e => '.ok',
 	);
 	# Definitions that configure finds itself, when it runs: the perl
-	# that runs it, and the shell of that perl.  -Svar.perl and
-	# -Svar.sh name them; an empty name has none.
-	my %Svd = ( 'var/perl' => 'bin.perl', 'var/sh' => 'bin.sh' );
+	# that runs it, and the shell of that perl.  Neither is there unless
+	# -Svar.perl=NAME or -Svar.sh=NAME names it; -Svar.perl alone, and
+	# -Svar.perl= too, is the default again, which is none.
+	my %Svd = ( 'var/perl' => '', 'var/sh' => '' );
 	my %Svx = %Svd;
 	my %auto = (
 		'var/perl' => [ '$cs->un_fs($^X)', N__('Perl that runs configure') ],
-		'var/sh' => [ '$cs->un_fs($Config{sh})', N__('Shell of that Perl') ],
+		'var/sh' => [ 'do { require Config; $cs->un_fs($Config::Config{sh}); }',
+			N__('Shell of that Perl') ],
 	);
 	# Pre-defined help messages for well-known options.
 	my %Om = (

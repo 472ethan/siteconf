@@ -22,7 +22,7 @@ run('siteconf -i', $^X, $script, qw( -i -P web -Owww.site_url=https://example.te
 mkdir 'build' or die "mkdir: $!";
 run('./configure', $^X, './configure', '-q');
 
-my $out = run('siteconf -g -G bmake', $^X, $script, qw( -g -G bmake -B build -t all -t basic -Sclean ));
+my $out = run('siteconf -g -G bmake', $^X, $script, qw( -g -G bmake -B build -t all -t basic -Sclean=clean ));
 like($out, qr/To build, run: bmake -C build all$/m, 'prints the build command');
 run('bmake basic', $bmake, '-C', 'build', 'basic');
 ok(-f 'build/site/sub/index.html' && !-e 'build/site/robots.txt', 'bmake basic: the subset');

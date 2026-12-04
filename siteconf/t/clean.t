@@ -47,16 +47,16 @@ sub plan_of
 sub names { join ' ', map { $_->{name} } @{ $_[0]{clean} } }
 sub makefile { $_[0]{prog} = "test"; RdKw::WwW::SiteConf::Builder::Make->_text($_[0]); }
 
-# --- no -Sclean, no rule; a name alone is the default one
+# --- no -Sclean, no rule; -Sclean alone, or empty, is that default
 {
 	is(names(plan_of(project($manifest))), '', 'none unless asked for');
 	ok(eval { plan_of(project("MAKE clean\n\tNEED a.css\n")); 1; }, 'and then clean is no reserved name') or diag $@;
-	my $plan = plan_of(project($manifest), clean => undef);
-	is(names($plan), 'clean', 'default: one rule, clean');
+	is(names(plan_of(project($manifest), clean => undef)), '', '-Sclean alone: none');
+	my $plan = plan_of(project($manifest), clean => 'clean');
 	my $mk = makefile($plan);
-	like($mk, qr/^\.PHONY: all small clean$/m, 'default: phony');
-	like($mk, qr!^clean:\n\trm -f -- site/a\.css site/d/b\.css\n!m, 'default: removes all, not the markers');
-	is(names(plan_of(project($manifest), clean => '')), 'clean', 'empty: the default too');
+	like($mk, qr/^\.PHONY: all small clean$/m, '-Sclean=clean: phony');
+	like($mk, qr!^clean:\n\trm -f -- site/a\.css site/d/b\.css\n!m, '... removes all, not the markers');
+	is(names(plan_of(project($manifest), clean => '')), '', '-Sclean=: none, too');
 }
 
 # --- a name
@@ -90,7 +90,7 @@ sub makefile { $_[0]{prog} = "test"; RdKw::WwW::SiteConf::Builder::Make->_text($
 	ok(eval { plan_of(project("MAKE clean\n\tNEED a.css\n"), clean => 'purge'); 1; }, 'ditto for another name') or diag $@;
 	ok(!eval { plan_of(project("MAKE purge\n\tNEED a.css\n"), clean => 'purge'); 1; }
 		&& $@ =~ /reserved/, 'but not the name itself');
-	ok(!eval { plan_of(project("MAKE clean\n\tNEED a.css\n"), clean => undef); 1; }
+	ok(!eval { plan_of(project("MAKE clean\n\tNEED a.css\n"), clean => 'clean'); 1; }
 		&& $@ =~ /reserved/, 'clean is reserved once there is such a rule');
 }
 
@@ -135,7 +135,7 @@ sub makefile { $_[0]{prog} = "test"; RdKw::WwW::SiteConf::Builder::Make->_text($
 	is_deeply(plan_of($dir, clean => 'clean-&', purge => 'purge-&')->{clean}[0]{files}, ['site/big.css'], 'and -Sclean is as shallow as before');
 	is(join(' ', map { $_->{name} } @{ plan_of($dir, clean => 'clean-&', purge => 'purge-&')->{clean} }), 'clean-all clean-small clean-both purge-all purge-small purge-both', 'both at once');
 	ok(!eval { plan_of($dir, clean => 'x', purge => 'x'); 1; } && $@ =~ /-Spurge=x: `x' is also the name of a goal or another rule/, 'they cannot share a name');
-	is(join(' ', map { $_->{name} } @{ plan_of($dir, purge => undef)->{clean} }), 'purge', 'a name alone is purge');
+	is(join(' ', map { $_->{name} } @{ plan_of($dir, purge => undef)->{clean} }), '', '-Spurge alone: none');
 }
 
 # --- a rule may be the name of a directory (for example, its output directory)

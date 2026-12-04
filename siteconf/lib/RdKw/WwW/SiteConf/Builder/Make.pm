@@ -54,13 +54,14 @@ Those of C<-S> of C<siteconf -g>:
 
 =item C<clean>
 
-Without it, there is no rule to clean up.  C<-Sclean> makes one called
-C<clean>, which removes the files that C<make> (the first goal) makes,
-which are those that goal's manifest names, with what other goals it
-includes; so it is the opposite of C<make>.  The directory markers
-stay, and so do the files that are only made on the way (a cache
-file, for example, or anything the rules make that the manifest does not name).
-C<-Sclean=>I<name> calls it I<name>.
+Without it, there is no rule to clean up, and C<-Sclean> or
+C<-Sclean=> alone is the same.  C<-Sclean=>I<name> makes one called
+I<name>, as C<-Sclean=clean>, which removes the files that C<make> (the
+first goal) makes, which are those that goal's manifest names, with
+what other goals it includes; so it is the opposite of C<make>.  The
+directory markers stay, and so do the files that are only made on the
+way (a cache file, for example, or anything the rules make that the
+manifest does not name).
 
 A name may be made of what a goal name may, and C<&> in it stands for
 the name of a goal: then
@@ -75,7 +76,7 @@ character the argument encoding can represent.
 =item C<purge>
 
 The same as C<clean> (the names are the same sort, and may not clash
-with those of C<clean>; the default name is C<purge>), but the rule
+with those of C<clean>, as C<-Spurge=purge>), but the rule
 removes as well what is made on the way to what the manifest names, and
 so on: for example, a cache file.
 

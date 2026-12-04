@@ -85,7 +85,7 @@ sub spaced_builds
 {
 	my ($G, $tool, $up_to_date) = @_;
 	my $dir = spaced_project();
-	my ($status, $out) = run($dir, $^X, $script, '-g', '-q', '-G', $G, '-Spurge');
+	my ($status, $out) = run($dir, $^X, $script, '-g', '-q', '-G', $G, '-Spurge=purge');
 	is($status, 0, "$G: generate spaced targets and sources") or diag $out;
 	($status, $out) = run($dir, $tool, '-j2');
 	is($status, 0, "$G: build them in parallel") or diag $out;
@@ -94,7 +94,7 @@ sub spaced_builds
 	is(contents("$dir/site/dir name/page name.html"), "explicit\n", 'explicit source and spaced directory');
 	is(contents("$dir/site/other name.html"), "generated\n", 'a generated dependency with a space');
 	ok($up_to_date->($dir), 'spaced targets are up to date');
-	($status, $out) = run($dir, $^X, $script, '-g', '-q', '-G', $G, '-Spurge', '-F', 'MY/MANIFEST', '-t', 'all');
+	($status, $out) = run($dir, $^X, $script, '-g', '-q', '-G', $G, '-Spurge=purge', '-F', 'MY/MANIFEST', '-t', 'all');
 	is($status, 0, 'the resolved manifest can be read back') or diag $out;
 	for my $dep ('header dep', 'rule dep', 'optional dep', 'html/source name.txt', 'site/other name.html') {
 		# Put just this dependency after all outputs, without waiting
@@ -208,7 +208,7 @@ sub punct_builds
 {
 	my ($G, $tool, $up_to_date, @opt) = @_;
 	my $dir = punct_project();
-	my ($status, $out) = run($dir, $^X, $script, '-g', '-q', '-G', $G, '-Spurge', @opt);
+	my ($status, $out) = run($dir, $^X, $script, '-g', '-q', '-G', $G, '-Spurge=purge', @opt);
 	is($status, 0, "$G: generate targets with a ;, a | and a \$") or return diag $out;
 	($status, $out) = run($dir, $tool);
 	is($status, 0, "$G: build them") or return diag $out;
@@ -257,7 +257,7 @@ sub odd_builds
 {
 	my ($G, $tool, $up_to_date, @opt) = @_;
 	my $dir = odd_project();
-	my ($status, $out) = run($dir, $^X, $script, '-g', '-q', '-G', $G, '-Spurge', @opt);
+	my ($status, $out) = run($dir, $^X, $script, '-g', '-q', '-G', $G, '-Spurge=purge', @opt);
 	is($status, 0, "$G: generate targets with a %, a #, a \\, quotes and a &") or return diag $out;
 	($status, $out) = run($dir, $tool);
 	is($status, 0, "$G: build them") or return diag $out;
@@ -267,7 +267,7 @@ sub odd_builds
 	my $t = time + 10;
 	utime $t, $t, "$dir/in%put" or die $!;
 	ok(!$up_to_date->($dir), '... and out of date when what they need is newer');
-	($status, $out) = run($dir, $^X, $script, '-g', '-q', '-G', $G, '-Spurge', @opt, '-F', 'MY/MANIFEST', '-t', 'all');
+	($status, $out) = run($dir, $^X, $script, '-g', '-q', '-G', $G, '-Spurge=purge', @opt, '-F', 'MY/MANIFEST', '-t', 'all');
 	is($status, 0, '... and the resolved manifest can be read back') or diag $out;
 	($status, $out) = run($dir, $tool, q(purge));
 	ok($status == 0 && !grep({ -e "$dir/site/$_"; } @odd, 'per%cent/x.html'),
@@ -336,7 +336,7 @@ sub colon_builds
 {
 	my ($G, $tool, $up_to_date) = @_;
 	my $dir = colon_project();
-	my ($status, $out) = run($dir, $^X, $script, '-g', '-q', '-G', $G, '-Spurge');
+	my ($status, $out) = run($dir, $^X, $script, '-g', '-q', '-G', $G, '-Spurge=purge');
 	is($status, 0, "$G: generate targets with a colon") or return diag $out;
 	($status, $out) = run($dir, $tool);
 	is($status, 0, "$G: build them") or return diag $out;

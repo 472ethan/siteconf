@@ -21,7 +21,7 @@ use RdKw::WwW::SiteConf::Builder ();
 
 my $root = getcwd();
 my $script = script_path();
-plan tests => 235 + 23;
+plan tests => 235 + 27;
 local $ENV{PERL5LIB} = perl5lib();
 my $tmp = tempdir(CLEANUP => 1);
 chdir $tmp or die $!;
@@ -309,35 +309,50 @@ for my $case (
 		is($?, 0, "... configure compiles") or diag $check;
 	}
 }
-# -Svar.perl and -Svar.sh: what configure finds when it runs
+# -Svar.perl and -Svar.sh: what configure finds when it runs, only
+# when they name a definition
 {
-	mkdir $_ or die "mkdir $_: $!" for qw( var-state var-renamed-state var-fixed-state );
-	my ($status, $out) = invoke('init', '-o', 'var-default');
+	mkdir $_ or die "mkdir $_: $!"
+		for qw( var-none-state var-named-state var-off-state var-fixed-state );
+	my ($status, $out) = invoke('init', '-o', 'var-none');
 	is($status, 0, 'init without -Svar') or diag $out;
-	is(system($^X, 'var-default', '-q', '-DB=var-state'), 0, '... configure runs');
-	my %D = read_make('var-state/MY/config.mk');
-	is_deeply([ @D{qw( bin/perl bin/sh )} ], [ $^X, $Config{sh} ],
-		'... and finds bin.perl and bin.sh');
-	($status, $out) = invoke('init', '-o', 'var-renamed',
-		'-Svar/perl=tools.perl', '-Svar.sh=');
-	is($status, 0, '-Svar/perl=tools.perl -Svar.sh=') or diag $out;
-	like(slurp('var-renamed'), qr/^# options: -Svar\.perl=tools\.perl -Svar\.sh=$/m,
+	is(system($^X, 'var-none', '-q', '-DB=var-none-state'), 0, '... configure runs');
+	my %D = read_make('var-none-state/MY/config.mk');
+	is_deeply([ grep { m!\A(?:bin|tools)/! } sort keys %D ], [],
+		'... and finds nothing by default');
+
+	($status, $out) = invoke('init', '-o', 'var-named',
+		'-Svar.perl=bin.perl', '-Svar/sh=tools/sh');
+	is($status, 0, '-Svar.perl=bin.perl -Svar/sh=tools/sh') or diag $out;
+	like(slurp('var-named'), qr/^# options: -Svar\.perl=bin\.perl -Svar\.sh=tools\/sh$/m,
 		'... in the options comment');
-	is(system($^X, 'var-renamed', '-q', '-DB=var-renamed-state'), 0, '... configure runs');
-	%D = read_make('var-renamed-state/MY/config.mk');
-	is_deeply([ map { exists $D{$_} ? $D{$_} : 'none' } qw( tools/perl bin/perl bin/sh ) ],
-		[ $^X, 'none', 'none' ], '... and finds tools.perl alone');
+	is(system($^X, 'var-named', '-q', '-DB=var-named-state'), 0, '... configure runs');
+	%D = read_make('var-named-state/MY/config.mk');
+	is_deeply([ @D{qw( bin/perl tools/sh )} ], [ $^X, $Config{sh} ],
+		'... and finds the perl and its shell');
+
+	($status, $out) = invoke('init', '-o', 'var-off',
+		'-Svar.perl=bin.perl', '-Svar.perl', '-Svar.sh=bin.sh', '-Svar.sh=');
+	is($status, 0, '-Svar.perl and -Svar.sh= are the default again') or diag $out;
+	is(system($^X, 'var-off', '-q', '-DB=var-off-state'), 0, '... configure runs');
+	%D = read_make('var-off-state/MY/config.mk');
+	is_deeply([ grep { m!\Abin/! } sort keys %D ], [], '... and finds nothing');
+
 	($status, $out) = invoke('init', '-o', 'var-fixed', '-Dbin.perl=/opt/perl');
 	is($status, 0, '-Dbin.perl=VALUE without -Svar.perl') or diag $out;
 	is(system($^X, 'var-fixed', '-q', '-DB=var-fixed-state'), 0, '... configure runs');
 	%D = read_make('var-fixed-state/MY/config.mk');
 	is($D{'bin/perl'}, '/opt/perl', '... and keeps that default');
-	($status, $out) = invoke('init', '-o', 'var-file', '-Svar.perl', '-Dbin.perl@{perl}');
-	is($status, 0, '-Svar.perl -Dbin.perl@{perl}: -D may select the file') or diag $out;
+	($status, $out) = invoke('init', '-o', 'var-file', '-Svar.perl=bin.perl',
+		'-Dbin.perl@{perl}');
+	is($status, 0, '-Svar.perl=bin.perl -Dbin.perl@{perl}: -D may select the file')
+		or diag $out;
+	($status, $out) = invoke('init', '-o', 'var-unnamed', '-Svar.perl', '-Dbin.perl=/x');
+	is($status, 0, '-Svar.perl names nothing, so -Dbin.perl=VALUE is fine') or diag $out;
 	foreach my $case (
-		[ [ '-Svar.perl', '-Dbin.perl=/x' ],
+		[ [ '-Svar.perl=bin.perl', '-Dbin.perl=/x' ],
 			qr/-Svar\.perl=bin\.perl and -Dbin\.perl are the same thing/ ],
-		[ [ '-Dbin.sh', '-Svar.sh' ],
+		[ [ '-Dbin.sh', '-Svar.sh=bin.sh' ],
 			qr/-Svar\.sh=bin\.sh and -Dbin\.sh are the same thing/ ],
 		[ [ '-Svar.perl=a' ], qr/-Svar\.perl=a and -Sa are the same thing/ ],
 		[ [ '-Svar.perl=x', '-Svar.sh=x' ],

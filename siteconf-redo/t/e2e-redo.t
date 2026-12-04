@@ -104,8 +104,8 @@ unlike($out, qr{\.do}, q(-t , -o /dev/null: no .do at all, as the targets' are a
 
 # -Sclean: clean.do removes what all makes, and redo makes it again
 # (-Sarg_prefix: the .do files work by other names too)
-$out = run(q(siteconf -g -G redo -Sclean -Spurge -Sarg_prefix=sc_), $^X, $script,
-	qw( -g -G redo -B build -t all -Sclean -Spurge -Sarg_prefix=sc_ -Sarg_max=40 ), @Ssh);
+$out = run(q(siteconf -g -G redo -Sclean=clean -Spurge=purge -Sarg_prefix=sc_), $^X, $script,
+	qw( -g -G redo -B build -t all -Sclean=clean -Spurge=purge -Sarg_prefix=sc_ -Sarg_max=40 ), @Ssh);
 ok(-x 'build/clean.do' && -x 'build/purge.do', q(-Sclean -Spurge: clean.do and purge.do));
 like(slurp('build/site/robots.txt.do'), qr/^sc_O=\$\{3##\*\/\}\n.*^rm -f -- "\$3"\n.* build\/site\/\$sc_O \)\n\z/ms, q(-Sarg_prefix=sc_: $sc_O));
 run('redo all', $redo, 'build/all');
@@ -118,7 +118,7 @@ $out = run(q(siteconf -g -G redo, without -Sclean -Spurge -Sarg_max), $^X, $scri
 	qw( -g -G redo -B build -t all -Sarg_prefix=sc_ ), @Ssh);
 unlike($out, qr{site/}, q(... the targets' .do files are left alone)) or diag $out;
 $out = run(q(siteconf -g -G redo, with them again), $^X, $script,
-	qw( -g -G redo -B build -t all -Sclean -Spurge -Sarg_prefix=sc_ -Sarg_max=40 ), @Ssh);
+	qw( -g -G redo -B build -t all -Sclean=clean -Spurge=purge -Sarg_prefix=sc_ -Sarg_max=40 ), @Ssh);
 run('redo purge', $redo, 'build/purge');
 ok(!-e 'build/site/robots.txt', 'redo purge: gone too');
 
