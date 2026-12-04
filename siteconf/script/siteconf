@@ -429,6 +429,8 @@ For example, C<b.html> comes before C<a/x.html>, C<a/x.html> before
 C<b/a.html>, and C<Z.html> before C<a.html>.  Without C<-s>, the names
 are in the order of the manifest.
 
+Added in 0.0300.
+
 =back
 
 =head1 ENVIRONMENT
