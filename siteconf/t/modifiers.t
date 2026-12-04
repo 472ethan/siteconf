@@ -8,6 +8,7 @@ use Test::More;
 use FindBin;
 use lib "$FindBin::Bin/lib";
 
+use Config;
 use File::Path qw( make_path );
 use File::Temp qw( tempdir );
 # Pin LANGUAGE to C so gettext does not translate the messages matched below.
@@ -17,7 +18,7 @@ use RdKw::WwW::SiteConf;
 use RdKw::WwW::SiteConf::Builder ();
 use RdKw::WwW::SiteConf::Makefile ();
 
-my %D = ( A => '.', B => '.', a => 'html', b => 'site', c => 'site', X => 'a.b/c.tar.gz d e.', W => 'aa ba', Z => 'a&b', Ya => 'xa$', Yb => 'xa$$', Yc => 'xa', md => '.md', html => '.html', F => 'b.md.md', G => 'c.mdx', Sp => 'my dir/sub dir', Empty => '', Fb => 'static/fonts/x.ttf', Abs => '/a/b', Dd => 'a//b/', 'bin/python' => 'py3' );
+my %D = ( A => '.', B => '.', a => 'html', b => 'site', c => 'site', X => 'a.b/c.tar.gz d e.', W => 'aa ba', Z => 'a&b', Ya => 'xa$', Yb => 'xa$$', Yc => 'xa', md => '.md', html => '.html', F => 'b.md.md', G => 'c.mdx', Sp => 'my dir/sub dir', Empty => '', Fb => 'static/fonts/x.ttf', Abs => '/a/b', Dd => 'a//b/', 'bin/python' => 'py3', Nul => undef );
 my $sc = bless { D => \%D }, 'RdKw::WwW::SiteConf::Makefile';
 # s_ returns what a recipe expands it to, as bytes:
 # a :Q is quoted last, by the backend.
@@ -178,8 +179,28 @@ push @ok, (
 	['${@:Q}',          "'a b|c.html'", 'a b|c.html'],
 	['${<:Q}',          "'s\tc:d.md'", 'x', "s\tc:d.md"],
 	['${A:Q}/${a:Q}',   'html'],                       # (${A} of . takes its slash)
+	# :U, :D, :- and :+ by undefined, empty, and other; in a recipe,
+	# an undefined value is empty
+	['${Nope:Ux}|${Empty:Ux}|${W:Ux}', 'x||aa ba'],
+	['${Nope:Dx}|${Empty:Dx}|${W:Dx}', '|x|x'],
+	['${Nope:-x}|${Empty:-x}|${W:-x}', 'x|x|aa ba'],
+	['${Nope:+x}|${Empty:+x}|${W:+x}', '||x'],
+	['${Nul:Ux}|${Nul:Dx}',  'x|'],
+	['${Nope:U}',        ''],
+	['${Nope:Dx:Uy}',    'y'],
+	['${Nope:U${X}:T}',  'c.tar.gz d e.'],
+	['${W:U${Nope}}',    'aa ba'],                     # not expanded
+	['${Nope:D${Nope}}', ''],                          # likewise
+	['${Nope:Ua\:b\}c\\d\$e\xf}', 'a:b}c\d$e\xf'],
+	['${Nope:U$}',       '$'],
+	['${Nope:U$$}',      '$'],
+	['${Nope:Ua:Q}',     'a'],
+	['${Nope:U:Q}',      "''"],
+	['${Nope:Ua b:Q}',   "'a b'"],
+	['${Nope:U${"x:y"}}', 'x:y'],
+	['${.SHELL}',        $Config{sh}],
 );
-plan tests => @ok + 15 + 1 + 3 + keys(%Q) + 1 + 1 + 1 + 7 + 2;
+plan tests => @ok + 15 + 7 + 1 + 3 + keys(%Q) + 1 + 1 + 1 + 7 + 2 + 9 + 3;
 
 for my $c (@ok) {
 	my ($in, $want, $node, $src) = @$c;
@@ -231,6 +252,13 @@ for my $c (
 	['${W:S:a:b:}',    qr/bad delimiter/],
 	['${W:S/a/b/',     qr/unterminated `\$\{W/],
 	['${Ya:S/a/b$}',   qr/unterminated :S/],
+	['${Nope}',        qr/test: undefined variable: \$\{Nope\}/],
+	['${Nul}',         qr/test: undefined variable: \$\{Nul\}/],
+	['${Nope:T}',      qr/test: undefined variable: \$\{Nope\}/],
+	['${Nope:Dx:T}',   qr/test: undefined variable: \$\{Nope\}/],
+	['${Nope:Dx:Q}',   qr/test: undefined variable: \$\{Nope\}/],
+	['${Nope:Ux${Nul}}', qr/test: undefined variable: \$\{Nul\}/],
+	['${Nope:U${W:Q}}', qr/:Q \(shell quote\) is not valid in a nested expansion/],
 ) {
 	my ($in, $re) = @$c;
 	eval { s_($in); };
@@ -338,4 +366,47 @@ sub rb
 	is_deeply([ map { $plan->{node}{$_}{recipe_target} } qw( a d/b ) ], [ 'a', undef ],
 		'recipe_target: the node records the original target path');
 	is(rb($plan->{node}{a}{recipe}), "\tcp html/a site/a\n", '... which is the name, if the backend supplies no replacement');
+}
+
+# --- expand: as an assignment is; one expression alone may be undefined
+{
+	is($sc->expand('${W}'), 'aa ba', 'expand');
+	is($sc->expand('${Nope:Dx}'), undef, '... one expression may be undefined');
+	is($sc->expand('${Nope:U${Nope:Dx}}'), undef, '... and so may a value that is one');
+	is($sc->expand('-${Nope:Dx}'), '-', '... but text joined to it is defined');
+	is($sc->expand('${Nope:Dx}${Nope:Dx}'), '', '... and so are two expressions');
+	is($sc->expand('${Nope:Ua${Nope:Dx}}'), 'a', '... and a value with text in it');
+	is($sc->expand('${Empty}'), '', 'an empty value is empty');
+	is($sc->expand('$$${^X:T}'), '$' . (File::Spec->splitpath($^X))[2],
+		'$$ is a $, and ${^X} is there');
+	eval { $sc->expand('${W:Q}', where => 'here'); };
+	like($@, qr/here: :Q \(shell quote\) is not valid in an expression/, ':Q is an error');
+}
+
+# --- an assignment of one undefined expression leaves the variable
+# undefined; ${.SHELL} in a header is the shell
+{
+	my $dir = tempdir(CLEANUP => 1);
+	make_path("$dir/html", "$dir/MY");
+	open my $fh, '>', "$dir/html/a" or die;
+	print $fh "# NEED: \${.SHELL}\n";
+	close $fh or die;
+	open $fh, '>', "$dir/Makefile.in" or die;
+	print $fh "u = \${Nope:Dset}\nv = \${u:Uunset}-\${Nope:Dset}\na:\n\tx \${v} \${u:-dflt}\n";
+	close $fh or die;
+	open $fh, '>', "$dir/MANIFEST" or die;
+	print $fh "MAKE all\n\tNEED a\n";
+	close $fh or die;
+	write_make("$dir/MY/config.mk", { A => '.', B => '.', a => 'html', b => 'site', c => 'site',
+		R => "$dir/Makefile.in", F => "$dir/MANIFEST", e => '.ok' }, prog => 'test');
+	my $plan = RdKw::WwW::SiteConf->new(B => $dir, quiet => 1)->plan;
+	is(rb($plan->{node}{a}{recipe}), "\tx unset- dflt\n",
+		'an assignment of one undefined expression is undefined');
+	is(scalar(grep { $_ eq $Config{sh} } @{ $plan->{node}{a}{deps} }), 1,
+		'${.SHELL} in a header is the shell') or diag explain $plan->{node}{a}{deps};
+	open $fh, '>>', "$dir/Makefile.in" or die;
+	print $fh "w = \${u}\n";
+	close $fh or die;
+	eval { RdKw::WwW::SiteConf->new(B => $dir, quiet => 1)->plan; };
+	like($@, qr/undefined variable: \$\{u\}/, '... and so it is an error alone');
 }

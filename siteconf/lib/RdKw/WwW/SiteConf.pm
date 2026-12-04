@@ -43,6 +43,7 @@ For the generated F<configure> script, see L<RdKw::WwW::SiteConf::Configure>.
 
 =cut
 
+use Config;
 use Cwd qw( abs_path );
 use File::Basename qw( dirname basename );
 use File::Spec ();
@@ -224,7 +225,8 @@ sub _string
 #         one: ${B}/${b}/x.  On its own it names the wrong place.
 #
 # as well as anything else configured (${c}, ${inc}, ...),
-# and a single letter written as $a is as good as ${a}.
+# and a single letter written as $a is as good as ${a}.  ${.SHELL} is
+# the shell of perl's Config, an absolute path.
 sub _expand
 {
 	my ($self, $spec, $where) = @_;
@@ -258,6 +260,8 @@ sub _expand
 				or _die("%s: %q: %s",
 					$where, $spec, diag(__('bad rune: %s'), "\${$u}"));
 			$out .= chr hex $1;
+		} elsif ($spec =~ /\G\$\{\.SHELL\}/gc) {
+			$out .= _un_fs($Config{sh});
 		} elsif ($spec =~ /\G\$(?:\{(\w+)\}|(\w))/gc) {
 			my $x = defined $1 ? $1 : $2;
 			defined $var{$x} or _die(__(
