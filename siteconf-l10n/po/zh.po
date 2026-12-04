@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WwW-SiteConf\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 08:36-0600\n"
+"POT-Creation-Date: 2026-12-04 09:18-0600\n"
 "PO-Revision-Date: 2026-11-18 12:00-0600\n"
 "Last-Translator: Claude (machine draft, needs review)\n"
 "Language-Team: none\n"
@@ -16,100 +16,100 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: ../siteconf/script/siteconf:559 ../siteconf/share/configure.in:202
+#: ../siteconf/script/siteconf:568 ../siteconf/share/configure.in:202
 #: ../siteconf/share/presets/tem.render:74
 #: ../siteconf/share/presets/web.render:78
 #, perl-format
 msgid "usage: %s"
 msgstr "用法：%s"
 
-#: ../siteconf/script/siteconf:600 ../siteconf/script/siteconf:791
-#: ../siteconf/script/siteconf:810 ../siteconf/script/siteconf:1139
+#: ../siteconf/script/siteconf:609 ../siteconf/script/siteconf:800
+#: ../siteconf/script/siteconf:819 ../siteconf/script/siteconf:1157
 #: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:877
 #, perl-format
 msgid "%s: empty name."
 msgstr "%s：名字为空。"
 
-#: ../siteconf/script/siteconf:646 ../siteconf/share/configure.in:224
+#: ../siteconf/script/siteconf:655 ../siteconf/share/configure.in:224
 #: ../siteconf/share/presets/tem.render:71
 #: ../siteconf/share/presets/web.render:75
 msgid "too late to -C now."
 msgstr "现在给 -C 已经太晚了。"
 
-#: ../siteconf/script/siteconf:733
+#: ../siteconf/script/siteconf:742
 #, perl-format
 msgid "conflicting modes: %s and %s"
 msgstr "模式冲突：%s 和 %s"
 
-#: ../siteconf/script/siteconf:737 ../siteconf/share/configure.in:226
+#: ../siteconf/script/siteconf:746 ../siteconf/share/configure.in:226
 msgid "too many arguments"
 msgstr "参数太多"
 
-#: ../siteconf/script/siteconf:745
+#: ../siteconf/script/siteconf:754
 msgid "output mappings are only for init"
 msgstr "命名的输出只适用于 init"
 
-#: ../siteconf/script/siteconf:747
+#: ../siteconf/script/siteconf:756
 msgid "unknown output name: %q"
 msgstr "未知的输出名：%q"
 
-#: ../siteconf/script/siteconf:749
+#: ../siteconf/script/siteconf:758
 msgid "empty output path"
 msgstr "输出路径为空"
 
-#: ../siteconf/script/siteconf:758
+#: ../siteconf/script/siteconf:767
 #, perl-format
 msgid "option %s is not permitted in mode %s"
 msgstr "选项 %s 不能用于模式 %s"
 
-#: ../siteconf/script/siteconf:830
+#: ../siteconf/script/siteconf:839
 msgid "missing soft dependencies and -A was requested."
 msgstr "缺少软依赖，而且指定了 -A。"
 
-#: ../siteconf/script/siteconf:846 ../siteconf/script/siteconf:981
+#: ../siteconf/script/siteconf:855 ../siteconf/script/siteconf:999
 #: ../siteconf/share/presets/tem.render:173
 #: ../siteconf/share/presets/web.render:194
 msgid "cannot write to stdout: %m"
 msgstr "无法写入标准输出：%m"
 
-#: ../siteconf/script/siteconf:879
+#: ../siteconf/script/siteconf:888
 msgid "%#q: not a valid ASCII octal rune"
 msgstr "%#q：不是有效的 ASCII 八进制码位"
 
-#: ../siteconf/script/siteconf:897 ../siteconf/lib/RdKw/WwW/SiteConf.pm:147
+#: ../siteconf/script/siteconf:906 ../siteconf/lib/RdKw/WwW/SiteConf.pm:147
 #: ../siteconf/lib/RdKw/WwW/SiteConf/Manifest.pm:116
 msgid "cannot find the source tree %q: %m"
 msgstr "找不到源代码树 %q：%m"
 
-#: ../siteconf/script/siteconf:909 ../siteconf/lib/RdKw/WwW/SiteConf.pm:1062
+#: ../siteconf/script/siteconf:918 ../siteconf/lib/RdKw/WwW/SiteConf.pm:1062
 msgid "%q: expected NEED or WANT, not %q"
 msgstr "%q：应为 NEED 或 WANT，而不是 %q"
 
 #. HEY!  the %s is the separator, as the option that
 #. specifies it: -0 for a NUL, -012 for a newline
-#: ../siteconf/script/siteconf:921
+#: ../siteconf/script/siteconf:930
 msgid "%q: %q conflicts with record separator %s"
 msgstr "%q：%q 中有记录分隔符（%s）"
 
 #. HEY!  The first %s is the option, as -Suse=D{},O,
 #. and %q one item of its list.
-#: ../siteconf/script/siteconf:952
+#: ../siteconf/script/siteconf:961
 msgid "%s: %q should be D, D{}, O, or O{}"
 msgstr "%s：%q 应为 D、D{}、O 或 O{}"
 
 #. HEY!  The first %s is where, as -e `${x}', and the
 #. second the encoding of the standard output.
-#: ../siteconf/script/siteconf:975
+#: ../siteconf/script/siteconf:993
 #, perl-format
 msgid "%s: the value should be representable in %s (stdout)"
 msgstr "%s：值应能以 %s 编码表示（标准输出）"
 
-#: ../siteconf/script/siteconf:994
+#: ../siteconf/script/siteconf:1012
 msgid "cannot find %q (is WwW-SiteConf installed?)"
 msgstr "找不到 %q（WwW-SiteConf 安装了吗？）"
 
-#: ../siteconf/script/siteconf:1004
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:526
+#: ../siteconf/script/siteconf:1022
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:531
 #: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:150
 #: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:597
 #: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:843
@@ -118,8 +118,8 @@ msgstr "找不到 %q（WwW-SiteConf 安装了吗？）"
 msgid "cannot open file %q: %m"
 msgstr "无法打开文件 %q：%m"
 
-#: ../siteconf/script/siteconf:1007
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:603
+#: ../siteconf/script/siteconf:1025
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:608
 #: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:174
 #: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:600
 #: ../gengenlib/lib/RdKw/WwW/GenGenLib/Deps.pm:260
@@ -127,108 +127,108 @@ msgstr "无法打开文件 %q：%m"
 msgid "cannot read file %q: %m"
 msgstr "无法读取文件 %q：%m"
 
-#: ../siteconf/script/siteconf:1109
+#: ../siteconf/script/siteconf:1127
 msgid "Perl interpreter"
 msgstr "Perl 解释器"
 
 # Bourne shell is not translatable QvQ
 # i could try saying ``伯恩命令解释器'' but
 # i swear nobody will understand that lmfao
-#: ../siteconf/script/siteconf:1111
+#: ../siteconf/script/siteconf:1129
 msgid "Bourne shell"
 msgstr "Bourne shell"
 
-#: ../siteconf/script/siteconf:1119
+#: ../siteconf/script/siteconf:1137
 msgid "Absolute base URL"
 msgstr "绝对基础 URL"
 
-#: ../siteconf/script/siteconf:1120
+#: ../siteconf/script/siteconf:1138
 msgid "Host-relative base URL"
 msgstr "相对于主机的基础 URL"
 
-#: ../siteconf/script/siteconf:1142
+#: ../siteconf/script/siteconf:1160
 msgid "modifiers don't make sense in -S; apply them to -D."
 msgstr ""
 
 #. HEY!  %s is the option (-Sx), and then what it may be
-#: ../siteconf/script/siteconf:1146
+#: ../siteconf/script/siteconf:1164
 #, perl-format
 msgid "%s: no such setting (valid: %s)"
 msgstr "%s：没有这项设置（有效设置为 %s）"
 
-#: ../siteconf/script/siteconf:1168 ../siteconf/script/siteconf:1199
-#: ../siteconf/script/siteconf:1207 ../siteconf/script/siteconf:1243
+#: ../siteconf/script/siteconf:1186 ../siteconf/script/siteconf:1217
+#: ../siteconf/script/siteconf:1225 ../siteconf/script/siteconf:1261
 #, perl-format
 msgid "%s and %s are the same thing; pick one."
 msgstr "%s 和 %s 是同一回事；请选一个。"
 
 #. HEY!  %s is an option, as -Sa (and likewise in the next few)
-#: ../siteconf/script/siteconf:1175
+#: ../siteconf/script/siteconf:1193
 #, perl-format
 msgid "%s may not be empty."
 msgstr "%s 不能为空。"
 
-#: ../siteconf/script/siteconf:1180
+#: ../siteconf/script/siteconf:1198
 #, perl-format
 msgid "%s must be a relative path."
 msgstr "%s 必须是相对路径。"
 
 #. HEY!  %s is the option, as -Svar.perl=bin.perl, %q its
 #. value, and the last %s a name that it could be.
-#: ../siteconf/script/siteconf:1194 ../siteconf/script/siteconf:1239
+#: ../siteconf/script/siteconf:1212 ../siteconf/script/siteconf:1257
 msgid "%s: %q should be a name, as %s"
 msgstr "%s：%q 应为名字，如 %s"
 
-#: ../siteconf/script/siteconf:1219
+#: ../siteconf/script/siteconf:1237
 msgid "bad preset name: %q"
 msgstr "预设名有误：%q"
 
-#: ../siteconf/script/siteconf:1222
+#: ../siteconf/script/siteconf:1240
 msgid "no such preset: %q"
 msgstr "没有这个预设：%q"
 
 #. HEY!  %s is the option, as -Sopt.site_url.
-#: ../siteconf/script/siteconf:1256
+#: ../siteconf/script/siteconf:1274
 #, perl-format
 msgid "%s needs the web preset (-P web)."
 msgstr "%s 需要 web 预设（-P web）。"
 
 #. HEY!  %s is the option, as -MModule=version (here and
 #. in the next four)
-#: ../siteconf/script/siteconf:1272
+#: ../siteconf/script/siteconf:1290
 #, perl-format
 msgid "%s: bad module name"
 msgstr "%s：模块名有误"
 
-#: ../siteconf/script/siteconf:1275
+#: ../siteconf/script/siteconf:1293
 #, perl-format
 msgid "%s: no version for what is dropped"
 msgstr "%s：去掉的模块不能带版本"
 
-#: ../siteconf/script/siteconf:1280
+#: ../siteconf/script/siteconf:1298
 #, perl-format
 msgid "%s: bad version"
 msgstr "%s：版本有误"
 
-#: ../siteconf/script/siteconf:1286
+#: ../siteconf/script/siteconf:1304
 #, perl-format
 msgid "%s: cannot drop core dependencies"
 msgstr "%s：不能去掉核心依赖"
 
-#: ../siteconf/script/siteconf:1295
+#: ../siteconf/script/siteconf:1313
 #, perl-format
 msgid "%s: version %s or later is required"
 msgstr "%s：需要版本 %s 或更高版本"
 
-#: ../siteconf/script/siteconf:1316
+#: ../siteconf/script/siteconf:1334
 msgid "preset does not supply a render output"
 msgstr "该预设不提供 render 输出"
 
-#: ../siteconf/script/siteconf:1399
+#: ../siteconf/script/siteconf:1417
 msgid "Not changing %#q"
 msgstr "不更改 %#q"
 
-#: ../siteconf/script/siteconf:1405
+#: ../siteconf/script/siteconf:1423
 #: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:923
 #: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:939
 #: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:951
@@ -236,19 +236,19 @@ msgstr "不更改 %#q"
 msgid "cannot remove %q: %m"
 msgstr "无法删除 %q：%m"
 
-#: ../siteconf/script/siteconf:1418
+#: ../siteconf/script/siteconf:1436
 #: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:386
 msgid "cannot create file %q: %m"
 msgstr "无法创建文件 %q：%m"
 
-#: ../siteconf/script/siteconf:1421
+#: ../siteconf/script/siteconf:1439
 #: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:403
 #: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:405
 #: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:407
 msgid "cannot write file %q: %m"
 msgstr "无法写入文件 %q：%m"
 
-#: ../siteconf/script/siteconf:1424
+#: ../siteconf/script/siteconf:1442
 #: ../gengenlib/lib/RdKw/WwW/GenGenLib/Core.pm:400
 msgid "cannot chmod file %q: %m"
 msgstr "无法修改文件 %q 的权限：%m"
@@ -258,23 +258,23 @@ msgstr "无法修改文件 %q 的权限：%m"
 #. the file is simply created.  I don't know why
 #. Claude felt the need to clarify this; this
 #. seems pretty clear to me. :/
-#: ../siteconf/script/siteconf:1434
+#: ../siteconf/script/siteconf:1452
 msgid "Overwrote %#q"
 msgstr "已覆盖 %#q"
 
-#: ../siteconf/script/siteconf:1434
+#: ../siteconf/script/siteconf:1452
 msgid "Wrote %#q"
 msgstr "已写入 %#q"
 
-#: ../siteconf/script/siteconf:1439
+#: ../siteconf/script/siteconf:1457
 msgid "You already have configure."
 msgstr "你已经有 configure 了。"
 
-#: ../siteconf/script/siteconf:1440
+#: ../siteconf/script/siteconf:1458
 msgid "You already have configure at %q."
 msgstr "你已经在 %q 有 configure 了。"
 
-#: ../siteconf/script/siteconf:1442
+#: ../siteconf/script/siteconf:1460
 msgid ""
 "Pass -o /dev/null if you did mean to not generate configure,\n"
 "or -f to overwrite the existing one."
@@ -721,86 +721,86 @@ msgstr ":Q（shell 引用）必须是最后一个修饰符"
 msgid "a nested expansion"
 msgstr "嵌套展开"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:377
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:382
 msgid "a prerequisite"
 msgstr "先决条件"
 
 #. HEY!  The first %s is where, the second what is in Makefile.in
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:381
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:386
 msgid "%s: %q expands to nothing"
 msgstr "%s：%q 展开后为空"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:417
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:422
 #, perl-brace-format
 msgid "%s: %q: target is not preceded by a legal prefix (${b} or ${c})"
 msgstr "%s：%#q：目标前面没有合法的前缀（${b} 或 ${c}）"
 
 #. HEY!  the second %s is a variable, as ${name}
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:473
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:478
 #, perl-format
 msgid "%s: %s is already defined"
 msgstr "%s：%s 已经定义过了"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:489
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:494
 msgid "a variable assignment"
 msgstr "变量赋值"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:501
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:506
 msgid "an include path"
 msgstr "包含路径"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:505
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:510
 msgid "%s: bad include path %q"
 msgstr "%s：包含路径有误：%q"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:513
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:518
 #, perl-format
 msgid "%s: AUGMENT may only amend dependencies"
 msgstr "%s：AUGMENT 只能修改依赖"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:525
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:530
 #: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:180
 msgid "%s: cannot open file %q: %m"
 msgstr "%s：无法打开文件 %q：%m"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:531
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:536
 #: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:186
 msgid "%s: include cycle through %q"
 msgstr "%s：循环包含 %q"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:562
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:567
 #, perl-format
 msgid "%s: unfinished line continuation"
 msgstr "%s：续行没有结束"
 
 #. HEY!  %s is where a recipe line is.  A recipe line begins
 #. with a tab, and this one has no rule above it.
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:572
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:577
 #, perl-format
 msgid "%s: unexpected tabulation"
 msgstr "%s：意外的制表符"
 
 #. HEY!  the second %s is the keyword: INCLUDE or AUGMENT
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:589
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:594
 #: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:244
 #, perl-format
 msgid "%s: %s takes at least one file"
 msgstr "%s：%s 至少需要一个文件"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:601
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:606
 msgid "%s: invalid line: %q"
 msgstr "%s：无效的行：%q"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:615
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:620
 msgid "%s: more than one recipe for %q"
 msgstr "%s：%q 有不止一个配方"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:639
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:644
 #, perl-format
 msgid "%s: null target list"
 msgstr "%s：目标列表为空"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:691
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:696
 msgid ""
 "%s: %q: a prerequisite must start with NEED:, WANT:, JUST: (or JUST-NEED:) "
 "or JUST-WANT:, not %q"
@@ -809,7 +809,7 @@ msgstr ""
 "头，而不是 %q"
 
 #. HEY!  %q is `NEED:' or `WANT:', literally.
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:696
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Makefile.pm:701
 msgid "%s: %q something?"
 msgstr "%s：%q 什么呢？"
 
@@ -838,60 +838,60 @@ msgstr "%s：目标循环依赖：%s"
 
 #. HEY!  %#q is the file name of the faulty
 #. file and %d is its lineno.
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Misc.pm:76
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Misc.pm:84
 #: ../gengenlib/lib/RdKw/WwW/GenGenLib/Manifest.pm:143
 msgid "%#q line %d"
 msgstr "%#q 行 %d"
 
 #. HEY!  The first %s is always where (a file, or `file' line 3),
 #. in this message and in those that follow it
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Misc.pm:135
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Misc.pm:143
 msgid "%s: bad file name %q"
 msgstr "%s：文件名有误：%q"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Misc.pm:139
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Misc.pm:147
 msgid "%s: file name %q must be relative"
 msgstr "%s：文件名 %q 必须是相对的"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Misc.pm:142
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Misc.pm:150
 msgid "%s: file name %q is out of tree"
 msgstr "%s：文件名 %q 在树外"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Modifiers.pm:182
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Modifiers.pm:189
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Modifiers.pm:183
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Modifiers.pm:190
 msgid "unterminated %q"
 msgstr "%q 没有结束"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Modifiers.pm:225
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Modifiers.pm:229
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Modifiers.pm:226
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Modifiers.pm:230
 msgid "bad escape %q in :S"
 msgstr ":S 中的转义 %q 有误"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Modifiers.pm:265
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Modifiers.pm:402
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Modifiers.pm:266
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Modifiers.pm:404
 msgid "unterminated :S modifier"
 msgstr ":S 修饰符没有结束"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Modifiers.pm:380
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Modifiers.pm:429
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Modifiers.pm:381
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Modifiers.pm:431
 msgid "empty modifier"
 msgstr "修饰符为空"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Modifiers.pm:393
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Modifiers.pm:395
 #, perl-format
 msgid "undefined variable: %s"
 msgstr "未定义的变量：%s"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Modifiers.pm:405
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Modifiers.pm:407
 msgid "bad delimiter %q for :S"
 msgstr ":S 的分隔符 %q 有误"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Modifiers.pm:413
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Modifiers.pm:415
 msgid "unknown flag %q for :S"
 msgstr ":S 的未知标志 %q"
 
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Modifiers.pm:421
-#: ../siteconf/lib/RdKw/WwW/SiteConf/Modifiers.pm:426
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Modifiers.pm:423
+#: ../siteconf/lib/RdKw/WwW/SiteConf/Modifiers.pm:428
 msgid "unknown modifier %q"
 msgstr "未知的修饰符 %q"
 
