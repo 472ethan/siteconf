@@ -59,8 +59,8 @@ is($bad, "x\x{D800}", '... leaving the name be');
 # --- save_mdir: the sidecar name is encoded once
 {
 	my $md = "$udir/var";
-	save_mdir($md, "$udir/config.mk", { 'ディレクトリ/索引' => 'résumé' },
-		{}, { '' => 1 }, {}, prog => 'test');
+	save_mdir($md, "$udir/config", {}, {}, { 'ディレクトリ/索引' => 'résumé' },
+		{ '' => 1 }, {}, prog => 'test');
 	ok(-f fs("$md/ディレクトリ/索引"), 'save_mdir: sidecar under its locale name');
 	ok(!-e fs(fs("$md/ディレクトリ")), '... and not encoded twice');
 }

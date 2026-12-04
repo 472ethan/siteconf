@@ -106,6 +106,19 @@ Nothing is selected by default.  A modifier may come with a value, as in
 C<-Odraft@=1>, or alone, which leaves the value as it is.  C<-O@> selects
 every option.
 
+A name in braces after the modifier is an alias: the file is at that
+path instead, under F<MY/var> or F<MY/opt>.
+
+    ./configure -DB@{build_root} -Owww.title{heading}
+
+An alias belongs to its own name; C<-Owww{site}> does not move
+F<MY/opt/www/title>.  C<@> and C<!> keep the aliases, C<{}> removes the
+alias of the name, and C<~> removes the aliases of the name and of every
+name under it.  C<{>I<name>C<}> with the name itself keeps the file where
+the name is, even if the default is an alias.  The empty name has no
+alias.  Two names whose files would be at the same path, or one under the
+other, are an error.
+
 =head2 Saved values and defaults
 
 Each invocation reads the existing configuration in the selected build
@@ -113,8 +126,9 @@ directory, F<MY/config.mk> and F<MY/option.mk>, and applies the
 command line to it, in order.  The first time, there is no saved
 configuration, and the command line applies to the defaults.  A
 definition that has a default and is not saved gets the default.  The
-choices of files of their own are saved in F<MY/config.km> and
-F<MY/option.km>; without those, the defaults apply.
+choices of files of their own that the command line made are saved in
+F<MY/config.km> and F<MY/option.km>; the defaults apply where they say
+nothing.  C<-D~> and C<-O~> forget the saved choices.
 
 C<A> and C<B> are special: the build directory comes from this
 invocation's command line and the generated defaults, never from a saved
@@ -348,12 +362,27 @@ build scripts do not read this file: they contain the expanded values.
 
 =item F<${B}/MY/config.km>, F<${B}/MY/option.km>
 
-The saved choices of what has a file of its own: a name, C<1> for
-selected or C<0> for not.  C<.ROOT> is the empty name.
+The saved choices of what has a file of its own: a name, then C<1> for
+selected, C<0> for not, or nothing, then optionally a comma and an alias,
+as in C<B=1,build_root>.  C<.ROOT> is the empty name.  A file is written
+only if it has a choice, so the defaults of F<configure> apply without
+one.
 
 =item F<${B}/MY/var>, F<${B}/MY/opt>
 
 The definitions and options that have files of their own.
+
+=item F<${B}/MY/var.lck>, F<${B}/MY/opt.lck>
+
+Locks.  F<configure> holds them while it reads and writes F<MY>, and
+fails at once if another process holds one.  Readers such as
+C<load_opts> of L<RdKw::WwW::GenGenLib> hold them shared, and wait for
+F<configure>.
+
+=item F<${B}/MY/var.jnl>, F<${B}/MY/opt.jnl>
+
+The paths that an interrupted F<configure> may have written.  The next
+run removes what it does not want, and then the file.
 
 =item F<${B}/MY/option.mk>
 

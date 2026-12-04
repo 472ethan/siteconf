@@ -125,6 +125,27 @@ Revision history of WwW-GenGenLib
       (split_opts does pure parsing without argument merging.)
     + read_make also takes a forgive_missing argument,
       in which case it returns the empty list.
+    + split_opts, parse_opts: an alias in braces after the modifier
+      (B@{build_root}, B{x}, B{}) sets the path of the file of a
+      name, relative to the sidecar directory; {} removes it.  Both
+      return (KEY, CAR, AKA, VAL).  A sidecar record is FLAG[,ALIAS]
+      (1,build_root or ,build_root), and @ or ! keeps the alias.
+      The empty name may have neither a value nor an alias.
+    + format_opts: the argument that split_opts splits.
+    *** parse_opts spec entries are [CAR, AKA, VAL].
+    *** save_mdir(MD, MF, o, ok, O, Ok, OK): MF is a stem, and
+        save_mdir writes MF.mk and MF.km itself (no MF.km for an
+        empty map).  The flag of a name comes from Ok, then OK,
+        each from the name up to the root; the alias from the name
+        itself in Ok, then OK.  The journal is MD.jnl, and it holds
+        paths.  The report callback gets paths.
+    + lock_mdir: the lock of MD.lck.  load_mdir takes a shared lock,
+      which waits; save_mdir an exclusive one, which does not.
+      Both take lock => FH, a lock the caller holds.
+    *** load_mdir(MD, MF, ...): MF is a stem.  It reads MF.km, and
+        the defaults from sidecar => \%OK, to find the file of a
+        name.  Without pick, it returns all of MF.mk.  load_vars and
+        load_opts always call it.
 
 
 0.00_03  2026-11-08  RC
