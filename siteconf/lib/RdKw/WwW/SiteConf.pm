@@ -225,7 +225,8 @@ sub _string
 #
 # as well as anything else configured (${c}, ${inc}, ${bin.perl}, ...),
 # and a single letter written as $a is as good as ${a}.  A dot in a name
-# is a slash in the name looked up, as subs_deps of GenGenLib reads it.
+# is a slash in the name looked up (so ${bin/perl} is ${bin.perl}), as
+# subs_deps of GenGenLib reads it.
 # What is not configured is an error, and so is any other ${...}: render
 # reads the header too, and has no ${^X} or ${@}.
 sub _expand
@@ -261,7 +262,7 @@ sub _expand
 				or _die("%s: %q: %s",
 					$where, $spec, diag(__('bad rune: %s'), "\${$u}"));
 			$out .= chr hex $1;
-		} elsif ($spec =~ /\G\$(?:\{(\w+(?:\.\w+)*)\}|(\w)|\{([^}]*)\})/gc) {
+		} elsif ($spec =~ /\G\$(?:\{(\w+(?:[.\/]\w+)*)\}|(\w)|\{([^}]*)\})/gc) {
 			my $x = defined $1 ? $1 : defined $2 ? $2 : $3;
 			(my $key = $x) =~ tr|.|/|;
 			defined $3 || !defined $var{$key} and _die(__(

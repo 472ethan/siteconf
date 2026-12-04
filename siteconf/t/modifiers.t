@@ -200,7 +200,7 @@ push @ok, (
 	['${Nope:U${"x:y"}}', 'x:y'],
 	['${.SHELL}',        $Config{sh}],
 );
-plan tests => @ok + 15 + 7 + 1 + 3 + keys(%Q) + 1 + 1 + 1 + 7 + 2 + 9 + 4;
+plan tests => @ok + 15 + 7 + 1 + 3 + keys(%Q) + 1 + 1 + 1 + 7 + 2 + 9 + 5;
 
 for my $c (@ok) {
 	my ($in, $want, $node, $src) = @$c;
@@ -410,6 +410,12 @@ sub rb
 	close $fh or die;
 	eval { RdKw::WwW::SiteConf->new(B => $dir, quiet => 1)->plan; };
 	like($@, qr/no such variable \$\{\.SHELL\}/, '... but not ${.SHELL}');
+	open $fh, '>', "$dir/html/a" or die;
+	print $fh "# NEED: \${bin/perl}\n";
+	close $fh or die;
+	$plan = RdKw::WwW::SiteConf->new(B => $dir, quiet => 1)->plan;
+	is(scalar(grep { $_ eq $Config{sh} } @{ $plan->{node}{a}{deps} }), 1,
+		'... and the same name with a slash') or diag explain $plan->{node}{a}{deps};
 	open $fh, '>', "$dir/html/a" or die;
 	close $fh or die;
 	open $fh, '>>', "$dir/Makefile.in" or die;
